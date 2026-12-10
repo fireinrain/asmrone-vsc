@@ -3183,3 +3183,58 @@ input[type="radio"] {
 .app.has-custom-bg .player-bar {
   background: transparent;
 }
+
+/* Sleep timer -------------------------------------------------------------- */
+
+.sleep-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.sleep-remaining {
+  margin-left: 1px;
+  font-size: 8.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sleep-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 120px;
+  padding: 4px;
+  border: 1px solid var(--asmr-border);
+  border-radius: 5px;
+  background: var(--vscode-editorWidget-background, var(--asmr-bg));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.sleep-menu-title {
+  padding: 3px 6px;
+  color: var(--asmr-muted);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.sleep-option {
+  padding: 4px 6px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--asmr-fg);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sleep-option:hover {
+  background: var(--asmr-hover);
+}
+
+.sleep-option.danger {
+  color: var(--asmr-accent);
+}

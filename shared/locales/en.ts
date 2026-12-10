@@ -342,4 +342,10 @@ export const en: Record<string, string> = {
   "背景图片": "Background image",
   "背景透明度": "Background opacity",
   "默认": "Default",
+
+  "定时停止": "Sleep timer",
+  "关闭定时": "Turn off timer",
+  "{n} 分钟": "{n} min",
+  "定时停止：已暂停播放。": "Sleep timer: playback paused.",
+  "已设置 {n} 分钟后停止播放。": "Playback will stop in {n} minutes.",
 };

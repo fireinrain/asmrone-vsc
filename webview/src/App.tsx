@@ -146,6 +146,8 @@ export function App() {
   const [livePosition, setLivePosition] = useState(0);
   const [liveDuration, setLiveDuration] = useState(0);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [sleepEndsAt, setSleepEndsAt] = useState<number | null>(null);
+  const [sleepRemaining, setSleepRemaining] = useState<number | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
@@ -379,6 +381,26 @@ export function App() {
     setLanguage(settings.language);
     return installDomI18n(document.body, settings.language);
   }, [settings.language]);
+
+  useEffect(() => {
+    if (!sleepEndsAt) return;
+    const tick = () => {
+      const remaining = Math.max(0, Math.round((sleepEndsAt - Date.now()) / 1000));
+      if (remaining <= 0) {
+        setSleepEndsAt(null);
+        setSleepRemaining(null);
+        rpc<PlayerState>("player/pause")
+          .then((state) => setPlayer(state))
+          .catch(() => {});
+        pushToast("定时停止：已暂停播放。", "info");
+        return;
+      }
+      setSleepRemaining(remaining);
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [sleepEndsAt, pushToast]);
 
   const currentTrackKey = player?.current?.key || "";
   const currentSubtitle = player?.current?.subtitle;
@@ -765,6 +787,17 @@ export function App() {
   const seekTo = (position: number) => {
     setLivePosition(position);
     callPlayer("player/seek", { position });
+  };
+
+  const setSleepTimer = (minutes: number | null) => {
+    if (!minutes || minutes <= 0) {
+      setSleepEndsAt(null);
+      setSleepRemaining(null);
+      return;
+    }
+    setSleepEndsAt(Date.now() + minutes * 60_000);
+    setSleepRemaining(minutes * 60);
+    pushToast(`已设置 ${minutes} 分钟后停止播放。`, "success");
   };
 
   const playWork = async (workId: number, folder?: string, startIndex = 0) => {
@@ -1373,6 +1406,8 @@ export function App() {
           onSpeed={(speed) => callPlayer("player/speed", { speed })}
           onRepeat={() => callPlayer("player/repeat", {})}
           onShuffle={() => callPlayer("player/shuffle", {})}
+          sleepRemaining={sleepRemaining}
+          onSetSleepTimer={setSleepTimer}
           onToggleFavorite={() => void openFavoriteById(player.current!.workId)}
           onToggleQueue={() => setQueueOpen((value) => !value)}
           onToggleSubtitles={() => setSubtitlesOpen((value) => !value)}

@@ -10,6 +10,7 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  Timer,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -18,6 +19,16 @@ import type { PlayerState, RepeatMode } from "../../../shared/protocol";
 import { formatDuration, truncate } from "../types";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const SLEEP_PRESETS = [15, 30, 45, 60, 90, 120];
+
+function formatSleep(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const rest = total % 60;
+  if (hours > 0) return `${hours}:${String(minutes).padStart(2, "0")}`;
+  return `${minutes}:${String(rest).padStart(2, "0")}`;
+}
 
 interface PlayerBarProps {
   player: PlayerState;
@@ -25,6 +36,9 @@ interface PlayerBarProps {
   duration: number;
   overallProgress: number;
   favorite: boolean;
+  /** Seconds left on the sleep timer, or null when inactive. */
+  sleepRemaining: number | null;
+  onSetSleepTimer: (minutes: number | null) => void;
   queueOpen: boolean;
   subtitleAvailable: boolean;
   subtitlesOpen: boolean;
@@ -55,6 +69,8 @@ export function PlayerBar({
   duration,
   overallProgress,
   favorite,
+  sleepRemaining,
+  onSetSleepTimer,
   queueOpen,
   subtitleAvailable,
   subtitlesOpen,
@@ -76,6 +92,7 @@ export function PlayerBar({
   const total = duration || player.duration || current?.duration || 0;
   const [dragging, setDragging] = useState<number | null>(null);
   const [volume, setVolume] = useState(player.volume);
+  const [sleepOpen, setSleepOpen] = useState(false);
 
   useEffect(() => {
     setVolume(player.volume);
@@ -219,6 +236,49 @@ export function PlayerBar({
         >
           <Shuffle size={15} />
         </button>
+        <div className="sleep-wrap">
+          <button
+            type="button"
+            className={`icon-btn${sleepRemaining ? " active" : ""}`}
+            onClick={() => setSleepOpen((value) => !value)}
+            title="定时停止"
+          >
+            <Timer size={15} />
+            {sleepRemaining ? (
+              <span className="sleep-remaining">{formatSleep(sleepRemaining)}</span>
+            ) : null}
+          </button>
+          {sleepOpen && (
+            <div className="sleep-menu" onMouseLeave={() => setSleepOpen(false)}>
+              <div className="sleep-menu-title">定时停止</div>
+              {SLEEP_PRESETS.map((minutes) => (
+                <button
+                  key={minutes}
+                  type="button"
+                  className="sleep-option"
+                  onClick={() => {
+                    onSetSleepTimer(minutes);
+                    setSleepOpen(false);
+                  }}
+                >
+                  {minutes} 分钟
+                </button>
+              ))}
+              {sleepRemaining ? (
+                <button
+                  type="button"
+                  className="sleep-option danger"
+                  onClick={() => {
+                    onSetSleepTimer(null);
+                    setSleepOpen(false);
+                  }}
+                >
+                  关闭定时
+                </button>
+              ) : null}
+            </div>
+          )}
+        </div>
         <div className="player-spacer" />
         <button
           type="button"
