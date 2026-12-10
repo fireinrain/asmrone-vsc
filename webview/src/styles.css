@@ -3145,3 +3145,9 @@ button {
 .inline-check input {
   margin: 0;
 }
+
+/* Native checkboxes / radios follow the active theme accent. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--asmr-accent);
+}
