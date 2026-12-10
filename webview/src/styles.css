@@ -3563,3 +3563,8 @@ input[type="radio"] {
 .playing-label {
   color: var(--asmr-accent);
 }
+
+/* The active subtitle line is 1.2x the configured size. */
+.subtitle-row.active .subtitle-text {
+  font-size: calc(var(--subtitle-font-size, 11px) * 1.2);
+}
