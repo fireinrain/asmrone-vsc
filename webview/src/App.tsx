@@ -56,6 +56,7 @@ import { Toasts } from "./components/Toasts";
 import { WorkDetailView } from "./components/WorkDetailView";
 import { WorkList } from "./components/WorkList";
 import { findActiveCue, findPendingCue, parseSubtitles, type SubtitleCue } from "./subtitles";
+import { decodeText } from "./textEncoding";
 import { applyBackground } from "./background";
 import { installDomI18n } from "./i18nDom";
 import {
@@ -203,7 +204,7 @@ export function App() {
     try {
       const response = await fetch(url);
       if (!response.ok) throw new Error(`字幕载入失败（HTTP ${response.status}）`);
-      const text = await response.text();
+      const text = decodeText(await response.arrayBuffer());
       if (request !== subtitleRequestRef.current) return;
       setSubtitleCues(parseSubtitles(text));
     } catch (error) {

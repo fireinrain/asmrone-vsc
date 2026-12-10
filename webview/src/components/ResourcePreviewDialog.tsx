@@ -1,6 +1,7 @@
 import { ExternalLink, FileQuestion, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { MediaResource } from "../../../shared/protocol";
+import { decodeText } from "../textEncoding";
 import { Modal } from "./Toasts";
 
 const TEXT_FORMATS = new Set([
@@ -49,9 +50,9 @@ export function ResourcePreviewDialog({
     fetch(resource.url, { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.text();
+        return response.arrayBuffer();
       })
-      .then((body) => setText(body))
+      .then((buffer) => setText(decodeText(buffer)))
       .catch((caught) => {
         if (controller.signal.aborted) return;
         setError(caught instanceof Error ? caught.message : String(caught));
