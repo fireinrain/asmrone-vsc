@@ -436,7 +436,17 @@ export function App() {
     );
     root.style.setProperty(
       "--subtitle-bg-opacity",
-      String(Math.min(100, Math.max(0, settings.subtitleBackgroundOpacity)) / 100),
+      String(
+        Math.min(
+          100,
+          Math.max(
+            0,
+            settings.subtitleBackgroundSync
+              ? settings.backgroundOpacity
+              : settings.subtitleBackgroundOpacity,
+          ),
+        ) / 100,
+      ),
     );
   }, [
     settings.subtitleColor,
@@ -444,6 +454,8 @@ export function App() {
     settings.subtitleFontSize,
     settings.subtitleTextOpacity,
     settings.subtitleBackgroundOpacity,
+    settings.subtitleBackgroundSync,
+    settings.backgroundOpacity,
   ]);
 
   useEffect(() => {
@@ -1432,8 +1444,10 @@ export function App() {
             subtitleFontSize: settings.subtitleFontSize,
             subtitleTextOpacity: settings.subtitleTextOpacity,
             subtitleBackgroundOpacity: settings.subtitleBackgroundOpacity,
+            subtitleBackgroundSync: settings.subtitleBackgroundSync,
           }}
           themeAccent={THEME_ACCENTS[settings.theme]}
+          globalBackgroundOpacity={settings.backgroundOpacity}
           onAppearanceChange={updateSubtitleAppearance}
           onSeek={seekTo}
           onClose={() => setSubtitlesOpen(false)}

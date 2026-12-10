@@ -186,6 +186,7 @@ export function SettingsDialog({
         subtitleFontSize: form.subtitleFontSize,
         subtitleTextOpacity: form.subtitleTextOpacity,
         subtitleBackgroundOpacity: form.subtitleBackgroundOpacity,
+        subtitleBackgroundSync: form.subtitleBackgroundSync,
         downloadDir: form.downloadDir.trim(),
         downloadPreference: form.downloadPreference,
         downloadLimit: form.downloadLimit.trim(),
@@ -211,6 +212,7 @@ export function SettingsDialog({
   };
 
   return (
+    <>
     <Modal
       title="设置"
       onClose={onClose}
@@ -610,11 +612,24 @@ export function SettingsDialog({
             className="range"
             min={0}
             max={100}
-            value={form.subtitleBackgroundOpacity}
+            disabled={form.subtitleBackgroundSync}
+            value={
+              form.subtitleBackgroundSync
+                ? form.backgroundOpacity
+                : form.subtitleBackgroundOpacity
+            }
             onChange={(event) =>
               patch({ subtitleBackgroundOpacity: Number(event.target.value) })
             }
           />
+        </label>
+        <label className="check-field">
+          <input
+            type="checkbox"
+            checked={form.subtitleBackgroundSync}
+            onChange={(event) => patch({ subtitleBackgroundSync: event.target.checked })}
+          />
+          <span>同步全局背景透明度</span>
         </label>
         <button
           type="button"
@@ -626,6 +641,7 @@ export function SettingsDialog({
               subtitleFontSize: DEFAULT_SETTINGS.subtitleFontSize,
               subtitleTextOpacity: DEFAULT_SETTINGS.subtitleTextOpacity,
               subtitleBackgroundOpacity: DEFAULT_SETTINGS.subtitleBackgroundOpacity,
+              subtitleBackgroundSync: DEFAULT_SETTINGS.subtitleBackgroundSync,
             })
           }
         >
@@ -724,6 +740,19 @@ export function SettingsDialog({
         提示：修改音量、速度、循环等播放状态会立即生效并保存在本地。
       </div>
     </Modal>
+    {crop && (
+      <BackgroundCropDialog
+        imageUrl={crop.url}
+        initial={{
+          zoom: form.backgroundZoom,
+          x: form.backgroundPositionX,
+          y: form.backgroundPositionY,
+        }}
+        onClose={() => setCrop(null)}
+        onConfirm={applyCrop}
+      />
+    )}
+  </>
   );
 }
 

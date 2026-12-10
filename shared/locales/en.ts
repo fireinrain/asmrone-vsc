@@ -460,4 +460,8 @@ export const en: Record<string, string> = {
   "高亮": "Highlight",
   "跟随主题": "Follow theme",
   "仅影响字幕弹窗，不影响编辑器底部状态栏的字幕大小。": "Affects only the subtitle panel, not the status-bar subtitle.",
+
+  "同步全局": "Sync global",
+  "同步全局背景透明度": "Sync with global background opacity",
+  "背景透明度同步全局": "Background opacity follows global",
 };

@@ -10,6 +10,7 @@ type SubtitleAppearance = Pick<
   | "subtitleFontSize"
   | "subtitleTextOpacity"
   | "subtitleBackgroundOpacity"
+  | "subtitleBackgroundSync"
 >;
 
 interface SubtitlePanelProps {
@@ -23,6 +24,8 @@ interface SubtitlePanelProps {
   appearance: SubtitleAppearance;
   /** Theme accent shown when no explicit highlight colour is set. */
   themeAccent: string;
+  /** Opacity of the whole player backdrop, used by 「同步全局」. */
+  globalBackgroundOpacity: number;
   onAppearanceChange: (patch: Partial<AppSettings>) => void;
   onSeek: (time: number) => void;
   onClose: () => void;
@@ -42,6 +45,7 @@ export function SubtitlePanel({
   error,
   appearance,
   themeAccent,
+  globalBackgroundOpacity,
   onAppearanceChange,
   onSeek,
   onClose,
@@ -141,20 +145,40 @@ export function SubtitlePanel({
             />
             <b>{appearance.subtitleTextOpacity}%</b>
           </label>
-          <label className="subtitle-setting">
+          <div className="subtitle-setting">
             <span>背景</span>
             <input
               type="range"
               className="range"
               min={0}
               max={100}
-              value={appearance.subtitleBackgroundOpacity}
+              disabled={appearance.subtitleBackgroundSync}
+              value={
+                appearance.subtitleBackgroundSync
+                  ? globalBackgroundOpacity
+                  : appearance.subtitleBackgroundOpacity
+              }
               onChange={(event) =>
                 onAppearanceChange({ subtitleBackgroundOpacity: Number(event.target.value) })
               }
             />
-            <b>{appearance.subtitleBackgroundOpacity}%</b>
-          </label>
+            <b>
+              {appearance.subtitleBackgroundSync
+                ? globalBackgroundOpacity
+                : appearance.subtitleBackgroundOpacity}
+              %
+            </b>
+            <label className="subtitle-sync" title="跟随全局背景透明度">
+              <input
+                type="checkbox"
+                checked={appearance.subtitleBackgroundSync}
+                onChange={(event) =>
+                  onAppearanceChange({ subtitleBackgroundSync: event.target.checked })
+                }
+              />
+              同步全局
+            </label>
+          </div>
           <div className="subtitle-appearance-hint">仅影响字幕弹窗，不影响状态栏字幕。</div>
           <button
             type="button"
@@ -166,6 +190,7 @@ export function SubtitlePanel({
                 subtitleFontSize: DEFAULT_SETTINGS.subtitleFontSize,
                 subtitleTextOpacity: DEFAULT_SETTINGS.subtitleTextOpacity,
                 subtitleBackgroundOpacity: DEFAULT_SETTINGS.subtitleBackgroundOpacity,
+                subtitleBackgroundSync: DEFAULT_SETTINGS.subtitleBackgroundSync,
               })
             }
           >

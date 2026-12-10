@@ -195,6 +195,10 @@ export function readSettings(): AppSettings {
       100,
       DEFAULT_SETTINGS.subtitleBackgroundOpacity,
     ),
+    subtitleBackgroundSync: config.get<boolean>(
+      "subtitleBackgroundSync",
+      DEFAULT_SETTINGS.subtitleBackgroundSync,
+    ),
     downloadDir: config.get<string>("downloadDir", DEFAULT_SETTINGS.downloadDir) || "",
     downloadLimit: config.get<string>("downloadLimit", DEFAULT_SETTINGS.downloadLimit) || DEFAULT_SETTINGS.downloadLimit,
     cacheLimit: config.get<string>("cacheLimit", DEFAULT_SETTINGS.cacheLimit) || DEFAULT_SETTINGS.cacheLimit,

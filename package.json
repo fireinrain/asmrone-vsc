@@ -2,7 +2,7 @@
   "name": "asmr-one",
   "displayName": "ASMR.ONE Player",
   "description": "在 VS Code 中浏览、搜索并播放 asmr.one 的音声作品。支持代理、账号登录、播放队列与状态栏控制。",
-  "version": "0.1.37",
+  "version": "0.1.38",
   "publisher": "fireinrain",
   "license": "MIT",
   "engines": {
@@ -389,6 +389,12 @@
           "minimum": 0,
           "maximum": 100,
           "description": "字幕弹窗背景透明度（0-100）。",
+          "scope": "window"
+        },
+        "asmrOne.subtitleBackgroundSync": {
+          "type": "boolean",
+          "default": false,
+          "description": "字幕弹窗背景透明度同步使用全局播放器背景透明度。",
           "scope": "window"
         },
         "asmrOne.downloadDir": {

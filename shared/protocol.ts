@@ -152,6 +152,8 @@ export interface AppSettings {
   subtitleFontSize: number;
   subtitleTextOpacity: number;
   subtitleBackgroundOpacity: number;
+  /** Use the global player-background opacity for the subtitle panel too. */
+  subtitleBackgroundSync: boolean;
   /** Root directory for downloaded works; empty asks the OS on first download. */
   downloadDir: string;
   /** Resource scope used by 「打包下载」. */
@@ -545,6 +547,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   subtitleFontSize: 11,
   subtitleTextOpacity: 100,
   subtitleBackgroundOpacity: 100,
+  subtitleBackgroundSync: false,
   downloadDir: "",
   downloadPreference: "default",
   downloadLimit: "10GB",

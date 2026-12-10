@@ -3429,3 +3429,16 @@ input[type="radio"] {
   align-items: center;
   gap: 2px;
 }
+
+.subtitle-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  font-size: 8.5px;
+  cursor: pointer;
+}
+
+.subtitle-sync input {
+  margin: 0;
+}
