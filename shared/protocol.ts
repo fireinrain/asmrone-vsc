@@ -130,6 +130,8 @@ export interface AppSettings {
   subtitleStatusBar: boolean;
   /** Root directory for downloaded works; empty asks the OS on first download. */
   downloadDir: string;
+  /** Resource scope used by 「打包下载」. */
+  downloadPreference: DownloadPreference;
   /** Accent colour palette used by the webview. */
   theme: ThemeName;
   /** UI language; defaults to Simplified Chinese. */
@@ -264,6 +266,8 @@ export interface WorkTracks {
   selectedFolder: string;
   /** Every returned file, grouped by media format or by subtitle/image/other. */
   groups: MediaResourceGroup[];
+  /** Every returned file before per-format deduplication. */
+  resources: MediaResource[];
   selectedGroup: string;
 }
 
@@ -341,6 +345,9 @@ export interface PlaylistSummary {
 }
 
 export type DownloadStatus = "queued" | "downloading" | "completed" | "cancelled" | "failed";
+
+/** Which resources 「打包下载」 includes. */
+export type DownloadPreference = "all" | "displayed" | "default";
 
 /** One work being downloaded (all media files) to the local disk. */
 export interface DownloadTask {
@@ -481,6 +488,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   subtitles: true,
   subtitleStatusBar: true,
   downloadDir: "",
+  downloadPreference: "default",
   theme: "red",
   language: "zh-cn",
   requestTimeout: 30000,

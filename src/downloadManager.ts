@@ -5,8 +5,10 @@ import { pipeline } from "node:stream/promises";
 import type * as vscode from "vscode";
 import type {
   AppSettings,
+  DownloadPreference,
   DownloadTask,
   LocalWork,
+  MediaResource,
   PlayerState,
   QueueItem,
   ServerMessage,
@@ -38,13 +40,15 @@ interface DownloadFile {
   url: string;
   rel: string;
   size: number;
-  kind: "audio" | "subtitle" | "cover";
+  kind: "audio" | "video" | "subtitle" | "image" | "other" | "cover";
   folderKey?: string;
   folderTitle?: string;
   trackTitle?: string;
   duration?: number;
   subtitleTitle?: string;
   subtitleFormat?: "vtt" | "srt";
+  subtitleUrl?: string;
+  subtitleRel?: string;
 }
 
 interface InternalTask extends DownloadTask {
@@ -111,7 +115,35 @@ function stripExtension(name: string): string {
   return ext ? name.slice(0, -ext.length) : name;
 }
 
-function buildFiles(detail: WorkDetail, tracks: WorkTracks): DownloadFile[] {
+/** Human-readable tab title used for a resource's download folder. */
+function resourceGroupTitle(resource: MediaResource): string {
+  if (resource.kind === "audio" || resource.kind === "video") {
+    return (resource.format || resource.kind).toUpperCase();
+  }
+  if (resource.kind === "text") return "字幕";
+  if (resource.kind === "image") return "图片";
+  return "其他";
+}
+
+/** Applies the `asmrOne.downloadPreference` scope to a work's resources. */
+export function selectResources(
+  tracks: WorkTracks,
+  preference: DownloadPreference,
+): MediaResource[] {
+  const groups = tracks.groups || [];
+  if (preference === "all") return tracks.resources || [];
+  if (preference === "displayed") return groups.flatMap((group) => group.resources);
+  const selected = groups.find((group) => group.key === tracks.selectedGroup);
+  return groups
+    .filter((group) => group.kind !== "media" || group.key === selected?.key)
+    .flatMap((group) => group.resources);
+}
+
+function buildFiles(
+  detail: WorkDetail,
+  tracks: WorkTracks,
+  preference: DownloadPreference,
+): DownloadFile[] {
   const files: DownloadFile[] = [];
   const seen = new Set<string>();
   const used = new Set<string>();
@@ -133,33 +165,73 @@ function buildFiles(detail: WorkDetail, tracks: WorkTracks): DownloadFile[] {
     files.push(file);
   };
 
-  for (const folder of tracks.folders) {
-    const folderDir = safeName(folder.title);
-    for (const track of folder.tracks) {
-      const ext = extFromName(track.title) || extFromUrl(track.remoteUrl) || ".mp3";
-      const base = safeName(stripExtension(track.title));
+  const resources = selectResources(tracks, preference);
+  if (resources.length) {
+    for (const resource of resources) {
+      const ext = resource.format
+        ? `.${resource.format}`
+        : extFromName(resource.title) || extFromUrl(resource.remoteUrl);
+      const base = safeName(stripExtension(resource.title) || resource.title);
+      const kind: DownloadFile["kind"] =
+        resource.kind === "audio" || resource.kind === "video"
+          ? resource.kind
+          : resource.kind === "text"
+            ? "subtitle"
+            : resource.kind === "image"
+              ? "image"
+              : "other";
+      const groupTitle = resourceGroupTitle(resource);
       push({
-        url: track.remoteUrl,
-        rel: uniqueRel(path.posix.join(folderDir, `${base}${ext}`)),
-        size: track.size || 0,
-        kind: "audio",
-        folderKey: folder.key,
-        folderTitle: folder.title,
-        trackTitle: track.title,
-        duration: track.duration,
+        url: resource.remoteUrl,
+        rel: uniqueRel(path.posix.join(safeName(groupTitle), `${base}${ext}`)),
+        size: resource.size || 0,
+        kind,
+        folderKey: kind === "audio" || kind === "video" ? groupTitle : undefined,
+        folderTitle: groupTitle,
+        trackTitle: resource.title,
+        duration: resource.duration,
+        subtitleUrl: resource.subtitle?.remoteUrl,
+        subtitleTitle: resource.subtitle?.title,
+        subtitleFormat: resource.subtitle?.format,
       });
-      if (track.subtitle?.remoteUrl) {
+    }
+    // Link each downloaded subtitle file to its audio track in the manifest.
+    const relByUrl = new Map(files.map((file) => [file.url, file.rel]));
+    for (const file of files) {
+      if (file.subtitleUrl) file.subtitleRel = relByUrl.get(file.subtitleUrl);
+    }
+  }
+
+  if (!files.length) {
+    // Older payloads may not carry resource groups; keep the folder-based path.
+    for (const folder of tracks.folders || []) {
+      const folderDir = safeName(folder.title);
+      for (const track of folder.tracks) {
+        const ext = extFromName(track.title) || extFromUrl(track.remoteUrl) || ".mp3";
+        const base = safeName(stripExtension(track.title));
         push({
-          url: track.subtitle.remoteUrl,
-          rel: uniqueRel(path.posix.join(folderDir, `${base}.${track.subtitle.format}`)),
-          size: 0,
-          kind: "subtitle",
+          url: track.remoteUrl,
+          rel: uniqueRel(path.posix.join(folderDir, `${base}${ext}`)),
+          size: track.size || 0,
+          kind: "audio",
           folderKey: folder.key,
           folderTitle: folder.title,
           trackTitle: track.title,
-          subtitleTitle: track.subtitle.title,
-          subtitleFormat: track.subtitle.format,
+          duration: track.duration,
         });
+        if (track.subtitle?.remoteUrl) {
+          push({
+            url: track.subtitle.remoteUrl,
+            rel: uniqueRel(path.posix.join(folderDir, `${base}.${track.subtitle.format}`)),
+            size: 0,
+            kind: "subtitle",
+            folderKey: folder.key,
+            folderTitle: folder.title,
+            trackTitle: track.title,
+            subtitleTitle: track.subtitle.title,
+            subtitleFormat: track.subtitle.format,
+          });
+        }
       }
     }
   }
@@ -190,11 +262,18 @@ function buildManifest(detail: WorkDetail, files: DownloadFile[], bytes: number)
       folder = { key: file.folderKey, title: file.folderTitle || file.folderKey, tracks: [] };
       folderMap.set(file.folderKey, folder);
     }
-    if (file.kind === "audio") {
+    if (file.kind === "audio" || file.kind === "video") {
       folder.tracks.push({
         title: file.trackTitle || "未命名音轨",
         duration: file.duration || 0,
         file: file.rel,
+        subtitle: file.subtitleRel
+          ? {
+              title: file.subtitleTitle || "",
+              file: file.subtitleRel,
+              format: file.subtitleFormat || "vtt",
+            }
+          : undefined,
       });
     } else if (file.kind === "subtitle") {
       const track = [...folder.tracks].reverse().find((entry) => entry.title === file.trackTitle);
@@ -389,7 +468,7 @@ export class DownloadManager {
       task.coverUrl = detail.coverUrl;
       const workDir = path.join(root, safeName(`${detail.title} [${detail.id}]`));
       task.folder = workDir;
-      const files = buildFiles(detail, tracks);
+      const files = buildFiles(detail, tracks, this.getSettings().downloadPreference);
       if (!files.length) throw new Error("这个作品没有可下载的媒体文件。");
       task.files = files;
       task.filesTotal = files.length;

@@ -404,6 +404,7 @@ export function buildWorkTracks(
     folders,
     selectedFolder: selected,
     groups,
+    resources,
     selectedGroup,
   };
 }

@@ -150,6 +150,7 @@ export function SettingsDialog({
         showStatusBar: form.showStatusBar,
         subtitleStatusBar: form.subtitleStatusBar,
         downloadDir: form.downloadDir.trim(),
+        downloadPreference: form.downloadPreference,
         theme: form.theme,
         language: form.language,
         requestTimeout: form.requestTimeout,
@@ -412,6 +413,25 @@ export function SettingsDialog({
           </div>
           <small className="field-hint">
             作品的全部媒体文件会保存到该目录；第一次下载时若为空会弹出系统目录选择框。
+          </small>
+        </label>
+        <label className="field">
+          <span>下载偏好</span>
+          <select
+            className="select-input"
+            value={form.downloadPreference}
+            onChange={(event) =>
+              patch({
+                downloadPreference: event.target.value as AppSettings["downloadPreference"],
+              })
+            }
+          >
+            <option value="all">全部资源</option>
+            <option value="displayed">详情页展示的全部资源</option>
+            <option value="default">默认(非音频标签 + 默认音频格式)</option>
+          </select>
+          <small className="field-hint">
+            默认会下载字幕、图片、其他资源,以及默认选中音频格式下的全部音轨。
           </small>
         </label>
       </div>

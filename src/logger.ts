@@ -121,6 +121,11 @@ export function readSettings(): AppSettings {
       "preferSoundEffect",
       DEFAULT_SETTINGS.preferSoundEffect,
     ),
+    downloadPreference:
+      config.get<AppSettings["downloadPreference"]>(
+        "downloadPreference",
+        DEFAULT_SETTINGS.downloadPreference,
+      ) || DEFAULT_SETTINGS.downloadPreference,
     defaultVolume,
     defaultSpeed,
     hideNsfw: config.get<boolean>("hideNsfw", DEFAULT_SETTINGS.hideNsfw),
