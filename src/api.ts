@@ -25,6 +25,15 @@ export interface RawCircle {
   id?: number;
   name?: string;
   source_id?: string;
+  count?: number;
+  i18n?: Record<string, { name?: string | null }>;
+}
+
+export interface RawVa {
+  id?: string;
+  name?: string;
+  count?: number;
+  i18n?: Record<string, { name?: string | null }>;
 }
 
 export interface RawTag {
@@ -267,6 +276,32 @@ export class AsmrApi {
     return this.request<{ user?: ApiUser }>("GET", "auth/me");
   }
 
+  /** Whether the site currently allows new registrations. */
+  async registrationStatus(): Promise<boolean> {
+    const result = await this.request<{ reg?: boolean }>("GET", "auth/reg", {
+      auth: false,
+    });
+    return Boolean(result?.reg);
+  }
+
+  async register(
+    name: string,
+    password: string,
+    recommenderUuid?: string,
+  ): Promise<LoginResult> {
+    const data: Record<string, unknown> = { name, password };
+    if (recommenderUuid) data.recommenderUuid = recommenderUuid;
+    const result = await this.request<LoginResult>("POST", "auth/reg", {
+      data,
+      auth: false,
+    });
+    if (!result?.token || !result?.user) {
+      throw new ApiError("注册响应格式不正确");
+    }
+    log(`已注册 asmr.one 账号：${result.user.name}`);
+    return result;
+  }
+
   private listParams(
     page: number,
     pageSize: number,
@@ -370,6 +405,32 @@ export class AsmrApi {
       .sort((a, b) => (b.count || 0) - (a.count || 0));
   }
 
+  async getCircles(): Promise<RawCircle[]> {
+    const result = await this.request<RawCircle[]>("GET", "circles");
+    return Array.isArray(result) ? result : [];
+  }
+
+  async getVas(): Promise<RawVa[]> {
+    const result = await this.request<RawVa[]>("GET", "vas");
+    return Array.isArray(result) ? result : [];
+  }
+
+  /** `works?order=betterRandom` behind the 「随心听」 tab. */
+  async randomWorks(
+    page: number,
+    pageSize: number,
+    subtitle: boolean,
+  ): Promise<RawWorkList> {
+    return this.request<RawWorkList>("GET", "works", {
+      params: {
+        page: String(page),
+        pageSize: String(pageSize),
+        subtitle: subtitle ? "1" : "0",
+        order: "betterRandom",
+      },
+    });
+  }
+
   async getReviews(page = 1, pageSize = 100, progress?: string): Promise<RawWorkList> {
     const params: Record<string, string | number> = {
       order: "id",
@@ -418,7 +479,7 @@ export class AsmrApi {
     await this.request("DELETE", "review", { params: { work_id: workId } });
   }
 
-  async getPlaylists(page = 1, pageSize = 100, filterBy = "owned"): Promise<RawPlaylistList> {
+  async getPlaylists(page = 1, pageSize = 100, filterBy = "all"): Promise<RawPlaylistList> {
     return this.request<RawPlaylistList>("GET", "playlist/get-playlists", {
       params: { page, pageSize, filterBy },
     });

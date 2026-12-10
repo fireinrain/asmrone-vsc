@@ -12,39 +12,59 @@ import type {
   AppSettings,
   AuthState,
   Bootstrap,
-  CustomList,
-  CustomListSummary,
-  FavoriteEntry,
+  CatalogResult,
+  DownloadTask,
   HistoryEntry,
+  LocalWork,
+  PlaylistSummary,
   PlayerState,
   ProxyResolution,
   ProxyTestResult,
   QueueState,
+  ReviewProgress,
+  ReviewState,
   SearchParams,
   SortOrder,
   SubtitleTrack,
-  TagInfo,
   WorkListResult,
   WorkSummary,
 } from "../../shared/protocol";
-import { DEFAULT_SETTINGS } from "../../shared/protocol";
+import {
+  DEFAULT_SETTINGS,
+  REVIEW_PROGRESS_LABELS,
+  REVIEW_PROGRESS_VALUES,
+} from "../../shared/protocol";
+import { setLanguage } from "../../shared/i18n";
 import { AudioEngine } from "./audio";
+import { AddToPlaylistDialog } from "./components/AddToPlaylistDialog";
 import { ConfirmDialog } from "./components/ConfirmDialog";
-import { ListEditorDialog } from "./components/ListEditorDialog";
+import { DownloadView } from "./components/DownloadView";
+import { FavoriteDialog, type FavoritePayload } from "./components/FavoriteDialog";
 import { LoginDialog } from "./components/LoginDialog";
-import { MarkToListDialog, type MarkPayload } from "./components/MarkToListDialog";
-import { MyListsView } from "./components/MyListsView";
-import { NoteDialog } from "./components/NoteDialog";
+import { LocalView } from "./components/LocalView";
 import { PlayerBar } from "./components/PlayerBar";
+import { PlaylistEditorDialog } from "./components/PlaylistEditorDialog";
+import { PlaylistsView } from "./components/PlaylistsView";
 import { QueuePanel } from "./components/QueuePanel";
+import { RandomView } from "./components/RandomView";
 import { SearchPanel } from "./components/SearchPanel";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { SubtitlePanel } from "./components/SubtitlePanel";
 import { Toasts } from "./components/Toasts";
 import { WorkDetailView } from "./components/WorkDetailView";
 import { WorkList } from "./components/WorkList";
-import { findActiveCue, parseSubtitles, type SubtitleCue } from "./subtitles";
-import { TAB_LABELS, type DetailPayload, type Tab, type ToastEntry, formatCount } from "./types";
+import { findActiveCue, findPendingCue, parseSubtitles, type SubtitleCue } from "./subtitles";
+import { installDomI18n } from "./i18nDom";
+import {
+  TAB_LABELS,
+  formatBytes,
+  formatCount,
+  reviewFromWork,
+  type DetailPayload,
+  type FavoriteTarget,
+  type Tab,
+  type ToastEntry,
+} from "./types";
 import { getErrorMessage, notifyReady, onServerMessage, rpc } from "./vscode";
 
 const EMPTY_SEARCH: SearchParams = {
@@ -60,11 +80,6 @@ const EMPTY_SEARCH: SearchParams = {
 
 const TAB_IDS = new Set<string>(TAB_LABELS.map((entry) => entry.id));
 
-interface ListBundle {
-  list: CustomList;
-  lists: CustomListSummary[];
-}
-
 function isTab(value: unknown): value is Tab {
   return typeof value === "string" && TAB_IDS.has(value);
 }
@@ -79,24 +94,29 @@ export function App() {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [proxyResolution, setProxyResolution] = useState<ProxyResolution | null>(null);
   const [auth, setAuth] = useState<AuthState | null>(null);
-  const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
+  const [favoriteIds, setFavoriteIds] = useState<Set<number>>(new Set());
+  const [favoriteCount, setFavoriteCount] = useState(0);
+  const [favoriteFilter, setFavoriteFilter] = useState<ReviewProgress | "">("");
+  const [favoriteTarget, setFavoriteTarget] = useState<FavoriteTarget | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [lists, setLists] = useState<CustomListSummary[]>([]);
-  const [selectedList, setSelectedList] = useState<CustomList | null>(null);
-  const [listLoading, setListLoading] = useState(false);
-  const [markTarget, setMarkTarget] = useState<WorkSummary | null>(null);
-  const [markContaining, setMarkContaining] = useState<string[]>([]);
-  const [markNote, setMarkNote] = useState("");
-  const [listEditor, setListEditor] = useState<
-    { mode: "create" } | { mode: "edit"; list: CustomList } | null
+  const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
+  const [selectedPlaylist, setSelectedPlaylist] = useState<PlaylistSummary | null>(null);
+  const [playlistWorks, setPlaylistWorks] = useState<WorkSummary[]>([]);
+  const [playlistTotal, setPlaylistTotal] = useState(0);
+  const [playlistPage, setPlaylistPage] = useState(1);
+  const [playlistLoading, setPlaylistLoading] = useState(false);
+  const [playlistError, setPlaylistError] = useState("");
+  const [playlistTarget, setPlaylistTarget] = useState<WorkSummary | null>(null);
+  const [playlistEditor, setPlaylistEditor] = useState<
+    { mode: "create" } | { mode: "edit"; playlist: PlaylistSummary } | null
   >(null);
-  const [noteEditor, setNoteEditor] = useState<{
-    listId: string;
-    listName: string;
-    work: WorkSummary;
-    note: string;
-  } | null>(null);
-  const [confirmDeleteList, setConfirmDeleteList] = useState<CustomList | null>(null);
+  const [confirmDeletePlaylist, setConfirmDeletePlaylist] = useState<PlaylistSummary | null>(
+    null,
+  );
+  const [downloads, setDownloads] = useState<DownloadTask[]>([]);
+  const [localWorks, setLocalWorks] = useState<LocalWork[]>([]);
+  const [localLoading, setLocalLoading] = useState(false);
+  const [confirmDeleteLocal, setConfirmDeleteLocal] = useState<LocalWork | null>(null);
   const [subtitleCues, setSubtitleCues] = useState<SubtitleCue[]>([]);
   const [subtitleLoading, setSubtitleLoading] = useState(false);
   const [subtitleError, setSubtitleError] = useState("");
@@ -107,14 +127,15 @@ export function App() {
   const [works, setWorks] = useState<WorkSummary[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [searchNonce, setSearchNonce] = useState(0);
   const [draftSearch, setDraftSearch] = useState<SearchParams>({ ...EMPTY_SEARCH });
   const [search, setSearch] = useState<SearchParams>({ ...EMPTY_SEARCH });
   const [sortOrder, setSortOrder] = useState<SortOrder>("release");
-  const [tags, setTags] = useState<TagInfo[]>([]);
-  const [tagsLoading, setTagsLoading] = useState(false);
+  const [catalog, setCatalog] = useState<CatalogResult | null>(null);
+  const [catalogLoading, setCatalogLoading] = useState(false);
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [livePosition, setLivePosition] = useState(0);
@@ -131,6 +152,7 @@ export function App() {
   const loadingMoreRef = useRef(false);
   const toastIdRef = useRef(1);
   const loadMoreRef = useRef<() => void>(() => {});
+  const openFavoriteRef = useRef<(workId: number) => void>(() => {});
   const subtitleRequestRef = useRef(0);
 
   const pushToast = useCallback(
@@ -144,25 +166,18 @@ export function App() {
     [],
   );
 
-  const favoriteIds = useMemo(
-    () => new Set(favorites.map((entry) => entry.work.id)),
-    [favorites],
-  );
-
-  const listedIds = useMemo(() => {
-    const ids = new Set<number>();
-    for (const list of lists) {
-      for (const workId of list.workIds || []) ids.add(workId);
-    }
-    return ids;
-  }, [lists]);
-
-  const applyListBundle = useCallback((bundle: ListBundle) => {
-    setLists(bundle.lists);
-    setSelectedList((current) =>
-      current && current.id === bundle.list.id ? bundle.list : current,
-    );
+  const applyFavorites = useCallback((ids: number[]) => {
+    setFavoriteIds(new Set(ids));
+    setFavoriteCount(ids.length);
   }, []);
+
+  const promptLogin = useCallback(
+    (message = "请先登录 asmr.one 账号后再使用收藏 / 列表功能。") => {
+      pushToast(message, "info");
+      setLoginOpen(true);
+    },
+    [pushToast],
+  );
 
   const loadSubtitles = useCallback(async (subtitle?: SubtitleTrack) => {
     const request = ++subtitleRequestRef.current;
@@ -194,9 +209,10 @@ export function App() {
       setSettings(data.settings);
       setProxyResolution(data.proxy || null);
       setAuth(data.auth);
-      setFavorites(data.favorites || []);
+      setFavoriteIds(new Set(data.favoriteIds || []));
+      setFavoriteCount(data.favoriteCount ?? (data.favoriteIds?.length || 0));
       setHistory(data.history || []);
-      setLists(data.lists || []);
+      setPlaylists(data.playlists || []);
       setPlayer(data.player);
       setQueue(data.queue);
       setLivePosition(data.player.position || 0);
@@ -206,6 +222,44 @@ export function App() {
       setBootstrapError(getErrorMessage(error));
     }
   }, []);
+
+  const openFavoriteById = useCallback(
+    async (workId: number) => {
+      if (auth?.user.isGuest) {
+        promptLogin();
+        return;
+      }
+      const known =
+        (detail?.work.id === workId ? detail.work : undefined) ||
+        works.find((work) => work.id === workId) ||
+        playlistWorks.find((work) => work.id === workId);
+      if (known) {
+        setFavoriteTarget({
+          workId,
+          title: known.title,
+          coverUrl: known.coverUrl,
+          review: reviewFromWork(known),
+        });
+        return;
+      }
+      try {
+        const result = await rpc<DetailPayload>("work/detail", { workId });
+        setFavoriteTarget({
+          workId,
+          title: result.work.title,
+          coverUrl: result.work.coverUrl,
+          review: result.review,
+        });
+      } catch (error) {
+        pushToast(getErrorMessage(error), "error");
+      }
+    },
+    [auth?.user.isGuest, detail, works, playlistWorks, pushToast, promptLogin],
+  );
+
+  openFavoriteRef.current = (workId) => {
+    void openFavoriteById(workId);
+  };
 
   const handleMessage = useCallback(
     (message: Parameters<Parameters<typeof onServerMessage>[0]>[0]) => {
@@ -242,15 +296,14 @@ export function App() {
             setSettings(params as AppSettings);
             setReloadKey((value) => value + 1);
           } else if (method === "favoritesChanged") {
-            setFavorites((params as FavoriteEntry[]) || []);
+            const payload = params as { ids?: number[] } | undefined;
+            applyFavorites(Array.isArray(payload?.ids) ? payload.ids : []);
+          } else if (method === "downloadsChanged") {
+            setDownloads(Array.isArray(params) ? (params as DownloadTask[]) : []);
+          } else if (method === "localChanged") {
+            setLocalWorks(Array.isArray(params) ? (params as LocalWork[]) : []);
           } else if (method === "historyChanged") {
             setHistory((params as HistoryEntry[]) || []);
-          } else if (method === "listsChanged") {
-            const next = (params as CustomListSummary[]) || [];
-            setLists(next);
-            setSelectedList((current) =>
-              current && !next.some((entry) => entry.id === current.id) ? null : current,
-            );
           } else if (method === "authChanged" && params) {
             setAuth(params as AuthState);
             setReloadKey((value) => value + 1);
@@ -260,12 +313,15 @@ export function App() {
             window.setTimeout(() => searchInputRef.current?.focus(), 60);
           } else if (method === "openLogin") {
             setLoginOpen(true);
+          } else if (method === "openFavorite") {
+            const workId = (params as { workId?: unknown } | undefined)?.workId;
+            if (typeof workId === "number") openFavoriteRef.current(workId);
           } else if (method === "navigate") {
             const requested = (params as { tab?: unknown } | undefined)?.tab;
             if (isTab(requested)) {
               setTab(requested);
               setDetail(null);
-              setSelectedList(null);
+              setSelectedPlaylist(null);
               setQueueOpen(false);
             }
           } else if (method === "proxyChanged" && params) {
@@ -277,7 +333,7 @@ export function App() {
         }
       }
     },
-    [pushToast],
+    [applyFavorites, pushToast],
   );
 
   useEffect(() => {
@@ -310,6 +366,15 @@ export function App() {
     setSubtitlesOpen(settings.subtitles);
   }, [settings.subtitles]);
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme;
+  }, [settings.theme]);
+
+  useEffect(() => {
+    setLanguage(settings.language);
+    return installDomI18n(document.body, settings.language);
+  }, [settings.language]);
+
   const currentTrackKey = player?.current?.key || "";
   const currentSubtitle = player?.current?.subtitle;
 
@@ -330,26 +395,56 @@ export function App() {
   );
   const activeCue = activeCueIndex >= 0 ? subtitleCues[activeCueIndex]?.text : undefined;
 
+  const pendingCueIndex = useMemo(
+    () => findPendingCue(subtitleCues, livePosition),
+    [subtitleCues, livePosition],
+  );
+
+  // Overall progress across the whole selected folder, not just this track.
+  const overallProgress = useMemo(() => {
+    const items = queue.items;
+    if (!items.length || queue.index < 0) return 0;
+    const durationAt = (index: number) =>
+      Math.max(
+        0,
+        items[index]?.duration ||
+          (index === queue.index ? liveDuration || player?.duration || 0 : 0),
+      );
+    let total = 0;
+    for (let index = 0; index < items.length; index += 1) total += durationAt(index);
+    if (total <= 0) return 0;
+    let elapsed = 0;
+    for (let index = 0; index < queue.index; index += 1) elapsed += durationAt(index);
+    elapsed += Math.min(livePosition, durationAt(queue.index) || livePosition);
+    return Math.min(100, Math.max(0, (elapsed / total) * 100));
+  }, [queue, livePosition, liveDuration, player?.duration]);
+
+  // Mirror the active line into the editor status bar (extension-side item).
+  useEffect(() => {
+    const text = settings.subtitles ? activeCue || "" : "";
+    void rpc("subtitle/active", { text }).catch(() => {});
+  }, [activeCue, settings.subtitles]);
+
   useEffect(() => {
     if (tab !== "search" || tagsTriedRef.current) return;
     tagsTriedRef.current = true;
-    setTagsLoading(true);
-    rpc<TagInfo[]>("tags/list")
-      .then((result) => setTags(Array.isArray(result) ? result : []))
-      .catch((error) => pushToast(`标签加载失败：${getErrorMessage(error)}`, "error"))
-      .finally(() => setTagsLoading(false));
+    setCatalogLoading(true);
+    rpc<CatalogResult>("catalog/list")
+      .then((result) => setCatalog(result))
+      .catch((error) => pushToast(`分类加载失败：${getErrorMessage(error)}`, "error"))
+      .finally(() => setCatalogLoading(false));
   }, [tab, pushToast]);
 
   const fetchList = useCallback(
     (targetTab: Tab, targetPage: number): Promise<WorkListResult> => {
-      if (targetTab === "lists") {
-        return Promise.reject(new Error("我的列表使用本地数据。"));
-      }
       if (targetTab === "search") {
         return rpc<WorkListResult>("works/search", { search, page: targetPage });
       }
       if (targetTab === "favorites") {
-        return rpc<WorkListResult>("favorites/list", { page: targetPage });
+        return rpc<WorkListResult>("favorites/list", {
+          page: targetPage,
+          filter: favoriteFilter || undefined,
+        });
       }
       if (targetTab === "history") {
         return rpc<WorkListResult>("history/list", { page: targetPage });
@@ -363,16 +458,17 @@ export function App() {
         subtitle: false,
       });
     },
-    [search, settings.pageSize, sortOrder],
+    [favoriteFilter, search, settings.pageSize, sortOrder],
   );
 
   useEffect(() => {
     if (!booted) return;
-    if (tab === "lists") return;
+    if (tab === "playlists" || tab === "local" || tab === "downloads") return;
     let cancelled = false;
     setListLoading(true);
     setListError("");
-    setWorks([]);
+    // 随心听 keeps the previous card visible while the next one loads.
+    if (tab !== "random") setWorks([]);
     setPage(1);
     setTotal(0);
     fetchList(tab, 1)
@@ -394,25 +490,133 @@ export function App() {
     };
   }, [booted, tab, reloadKey, searchNonce, fetchList]);
 
-  const loadLists = useCallback(async () => {
-    setListLoading(true);
+  const refreshPlaylists = useCallback(async () => {
     try {
-      const result = await rpc<CustomListSummary[]>("lists/summary");
-      setLists(Array.isArray(result) ? result : []);
+      const result = await rpc<PlaylistSummary[]>("playlists/list");
+      setPlaylists(Array.isArray(result) ? result : []);
     } catch (error) {
       pushToast(`列表加载失败：${getErrorMessage(error)}`, "error");
-    } finally {
-      setListLoading(false);
     }
   }, [pushToast]);
 
   useEffect(() => {
-    if (!booted || tab !== "lists") return;
-    void loadLists();
-  }, [booted, tab, loadLists]);
+    if (!booted || tab !== "playlists" || selectedPlaylist) return;
+    void refreshPlaylists();
+  }, [booted, tab, selectedPlaylist, reloadKey, refreshPlaylists]);
+
+  useEffect(() => {
+    if (!booted) return;
+    rpc<DownloadTask[]>("download/list")
+      .then((list) => setDownloads(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  }, [booted]);
+
+  const refreshLocal = useCallback(async () => {
+    setLocalLoading(true);
+    try {
+      const list = await rpc<LocalWork[]>("local/list");
+      setLocalWorks(Array.isArray(list) ? list : []);
+    } catch (error) {
+      pushToast(`本地作品加载失败：${getErrorMessage(error)}`, "error");
+    } finally {
+      setLocalLoading(false);
+    }
+  }, [pushToast]);
+
+  useEffect(() => {
+    if (!booted || tab !== "local") return;
+    void refreshLocal();
+  }, [booted, tab, reloadKey, refreshLocal]);
+
+  const startDownload = async (workId: number) => {
+    try {
+      await rpc<DownloadTask>("download/start", { workId });
+    } catch (error) {
+      pushToast(getErrorMessage(error), "error");
+    }
+  };
+
+  const cancelDownload = (id: string) => {
+    rpc<DownloadTask[]>("download/cancel", { id })
+      .then((list) => setDownloads(Array.isArray(list) ? list : []))
+      .catch((error) => pushToast(getErrorMessage(error), "error"));
+  };
+
+  const clearDownloads = () => {
+    rpc<DownloadTask[]>("download/clear")
+      .then((list) => setDownloads(Array.isArray(list) ? list : []))
+      .catch((error) => pushToast(getErrorMessage(error), "error"));
+  };
+
+  const playLocal = (work: LocalWork) => {
+    rpc<PlayerState>("local/play", { workId: work.workId })
+      .then((state) => setPlayer(state))
+      .catch((error) => pushToast(getErrorMessage(error), "error"));
+  };
+
+  const revealLocal = (workId: number) => {
+    void rpc("local/reveal", { workId }).catch((error) =>
+      pushToast(getErrorMessage(error), "error"),
+    );
+  };
+
+  const deleteLocal = async () => {
+    if (!confirmDeleteLocal) return;
+    try {
+      const list = await rpc<LocalWork[]>("local/remove", {
+        workId: confirmDeleteLocal.workId,
+      });
+      setLocalWorks(Array.isArray(list) ? list : []);
+      setConfirmDeleteLocal(null);
+    } catch (error) {
+      pushToast(getErrorMessage(error), "error");
+    }
+  };
+
+  const pickDownloadDir = () => rpc<string>("download/pickDir");
+
+  const loadPlaylistWorks = useCallback(
+    async (playlistId: string, targetPage: number) => {
+      setPlaylistLoading(true);
+      if (targetPage === 1) {
+        setPlaylistWorks([]);
+        setPlaylistError("");
+      }
+      try {
+        const result = await rpc<WorkListResult>("playlists/works", {
+          id: playlistId,
+          page: targetPage,
+          pageSize: settings.pageSize,
+        });
+        setPlaylistWorks((previous) =>
+          targetPage === 1 ? result.works : [...previous, ...result.works],
+        );
+        setPlaylistPage(result.page || targetPage);
+        setPlaylistTotal(result.total);
+      } catch (error) {
+        setPlaylistError(getErrorMessage(error));
+      } finally {
+        setPlaylistLoading(false);
+      }
+    },
+    [settings.pageSize],
+  );
+
+  const openPlaylistWorks = (playlist: PlaylistSummary) => {
+    setSelectedPlaylist(playlist);
+    setPlaylistPage(1);
+    setPlaylistTotal(0);
+    void loadPlaylistWorks(playlist.id, 1);
+  };
 
   const loadMore = useCallback(async () => {
-    if (tab === "lists") return;
+    if (tab === "random" || tab === "local" || tab === "downloads") return;
+    if (tab === "playlists") {
+      if (!selectedPlaylist || playlistLoading) return;
+      if (playlistWorks.length >= playlistTotal) return;
+      void loadPlaylistWorks(selectedPlaylist.id, playlistPage + 1);
+      return;
+    }
     if (loadingMoreRef.current || listLoading) return;
     if (works.length >= total) return;
     loadingMoreRef.current = true;
@@ -429,7 +633,21 @@ export function App() {
     } finally {
       loadingMoreRef.current = false;
     }
-  }, [fetchList, listLoading, page, tab, total, works.length, pushToast]);
+  }, [
+    fetchList,
+    listLoading,
+    page,
+    tab,
+    total,
+    works.length,
+    pushToast,
+    selectedPlaylist,
+    playlistLoading,
+    playlistWorks.length,
+    playlistTotal,
+    playlistPage,
+    loadPlaylistWorks,
+  ]);
 
   loadMoreRef.current = () => {
     void loadMore();
@@ -446,7 +664,7 @@ export function App() {
   const selectTab = (next: Tab) => {
     setTab(next);
     setDetail(null);
-    setSelectedList(null);
+    setSelectedPlaylist(null);
     setQueueOpen(false);
     mainRef.current?.scrollTo({ top: 0 });
   };
@@ -457,24 +675,12 @@ export function App() {
       const result = await rpc<DetailPayload>("work/detail", { workId, force });
       setDetail(result);
       setQueue(result.queue);
+      setSelectedPlaylist(null);
       mainRef.current?.scrollTo({ top: 0 });
     } catch (error) {
       pushToast(getErrorMessage(error), "error");
     } finally {
       setDetailLoading(false);
-    }
-  };
-
-  const openList = async (listId: string) => {
-    setListLoading(true);
-    try {
-      const list = await rpc<CustomList>("lists/get", { id: listId });
-      setSelectedList(list);
-      mainRef.current?.scrollTo({ top: 0 });
-    } catch (error) {
-      pushToast(getErrorMessage(error), "error");
-    } finally {
-      setListLoading(false);
     }
   };
 
@@ -507,113 +713,131 @@ export function App() {
     }
   };
 
-  const toggleFavorite = async (workId: number) => {
-    try {
-      const result = await rpc<{ favorited: boolean; favorites: FavoriteEntry[] }>(
-        "favorites/toggle",
-        { workId },
-      );
-      setFavorites(result.favorites);
-      setDetail((previous) =>
-        previous && previous.work.id === workId
-          ? { ...previous, favorite: result.favorited }
-          : previous,
-      );
-    } catch (error) {
-      pushToast(getErrorMessage(error), "error");
+  const openFavorite = (work: WorkSummary) => {
+    if (auth?.user.isGuest) {
+      promptLogin();
+      return;
     }
-  };
-
-  const openMark = async (work: WorkSummary) => {
-    setMarkContaining([]);
-    setMarkNote("");
-    try {
-      const ids = await rpc<string[]>("lists/containing", { workId: work.id });
-      const containing = Array.isArray(ids) ? ids : [];
-      setMarkContaining(containing);
-      const first = containing[0];
-      if (first) {
-        const list = await rpc<CustomList>("lists/get", { id: first });
-        const note = list.entries.find((entry) => entry.workId === work.id)?.note || "";
-        setMarkNote(note);
-      }
-    } catch (error) {
-      pushToast(getErrorMessage(error), "error");
-    }
-    setMarkTarget(work);
-  };
-
-  const loadListNote = async (listId: string): Promise<string | undefined> => {
-    if (!markTarget) return undefined;
-    const list = await rpc<CustomList>("lists/get", { id: listId });
-    return list.entries.find((entry) => entry.workId === markTarget.id)?.note || "";
-  };
-
-  const submitMark = async (payload: MarkPayload) => {
-    if (!markTarget) return;
-    let listId = payload.listId;
-    if (!listId) {
-      const created = await rpc<ListBundle>("lists/create", {
-        name: payload.newName || "未命名列表",
-      });
-      setLists(created.lists);
-      listId = created.list.id;
-    }
-    const result = await rpc<ListBundle>("lists/addWork", {
-      id: listId,
-      workId: markTarget.id,
-      work: markTarget,
-      note: payload.note,
+    setFavoriteTarget({
+      workId: work.id,
+      title: work.title,
+      coverUrl: work.coverUrl,
+      review: reviewFromWork(work),
     });
-    applyListBundle(result);
-    setMarkTarget(null);
-    setMarkContaining([]);
-    setMarkNote("");
   };
 
-  const submitListEditor = async (name: string, description: string) => {
-    if (!listEditor) return;
-    if (listEditor.mode === "create") {
-      const created = await rpc<ListBundle>("lists/create", { name, description });
-      setLists(created.lists);
-      setSelectedList(created.list);
-    } else {
-      const updated = await rpc<ListBundle>("lists/update", {
-        id: listEditor.list.id,
-        name,
-        description,
-      });
-      applyListBundle(updated);
+  const syncFavoriteFlag = (workId: number, hasReview: boolean) => {
+    const next = new Set(favoriteIds);
+    if (hasReview) next.add(workId);
+    else next.delete(workId);
+    setFavoriteIds(next);
+    setFavoriteCount(next.size);
+  };
+
+  const submitFavorite = async (payload: FavoritePayload) => {
+    if (!favoriteTarget) return;
+    const workId = favoriteTarget.workId;
+    const review = await rpc<ReviewState>("favorites/save", { workId, ...payload });
+    syncFavoriteFlag(workId, review.hasReview);
+    setDetail((previous) =>
+      previous && previous.work.id === workId
+        ? { ...previous, favorite: review.hasReview, review }
+        : previous,
+    );
+    setFavoriteTarget(null);
+    setReloadKey((value) => value + 1);
+  };
+
+  const removeFavorite = async () => {
+    if (!favoriteTarget) return;
+    const workId = favoriteTarget.workId;
+    const review = await rpc<ReviewState>("favorites/remove", { workId });
+    syncFavoriteFlag(workId, review.hasReview);
+    setDetail((previous) =>
+      previous && previous.work.id === workId
+        ? { ...previous, favorite: false, review }
+        : previous,
+    );
+    setFavoriteTarget(null);
+    setReloadKey((value) => value + 1);
+  };
+
+  const openAddToPlaylist = (work: WorkSummary) => {
+    if (auth?.user.isGuest) {
+      promptLogin();
+      return;
     }
-    setListEditor(null);
+    setPlaylistTarget(work);
   };
 
-  const deleteList = async () => {
-    if (!confirmDeleteList) return;
-    const next = await rpc<CustomListSummary[]>("lists/delete", { id: confirmDeleteList.id });
-    setLists(Array.isArray(next) ? next : []);
-    if (selectedList?.id === confirmDeleteList.id) setSelectedList(null);
-    setConfirmDeleteList(null);
+  const addWorkToPlaylist = async (playlistId: string) => {
+    if (!playlistTarget) return;
+    const next = await rpc<PlaylistSummary[]>("playlists/addWork", {
+      id: playlistId,
+      workId: playlistTarget.id,
+    });
+    setPlaylists(Array.isArray(next) ? next : []);
+    setPlaylistTarget(null);
+    if (selectedPlaylist?.id === playlistId) {
+      void loadPlaylistWorks(playlistId, 1);
+    }
   };
 
-  const removeFromList = async (listId: string, workId: number) => {
+  const createPlaylistWithWork = async (name: string) => {
+    if (!playlistTarget) return;
+    const next = await rpc<PlaylistSummary[]>("playlists/create", {
+      name,
+      workId: playlistTarget.id,
+    });
+    setPlaylists(Array.isArray(next) ? next : []);
+    setPlaylistTarget(null);
+  };
+
+  const submitPlaylistEditor = async (
+    name: string,
+    description: string,
+    privacy: number,
+  ) => {
+    if (!playlistEditor) return;
+    const editor = playlistEditor;
+    const next = await rpc<PlaylistSummary[]>(
+      editor.mode === "create" ? "playlists/create" : "playlists/edit",
+      editor.mode === "create"
+        ? { name, description, privacy }
+        : { id: editor.playlist.id, name, description, privacy },
+    );
+    const list = Array.isArray(next) ? next : [];
+    setPlaylists(list);
+    if (editor.mode === "edit") {
+      setSelectedPlaylist(
+        (current) => list.find((entry) => entry.id === current?.id) || current,
+      );
+    }
+    setPlaylistEditor(null);
+  };
+
+  const deletePlaylist = async () => {
+    if (!confirmDeletePlaylist) return;
+    const next = await rpc<PlaylistSummary[]>("playlists/delete", {
+      id: confirmDeletePlaylist.id,
+    });
+    setPlaylists(Array.isArray(next) ? next : []);
+    if (selectedPlaylist?.id === confirmDeletePlaylist.id) setSelectedPlaylist(null);
+    setConfirmDeletePlaylist(null);
+  };
+
+  const removeWorkFromPlaylist = async (work: WorkSummary) => {
+    if (!selectedPlaylist) return;
     try {
-      const result = await rpc<ListBundle>("lists/removeWork", { id: listId, workId });
-      applyListBundle(result);
+      const next = await rpc<PlaylistSummary[]>("playlists/removeWork", {
+        id: selectedPlaylist.id,
+        workId: work.id,
+      });
+      setPlaylists(Array.isArray(next) ? next : []);
+      void loadPlaylistWorks(selectedPlaylist.id, 1);
     } catch (error) {
       pushToast(getErrorMessage(error), "error");
     }
-  };
-
-  const submitNote = async (note: string) => {
-    if (!noteEditor) return;
-    const result = await rpc<ListBundle>("lists/setNote", {
-      id: noteEditor.listId,
-      workId: noteEditor.work.id,
-      note,
-    });
-    applyListBundle(result);
-    setNoteEditor(null);
   };
 
   const submitSearch = () => {
@@ -635,11 +859,28 @@ export function App() {
   const login = async (name: string, password: string) => {
     const state = await rpc<AuthState>("auth/login", { name, password });
     setAuth(state);
+    setReloadKey((value) => value + 1);
+  };
+
+  const register = async (name: string, password: string, recommenderUuid?: string) => {
+    const state = await rpc<AuthState>("auth/register", { name, password, recommenderUuid });
+    setAuth(state);
+    setReloadKey((value) => value + 1);
+  };
+
+  const checkRegistration = async (): Promise<boolean> => {
+    try {
+      const result = await rpc<{ open: boolean }>("auth/regStatus");
+      return Boolean(result?.open);
+    } catch {
+      return true;
+    }
   };
 
   const logout = async () => {
     const state = await rpc<AuthState>("auth/logout");
     setAuth(state);
+    setReloadKey((value) => value + 1);
   };
 
   const saveSettings = async (patch: Partial<AppSettings>) => {
@@ -685,6 +926,10 @@ export function App() {
   }
 
   const currentWorkId = player?.current?.workId;
+  const isGuest = Boolean(auth?.user.isGuest);
+  const activeDownloads = downloads.filter(
+    (task) => task.status === "downloading" || task.status === "queued",
+  ).length;
   const displayDuration = liveDuration || player?.duration || player?.current?.duration || 0;
   const subtitleAvailable = Boolean(player?.current?.subtitle);
 
@@ -725,14 +970,17 @@ export function App() {
             onClick={() => selectTab(entry.id)}
           >
             {entry.label}
-            {entry.id === "favorites" && favorites.length > 0 && (
-              <span className="tab-count">{favorites.length}</span>
+            {entry.id === "favorites" && favoriteCount > 0 && (
+              <span className="tab-count">{favoriteCount}</span>
             )}
             {entry.id === "history" && history.length > 0 && (
               <span className="tab-count">{history.length}</span>
             )}
-            {entry.id === "lists" && lists.length > 0 && (
-              <span className="tab-count">{lists.length}</span>
+            {entry.id === "playlists" && playlists.length > 0 && (
+              <span className="tab-count">{playlists.length}</span>
+            )}
+            {entry.id === "downloads" && activeDownloads > 0 && (
+              <span className="tab-count">{activeDownloads}</span>
             )}
           </button>
         ))}
@@ -756,13 +1004,13 @@ export function App() {
           <WorkDetailView
             key={detail.work.id}
             detail={detail}
-            favorite={detail.favorite}
-            listed={listedIds.has(detail.work.id)}
+            review={detail.review}
             onBack={() => setDetail(null)}
             onPlay={(folder, startIndex) => void playWork(detail.work.id, folder, startIndex)}
             onEnqueue={(folder) => void enqueueWork(detail.work.id, folder)}
-            onToggleFavorite={() => void toggleFavorite(detail.work.id)}
-            onMark={() => void openMark(detail.work)}
+            onFavorite={() => openFavorite(detail.work)}
+            onAddToPlaylist={() => openAddToPlaylist(detail.work)}
+            onDownload={() => void startDownload(detail.work.id)}
             onOpenExternal={() =>
               void rpc("shell/openExternal", { url: detail.work.sourceUrl }).catch((error) =>
                 pushToast(getErrorMessage(error), "error"),
@@ -771,37 +1019,54 @@ export function App() {
           />
         )}
 
-        {!detailLoading && !detail && tab === "lists" && (
-          <MyListsView
-            lists={lists}
-            selected={selectedList}
-            loading={listLoading}
-            onOpenList={(id) => void openList(id)}
-            onBack={() => setSelectedList(null)}
-            onCreate={() => setListEditor({ mode: "create" })}
-            onEditList={(list) => setListEditor({ mode: "edit", list })}
-            onDeleteList={(list) => setConfirmDeleteList(list)}
-            onPlay={(work) => void playWork(work.id)}
-            onOpenWork={(workId) => void openDetail(workId)}
-            onEditNote={(list, entry) =>
-              setNoteEditor({
-                listId: list.id,
-                listName: list.name,
-                work: entry.work,
-                note: entry.note,
-              })
-            }
-            onRemoveWork={(listId, workId) => void removeFromList(listId, workId)}
-          />
+        {!detailLoading && !detail && tab === "playlists" && (
+          isGuest ? (
+            <div className="state-block">
+              <UserRound size={28} />
+              <p>登录 asmr.one 账号后即可查看和管理列表。</p>
+              <button type="button" className="btn btn-primary" onClick={() => setLoginOpen(true)}>
+                登录
+              </button>
+            </div>
+          ) : (
+            <PlaylistsView
+              playlists={playlists}
+              selected={selectedPlaylist}
+              works={playlistWorks}
+              total={playlistTotal}
+              loading={playlistLoading}
+              error={playlistError}
+              favoriteIds={favoriteIds}
+              currentWorkId={currentWorkId}
+              onOpenPlaylist={openPlaylistWorks}
+              onBack={() => setSelectedPlaylist(null)}
+              onCreate={() => {
+                if (auth?.user.isGuest) {
+                  promptLogin();
+                  return;
+                }
+                setPlaylistEditor({ mode: "create" });
+              }}
+              onEdit={(playlist) => setPlaylistEditor({ mode: "edit", playlist })}
+              onDelete={(playlist) => setConfirmDeletePlaylist(playlist)}
+              onPlay={(work) => void playWork(work.id)}
+              onOpenWork={(workId) => void openDetail(workId)}
+              onFavorite={openFavorite}
+              onAddToPlaylist={openAddToPlaylist}
+              onRemoveWork={(work) => void removeWorkFromPlaylist(work)}
+              onLoadMore={() => void loadMore()}
+              onRetry={() => selectedPlaylist && void loadPlaylistWorks(selectedPlaylist.id, 1)}
+            />
+          )
         )}
 
-        {!detailLoading && !detail && tab !== "lists" && (
+        {!detailLoading && !detail && tab !== "playlists" && (
           <>
             {tab === "search" && (
               <SearchPanel
                 draft={draftSearch}
-                tags={tags}
-                tagsLoading={tagsLoading}
+                catalog={catalog}
+                catalogLoading={catalogLoading}
                 inputRef={searchInputRef}
                 onChange={setDraftSearch}
                 onSubmit={submitSearch}
@@ -809,6 +1074,36 @@ export function App() {
               />
             )}
 
+            {tab === "downloads" ? (
+              <DownloadView
+                tasks={downloads}
+                onCancel={cancelDownload}
+                onClear={clearDownloads}
+                onReveal={(task) => revealLocal(task.workId)}
+              />
+            ) : tab === "local" ? (
+              <LocalView
+                works={localWorks}
+                loading={localLoading}
+                onPlay={playLocal}
+                onReveal={(work) => revealLocal(work.workId)}
+                onDelete={(work) => setConfirmDeleteLocal(work)}
+              />
+            ) : tab === "random" ? (
+              <RandomView
+                work={works[0] ?? null}
+                loading={listLoading}
+                error={listError}
+                favorite={works[0] ? favoriteIds.has(works[0].id) : false}
+                playing={currentWorkId === works[0]?.id}
+                onRefresh={() => setReloadKey((value) => value + 1)}
+                onPlay={(work) => void playWork(work.id)}
+                onOpen={(work) => void openDetail(work.id)}
+                onFavorite={openFavorite}
+                onAddToPlaylist={openAddToPlaylist}
+              />
+            ) : (
+              <>
             <div className="list-header">
               <div className="list-title">
                 {tab === "search" ? "搜索结果" : tabLabel(tab)}
@@ -857,21 +1152,58 @@ export function App() {
               </div>
             </div>
 
-            <WorkList
-              works={works}
-              loading={listLoading}
-              error={listError}
-              total={total}
-              favorites={favoriteIds}
-              listed={listedIds}
-              currentWorkId={currentWorkId}
-              onOpen={(work) => void openDetail(work.id)}
-              onPlay={(work) => void playWork(work.id)}
-              onToggleFavorite={(work) => void toggleFavorite(work.id)}
-              onMark={(work) => void openMark(work)}
-              onLoadMore={() => void loadMore()}
-              onRetry={() => setReloadKey((value) => value + 1)}
-            />
+            {tab === "favorites" && !isGuest && (
+              <div className="favorite-filters">
+                <button
+                  type="button"
+                  className={`chip chip-toggle${favoriteFilter === "" ? " active" : ""}`}
+                  onClick={() => setFavoriteFilter("")}
+                >
+                  全部
+                </button>
+                {REVIEW_PROGRESS_VALUES.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`chip chip-toggle${favoriteFilter === value ? " active" : ""}`}
+                    onClick={() => setFavoriteFilter(value)}
+                  >
+                    {REVIEW_PROGRESS_LABELS[value]}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {tab === "favorites" && isGuest ? (
+              <div className="state-block">
+                <UserRound size={28} />
+                <p>登录 asmr.one 账号后即可查看和使用收藏。</p>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setLoginOpen(true)}
+                >
+                  登录
+                </button>
+              </div>
+            ) : (
+              <WorkList
+                works={works}
+                loading={listLoading}
+                error={listError}
+                total={total}
+                favoriteIds={favoriteIds}
+                currentWorkId={currentWorkId}
+                onOpen={(work) => void openDetail(work.id)}
+                onPlay={(work) => void playWork(work.id)}
+                onFavorite={openFavorite}
+                onAddToPlaylist={openAddToPlaylist}
+                onLoadMore={() => void loadMore()}
+                onRetry={() => setReloadKey((value) => value + 1)}
+              />
+            )}
+              </>
+            )}
           </>
         )}
       </main>
@@ -881,6 +1213,7 @@ export function App() {
           title={player.current.subtitle.title}
           cues={subtitleCues}
           activeIndex={activeCueIndex}
+          pendingIndex={pendingCueIndex}
           loading={subtitleLoading}
           error={subtitleError || undefined}
           onSeek={seekTo}
@@ -911,6 +1244,7 @@ export function App() {
           player={player}
           position={livePosition}
           duration={displayDuration}
+          overallProgress={overallProgress}
           favorite={favoriteIds.has(player.current.workId)}
           queueOpen={queueOpen}
           subtitleAvailable={subtitleAvailable}
@@ -927,58 +1261,64 @@ export function App() {
           onSpeed={(speed) => callPlayer("player/speed", { speed })}
           onRepeat={() => callPlayer("player/repeat", {})}
           onShuffle={() => callPlayer("player/shuffle", {})}
-          onToggleFavorite={() => void toggleFavorite(player.current!.workId)}
+          onToggleFavorite={() => void openFavoriteById(player.current!.workId)}
           onToggleQueue={() => setQueueOpen((value) => !value)}
           onToggleSubtitles={() => setSubtitlesOpen((value) => !value)}
           onOpenDetail={() => void openDetail(player.current!.workId)}
         />
       )}
 
-      {markTarget && (
-        <MarkToListDialog
-          work={markTarget}
-          lists={lists}
-          containing={markContaining}
-          initialListId={markContaining[0] || lists[0]?.id}
-          initialNote={markNote}
-          onSelectList={loadListNote}
-          onClose={() => {
-            setMarkTarget(null);
-            setMarkContaining([]);
-            setMarkNote("");
-          }}
-          onSubmit={submitMark}
+      {favoriteTarget && (
+        <FavoriteDialog
+          target={favoriteTarget}
+          onClose={() => setFavoriteTarget(null)}
+          onSubmit={submitFavorite}
+          onRemove={removeFavorite}
         />
       )}
 
-      {listEditor && (
-        <ListEditorDialog
-          mode={listEditor.mode}
-          initialName={listEditor.mode === "edit" ? listEditor.list.name : ""}
-          initialDescription={listEditor.mode === "edit" ? listEditor.list.description : ""}
-          onClose={() => setListEditor(null)}
-          onSubmit={submitListEditor}
+      {playlistTarget && (
+        <AddToPlaylistDialog
+          work={playlistTarget}
+          playlists={playlists}
+          onClose={() => setPlaylistTarget(null)}
+          onAdd={addWorkToPlaylist}
+          onCreate={createPlaylistWithWork}
         />
       )}
 
-      {noteEditor && (
-        <NoteDialog
-          listName={noteEditor.listName}
-          workTitle={noteEditor.work.title}
-          initialNote={noteEditor.note}
-          onClose={() => setNoteEditor(null)}
-          onSubmit={submitNote}
+      {playlistEditor && (
+        <PlaylistEditorDialog
+          mode={playlistEditor.mode}
+          initialName={playlistEditor.mode === "edit" ? playlistEditor.playlist.name : ""}
+          initialDescription={
+            playlistEditor.mode === "edit" ? playlistEditor.playlist.description : ""
+          }
+          initialPrivacy={playlistEditor.mode === "edit" ? playlistEditor.playlist.privacy : 0}
+          onClose={() => setPlaylistEditor(null)}
+          onSubmit={submitPlaylistEditor}
         />
       )}
 
-      {confirmDeleteList && (
+      {confirmDeletePlaylist && (
         <ConfirmDialog
           title="删除列表"
-          message={`确定删除「${confirmDeleteList.name}」吗？列表中的 ${confirmDeleteList.entries.length} 个作品标记和评论将一并删除，且无法恢复。`}
+          message={`确定删除「${confirmDeletePlaylist.name}」吗？此操作会同步删除 asmr.one 服务器上的该列表，且无法恢复。`}
           confirmLabel="删除"
           danger
-          onClose={() => setConfirmDeleteList(null)}
-          onConfirm={deleteList}
+          onClose={() => setConfirmDeletePlaylist(null)}
+          onConfirm={deletePlaylist}
+        />
+      )}
+
+      {confirmDeleteLocal && (
+        <ConfirmDialog
+          title="删除本地作品"
+          message={`确定删除「${confirmDeleteLocal.title}」的本地文件吗？将删除 ${confirmDeleteLocal.trackCount} 个音轨（${formatBytes(confirmDeleteLocal.bytes)}），且无法恢复。`}
+          confirmLabel="删除"
+          danger
+          onClose={() => setConfirmDeleteLocal(null)}
+          onConfirm={deleteLocal}
         />
       )}
 
@@ -987,6 +1327,8 @@ export function App() {
           auth={auth}
           onClose={() => setLoginOpen(false)}
           onLogin={login}
+          onRegister={register}
+          onCheckRegistration={checkRegistration}
           onLogout={logout}
         />
       )}
@@ -999,6 +1341,7 @@ export function App() {
           onSave={saveSettings}
           onTest={testSettings}
           onDetectProxy={detectProxy}
+          onPickDownloadDir={pickDownloadDir}
           onOpenVSCodeSettings={() =>
             void rpc("shell/openSettings").catch((error) =>
               pushToast(getErrorMessage(error), "error"),

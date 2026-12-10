@@ -1,5 +1,13 @@
 import * as vscode from "vscode";
-import { AppSettings, DEFAULT_SETTINGS, normalizeProxyMode } from "../shared/protocol";
+import {
+  AppSettings,
+  DEFAULT_SETTINGS,
+  LANGUAGE_NAMES,
+  THEME_NAMES,
+  normalizeProxyMode,
+  type Language,
+  type ThemeName,
+} from "../shared/protocol";
 
 const SECTION = "asmrOne";
 
@@ -87,6 +95,14 @@ export function readSettings(): AppSettings {
     120000,
     DEFAULT_SETTINGS.requestTimeout,
   );
+  const rawTheme = config.get<string>("theme", DEFAULT_SETTINGS.theme);
+  const theme = (THEME_NAMES as readonly string[]).includes(rawTheme)
+    ? (rawTheme as ThemeName)
+    : DEFAULT_SETTINGS.theme;
+  const rawLanguage = config.get<string>("language", DEFAULT_SETTINGS.language);
+  const language = (LANGUAGE_NAMES as readonly string[]).includes(rawLanguage)
+    ? (rawLanguage as Language)
+    : DEFAULT_SETTINGS.language;
   return {
     proxy: normalizeProxy(config.get<string>("proxy", DEFAULT_SETTINGS.proxy)),
     proxyMode: normalizeProxyMode(
@@ -101,11 +117,22 @@ export function readSettings(): AppSettings {
       config.get<AppSettings["preferredAudio"]>("preferredAudio", DEFAULT_SETTINGS.preferredAudio) ||
       DEFAULT_SETTINGS.preferredAudio,
     autoNext: config.get<boolean>("autoNext", DEFAULT_SETTINGS.autoNext),
+    preferSoundEffect: config.get<boolean>(
+      "preferSoundEffect",
+      DEFAULT_SETTINGS.preferSoundEffect,
+    ),
     defaultVolume,
     defaultSpeed,
     hideNsfw: config.get<boolean>("hideNsfw", DEFAULT_SETTINGS.hideNsfw),
     showStatusBar: config.get<boolean>("showStatusBar", DEFAULT_SETTINGS.showStatusBar),
     subtitles: config.get<boolean>("subtitles", DEFAULT_SETTINGS.subtitles),
+    subtitleStatusBar: config.get<boolean>(
+      "subtitleStatusBar",
+      DEFAULT_SETTINGS.subtitleStatusBar,
+    ),
+    downloadDir: config.get<string>("downloadDir", DEFAULT_SETTINGS.downloadDir) || "",
+    theme,
+    language,
     requestTimeout,
   };
 }
@@ -122,6 +149,6 @@ export async function updateSetting<K extends keyof AppSettings>(
 export async function openSettings(query?: string): Promise<void> {
   await vscode.commands.executeCommand(
     "workbench.action.openSettings",
-    query ? `@ext:asmrone.asmr-one ${query}` : "@ext:asmrone.asmr-one",
+    query ? `@ext:fireinrain.asmr-one ${query}` : "@ext:fireinrain.asmr-one",
   );
 }

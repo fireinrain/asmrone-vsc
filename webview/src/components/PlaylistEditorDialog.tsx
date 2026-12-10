@@ -2,24 +2,27 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "./Toasts";
 
-interface ListEditorDialogProps {
+interface PlaylistEditorDialogProps {
   mode: "create" | "edit";
   initialName?: string;
   initialDescription?: string;
+  initialPrivacy?: number;
   onClose: () => void;
-  onSubmit: (name: string, description: string) => Promise<void>;
+  onSubmit: (name: string, description: string, privacy: number) => Promise<void>;
 }
 
-/** Creates a new list or edits an existing list's name and description. */
-export function ListEditorDialog({
+/** Creates a new asmr.one playlist or edits an existing one's metadata. */
+export function PlaylistEditorDialog({
   mode,
   initialName = "",
   initialDescription = "",
+  initialPrivacy = 0,
   onClose,
   onSubmit,
-}: ListEditorDialogProps) {
+}: PlaylistEditorDialogProps) {
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription);
+  const [privacy, setPrivacy] = useState(initialPrivacy);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -30,7 +33,7 @@ export function ListEditorDialog({
     setBusy(true);
     setError("");
     try {
-      await onSubmit(name.trim(), description.trim());
+      await onSubmit(name.trim(), description.trim(), privacy);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
       setBusy(false);
@@ -59,30 +62,41 @@ export function ListEditorDialog({
         </div>
       }
     >
-      <label className="field">
-        <span>列表名称</span>
+      <label className="form-field">
+        <span>名称</span>
         <input
           className="text-input"
-          autoFocus
           value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="例如：睡前必听、白噪音、耳语…"
           maxLength={80}
+          autoFocus
+          placeholder="列表名称"
+          onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") void submit();
           }}
         />
       </label>
-      <label className="field">
-        <span>列表说明（可选）</span>
+      <label className="form-field">
+        <span>简介</span>
         <textarea
-          className="text-area"
-          rows={3}
+          className="text-input"
           value={description}
+          maxLength={500}
+          placeholder="可选"
           onChange={(event) => setDescription(event.target.value)}
-          placeholder="这个列表适合什么场景？"
-          maxLength={300}
         />
+      </label>
+      <label className="form-field">
+        <span>可见性</span>
+        <select
+          className="select-input"
+          value={privacy}
+          onChange={(event) => setPrivacy(Number(event.target.value))}
+        >
+          <option value={0}>私密</option>
+          <option value={1}>不公开</option>
+          <option value={2}>公开</option>
+        </select>
       </label>
       {error && <div className="form-error">{error}</div>}
     </Modal>

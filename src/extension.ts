@@ -1,7 +1,9 @@
 import * as vscode from "vscode";
 import type { AuthState, AppSettings, ProxyResolution } from "../shared/protocol";
+import { setLanguage } from "../shared/i18n";
 import { AsmrApi } from "./api";
 import { AuthService } from "./auth";
+import { DownloadManager } from "./downloadManager";
 import { Library } from "./library";
 import { log, logError, openSettings, readSettings, updateSetting } from "./logger";
 import { MediaServer } from "./mediaServer";
@@ -49,6 +51,7 @@ class ExtensionController {
   private readonly store: Store;
   private readonly media: MediaServer;
   private readonly player: PlayerManager;
+  private readonly downloads: DownloadManager;
   private readonly statusBar: StatusBar;
   private readonly provider: WebviewProvider;
   private readonly router: Router;
@@ -84,6 +87,7 @@ class ExtensionController {
       getSettings,
       () => auth?.currentToken,
       () => this.proxyResolver.effectiveProxy,
+      () => this.downloads?.downloadDir || getSettings().downloadDir,
     );
     this.auth = new AuthService(context, this.api, () => getSettings().apiBaseUrl);
     auth = this.auth;
@@ -95,9 +99,26 @@ class ExtensionController {
     });
     this.player.setSender((message) => this.provider.post(message));
 
-    this.statusBar = new StatusBar(this.store, () => {
-      void this.openPlayer();
-    });
+    this.downloads = new DownloadManager(
+      this.library,
+      this.media,
+      this.player,
+      getSettings,
+      () => this.proxyResolver.effectiveProxy,
+      () => auth?.currentToken,
+      context.globalState,
+      (message) => this.provider.post(message),
+      async (key, value) => {
+        await updateSetting(key, value);
+      },
+    );
+
+    this.statusBar = new StatusBar(
+      (workId) => this.router.isFavorite(workId),
+      () => {
+        void this.openPlayer();
+      },
+    );
 
     this.router = new Router({
       version: this.version,
@@ -107,6 +128,7 @@ class ExtensionController {
       store: this.store,
       player: this.player,
       media: this.media,
+      downloads: this.downloads,
       proxy: this.proxyResolver,
       getSettings,
       updateSetting: (key, value) => updateSetting(key, value),
@@ -117,16 +139,17 @@ class ExtensionController {
           () => proxy ?? this.proxyResolver.effectiveProxy,
         ),
       onSettingsChanged: (settings) => this.handleSettingsChanged(settings),
-      onFavoritesChanged: () => this.handleFavoritesChanged(),
+      onFavoritesChanged: (ids) => this.handleFavoritesChanged(ids),
       onHistoryChanged: () => this.handleHistoryChanged(),
-      onListsChanged: () => this.handleListsChanged(),
       onAuthChanged: (state) => this.handleAuthChanged(state),
+      onSubtitleActive: (text) => this.statusBar.setSubtitleText(text),
       toast: (message, kind) => this.provider.sendToast(message, kind),
     });
   }
 
   async start(): Promise<void> {
     const settings = readSettings();
+    setLanguage(settings.language);
     log(`ASMR.ONE 扩展启动，版本 ${this.version}`);
     log(`API 地址：${settings.apiBaseUrl}`);
     log(`代理模式：${settings.proxyMode}；自定义代理：${maskProxy(settings.proxy)}`);
@@ -153,6 +176,7 @@ class ExtensionController {
     this.player.reloadQueueFromStore(this.media);
 
     this.statusBar.setVisible(settings.showStatusBar);
+    this.statusBar.setSubtitleEnabled(settings.subtitleStatusBar);
     this.statusBar.update(this.player.snapshot());
 
     this.registerCommands();
@@ -231,30 +255,36 @@ class ExtensionController {
   private settingsNotifyTimer?: NodeJS.Timeout;
 
   private handleSettingsChanged(settings: AppSettings): void {
+    setLanguage(settings.language);
     this.statusBar.setVisible(settings.showStatusBar);
+    this.statusBar.setSubtitleEnabled(settings.subtitleStatusBar);
     this.statusBar.update(this.player.snapshot());
     if (this.settingsNotifyTimer) clearTimeout(this.settingsNotifyTimer);
     this.settingsNotifyTimer = setTimeout(() => {
       this.settingsNotifyTimer = undefined;
-      this.provider.sendEvent("settingsChanged", readSettings());
+      // Send the effective settings (which may include in-memory fallbacks for
+      // configurations this VS Code instance has not registered).
+      this.provider.sendEvent("settingsChanged", settings);
     }, 150);
   }
 
-  private handleFavoritesChanged(): void {
+  private handleFavoritesChanged(ids: number[]): void {
     this.statusBar.update(this.player.snapshot());
-    this.provider.sendEvent("favoritesChanged", this.store.listFavorites(this.media));
+    this.provider.sendEvent("favoritesChanged", { ids, count: ids.length });
   }
 
   private handleHistoryChanged(): void {
     this.provider.sendEvent("historyChanged", this.store.listHistory(this.media));
   }
 
-  private handleListsChanged(): void {
-    this.provider.sendEvent("listsChanged", this.store.listCustomLists(this.media));
-  }
-
   private handleAuthChanged(state: AuthState): void {
     this.provider.sendEvent("authChanged", state);
+    void this.refreshFavorites();
+  }
+
+  private async refreshFavorites(): Promise<void> {
+    const ids = await this.router.refreshFavorites();
+    this.handleFavoritesChanged(ids);
   }
 
   private registerCommands(): void {
@@ -282,7 +312,7 @@ class ExtensionController {
       ["asmrOne.seekBackward", () => this.player.seekBy(-15)],
       ["asmrOne.toggleRepeat", () => this.player.cycleRepeat()],
       ["asmrOne.toggleShuffle", () => this.player.setShuffle(!this.player.snapshot().shuffle)],
-      ["asmrOne.toggleFavorite", () => this.toggleFavorite()],
+      ["asmrOne.toggleFavorite", () => this.openFavorite()],
       ["asmrOne.volume", () => this.pickVolume()],
       ["asmrOne.speed", () => this.pickSpeed()],
       [
@@ -320,7 +350,7 @@ class ExtensionController {
         "asmrOne.showLists",
         () => {
           this.provider.reveal();
-          this.provider.sendEvent("navigate", { tab: "lists" });
+          this.provider.sendEvent("navigate", { tab: "playlists" });
         },
       ],
     ];
@@ -353,14 +383,14 @@ class ExtensionController {
     this.provider.sendToast("已退出登录，当前使用访客账号。", "success");
   }
 
-  private async toggleFavorite(): Promise<void> {
+  private async openFavorite(): Promise<void> {
     const current = this.player.current();
     if (!current) {
       this.provider.sendToast("当前没有正在播放的作品。", "info");
       return;
     }
-    await this.router.handle("favorites/toggle", { workId: current.workId });
-    this.statusBar.update(this.player.snapshot());
+    this.provider.reveal();
+    this.provider.sendEvent("openFavorite", { workId: current.workId });
   }
 
   private async pickVolume(): Promise<void> {

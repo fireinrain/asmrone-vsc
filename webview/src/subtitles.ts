@@ -73,6 +73,30 @@ export function findActiveCue(cues: SubtitleCue[], time: number): number {
   return time <= cues[found].end + 0.15 ? found : -1;
 }
 
+/**
+ * During a gap returns the cue that just finished, so the panel can show a
+ * waiting indicator at its end. Returns -1 while a cue is active or before
+ * the first cue.
+ */
+export function findPendingCue(cues: SubtitleCue[], time: number): number {
+  if (!cues.length || !Number.isFinite(time)) return -1;
+  if (findActiveCue(cues, time) >= 0) return -1;
+  let low = 0;
+  let high = cues.length - 1;
+  let found = -1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (cues[mid].start <= time) {
+      found = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  if (found < 0) return -1;
+  return time > cues[found].end + 0.15 ? found : -1;
+}
+
 export function formatCueTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const total = Math.floor(seconds);

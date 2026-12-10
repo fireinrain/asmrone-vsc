@@ -175,11 +175,33 @@ function sortFlatTracks(tracks: FlatTrack[]): FlatTrack[] {
   });
 }
 
+const AUDIO_TYPE_ORDER: PreferredAudio[] = ["mp3", "flac", "wav", "opus", "m4a", "aac"];
+
+function folderHasSoundEffect(key: string, items: FlatTrack[]): boolean {
+  const text = `${key} ${items.map((item) => item.track.title || "").join(" ")}`.toLowerCase();
+  if (/无\s*se|無\s*se|no\s*se|なし|無し|without/.test(text)) return false;
+  return /(^|[^a-z])se([^a-z]|$)|効果音|effect|sfx/.test(text);
+}
+
+function folderAudioType(items: FlatTrack[]): PreferredAudio | "" {
+  for (const item of items) {
+    if (item.track.type !== "audio") continue;
+    const title = (item.track.title || "").toLowerCase();
+    const stream = (item.track.mediaStreamUrl || item.track.mediaDownloadUrl || "").toLowerCase();
+    for (const type of AUDIO_TYPE_ORDER) {
+      if (title.endsWith(`.${type}`) || stream.includes(`.${type}`)) return type;
+    }
+  }
+  const key = (items[0]?.folder || "").toLowerCase();
+  return AUDIO_TYPE_ORDER.find((type) => key.includes(type)) || "";
+}
+
 export function buildWorkTracks(
   work: WorkSummary,
   rawTracks: RawTrack[],
   media: MediaServer,
   preferred: PreferredAudio,
+  preferSoundEffect = false,
 ): WorkTracks {
   const flat: FlatTrack[] = [];
   flattenTracks(rawTracks, [], flat, { value: 0 });
@@ -193,6 +215,18 @@ export function buildWorkTracks(
   }
 
   const variantKeys = [...topLevel.keys()].filter((key) => QUALITY_FOLDER.test(key));
+  const preferredOrder: PreferredAudio[] =
+    preferred === "auto"
+      ? AUDIO_TYPE_ORDER
+      : [preferred, ...AUDIO_TYPE_ORDER.filter((type) => type !== preferred)];
+  const folderRank = (key: string): number => {
+    const items = topLevel.get(key) || [];
+    const seRank = preferSoundEffect && folderHasSoundEffect(key, items) ? 0 : 1;
+    const type = folderAudioType(items);
+    const typeIndex = type ? preferredOrder.indexOf(type) : -1;
+    return seRank * 10 + (typeIndex < 0 ? AUDIO_TYPE_ORDER.length : typeIndex);
+  };
+  variantKeys.sort((a, b) => folderRank(a) - folderRank(b));
   const folders: AudioFolder[] = [];
 
   const makeTracks = (items: FlatTrack[], folderKey: string): AudioTrack[] =>
@@ -241,14 +275,8 @@ export function buildWorkTracks(
     if (tracks.length) folders.push({ key: "all", title: "全部音轨", tracks });
   }
 
-  let selected = "";
-  if (preferred === "mp3") {
-    selected = folders.find((folder) => /mp3/i.test(folder.key))?.key || "";
-  } else if (preferred === "wav") {
-    selected = folders.find((folder) => /wav/i.test(folder.key))?.key || "";
-  }
-  if (!selected) selected = folders.find((folder) => /mp3/i.test(folder.key))?.key || "";
-  if (!selected) selected = folders[0]?.key || "";
+  // Folders are already ranked by sound-effect and audio-type preference.
+  const selected = folders[0]?.key || "";
 
   return {
     workId: work.id,
@@ -297,15 +325,26 @@ export function rehydrateWork(work: WorkSummary, media: MediaServer): WorkSummar
 }
 
 export function rehydrateQueueItem(item: QueueItem, media: MediaServer): QueueItem {
+  const mediaUrl = (stored: string | undefined, fallback: string): string => {
+    if (!stored) return fallback;
+    // Local files keep an absolute path marker so a new media-server token can
+    // be applied after restarting the extension.
+    if (stored.startsWith("local:")) return media.localUrl(stored.slice(6));
+    return media.streamUrl(stored);
+  };
   return {
     ...item,
-    url: item.remoteUrl ? media.streamUrl(item.remoteUrl) : item.url,
-    coverUrl: item.coverRemoteUrl ? media.imageUrl(item.coverRemoteUrl) : item.coverUrl,
+    url: item.remoteUrl ? mediaUrl(item.remoteUrl, item.url) : item.url,
+    coverUrl: item.coverRemoteUrl
+      ? item.coverRemoteUrl.startsWith("local:")
+        ? media.localUrl(item.coverRemoteUrl.slice(6))
+        : media.imageUrl(item.coverRemoteUrl)
+      : item.coverUrl,
     subtitle: item.subtitle
       ? {
           ...item.subtitle,
           url: item.subtitle.remoteUrl
-            ? media.streamUrl(item.subtitle.remoteUrl)
+            ? mediaUrl(item.subtitle.remoteUrl, item.subtitle.url)
             : item.subtitle.url,
         }
       : undefined,

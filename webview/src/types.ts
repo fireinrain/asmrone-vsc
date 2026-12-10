@@ -1,19 +1,38 @@
-import type { QueueState, WorkDetail, WorkListResult, WorkTracks } from "../../shared/protocol";
+import type {
+  QueueState,
+  ReviewState,
+  WorkDetail,
+  WorkListResult,
+  WorkSummary,
+  WorkTracks,
+} from "../../shared/protocol";
 
 export type Tab =
   | "recommend"
   | "latest"
   | "popular"
+  | "random"
   | "search"
   | "favorites"
   | "history"
-  | "lists";
+  | "playlists"
+  | "local"
+  | "downloads";
 
 export interface DetailPayload {
   work: WorkDetail;
   tracks: WorkTracks;
   favorite: boolean;
+  review: ReviewState;
   queue: QueueState;
+}
+
+/** Minimal work info the favourite dialog needs. */
+export interface FavoriteTarget {
+  workId: number;
+  title: string;
+  coverUrl?: string;
+  review: ReviewState;
 }
 
 export interface ToastEntry {
@@ -30,9 +49,29 @@ export const TAB_LABELS: Array<{ id: Tab; label: string }> = [
   { id: "popular", label: "热门" },
   { id: "search", label: "搜索" },
   { id: "favorites", label: "收藏" },
+  { id: "playlists", label: "列表" },
+  { id: "random", label: "随心听" },
   { id: "history", label: "历史" },
-  { id: "lists", label: "我的列表" },
+  { id: "local", label: "本地" },
+  { id: "downloads", label: "下载" },
 ];
+
+/** Rebuilds the review/favourite state from a work summary sent by the API. */
+export function reviewFromWork(work: WorkSummary): ReviewState {
+  const rating =
+    typeof work.userRating === "number" && work.userRating > 0
+      ? Math.min(5, Math.round(work.userRating))
+      : null;
+  const reviewText = work.reviewText || "";
+  const progress = work.progress || null;
+  return {
+    workId: work.id,
+    rating,
+    reviewText,
+    progress,
+    hasReview: Boolean(rating || reviewText.trim() || progress),
+  };
+}
 
 export function formatDuration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds <= 0) return "0:00";

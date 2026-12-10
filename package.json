@@ -2,7 +2,7 @@
   "name": "asmr-one",
   "displayName": "ASMR.ONE Player",
   "description": "在 VS Code 中浏览、搜索并播放 asmr.one 的音声作品。支持代理、账号登录、播放队列与状态栏控制。",
-  "version": "0.1.0",
+  "version": "0.1.12",
   "publisher": "fireinrain",
   "license": "MIT",
   "engines": {
@@ -115,7 +115,7 @@
       },
       {
         "command": "asmrOne.toggleFavorite",
-        "title": "收藏 / 取消收藏当前作品",
+        "title": "收藏当前作品（标记 / 评论）",
         "category": "ASMR.ONE",
         "icon": "$(heart)"
       },
@@ -272,15 +272,29 @@
           "enum": [
             "auto",
             "mp3",
-            "wav"
+            "flac",
+            "wav",
+            "opus",
+            "m4a",
+            "aac"
           ],
           "enumDescriptions": [
-            "优先选择 mp3，找不到时自动选择其它音源",
-            "优先选择 mp3 文件夹",
-            "优先选择 wav 文件夹"
+            "按 mp3 > flac > wav > opus > m4a > aac 的优先级自动选择",
+            "优先选择 mp3 音源",
+            "优先选择 flac 音源",
+            "优先选择 wav 音源",
+            "优先选择 opus 音源",
+            "优先选择 m4a 音源",
+            "优先选择 aac 音源"
           ],
           "default": "auto",
           "description": "多音源作品默认使用的音频格式。",
+          "scope": "window"
+        },
+        "asmrOne.preferSoundEffect": {
+          "type": "boolean",
+          "default": false,
+          "description": "优先进入包含效果音（SE）的音源文件夹。",
           "scope": "window"
         },
         "asmrOne.autoNext": {
@@ -321,6 +335,60 @@
           "type": "boolean",
           "default": true,
           "description": "音轨带有字幕（.vtt / .srt）时自动载入并显示。可在播放器上手动开关。",
+          "scope": "window"
+        },
+        "asmrOne.subtitleStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "在 VS Code 底部状态栏同步滚动显示当前字幕。",
+          "scope": "window"
+        },
+        "asmrOne.downloadDir": {
+          "type": "string",
+          "default": "",
+          "description": "作品下载目录。留空时会在第一次下载时弹出系统目录选择框，并把选中的目录保存到这里。",
+          "scope": "machine"
+        },
+        "asmrOne.theme": {
+          "type": "string",
+          "default": "red",
+          "enum": [
+            "red",
+            "blue",
+            "green",
+            "purple",
+            "amber",
+            "pink",
+            "teal"
+          ],
+          "enumDescriptions": [
+            "绯红（默认）",
+            "靛蓝",
+            "松绿",
+            "紫罗兰",
+            "琥珀",
+            "樱粉",
+            "青碧"
+          ],
+          "description": "界面主题配色。",
+          "scope": "window"
+        },
+        "asmrOne.language": {
+          "type": "string",
+          "default": "zh-cn",
+          "enum": [
+            "zh-cn",
+            "zh-tw",
+            "en",
+            "ja"
+          ],
+          "enumDescriptions": [
+            "简体中文",
+            "繁體中文",
+            "English",
+            "日本語"
+          ],
+          "description": "界面语言。",
           "scope": "window"
         },
         "asmrOne.requestTimeout": {

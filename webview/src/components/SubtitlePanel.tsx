@@ -1,4 +1,4 @@
-import { Captions, Loader2, X } from "lucide-react";
+import { Captions, Loader2, Sparkle, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { type SubtitleCue, formatCueTime } from "../subtitles";
 
@@ -6,6 +6,8 @@ interface SubtitlePanelProps {
   title: string;
   cues: SubtitleCue[];
   activeIndex: number;
+  /** Cue that just ended while waiting for the next one, or -1. */
+  pendingIndex: number;
   loading: boolean;
   error?: string;
   onSeek: (time: number) => void;
@@ -21,6 +23,7 @@ export function SubtitlePanel({
   title,
   cues,
   activeIndex,
+  pendingIndex,
   loading,
   error,
   onSeek,
@@ -28,23 +31,24 @@ export function SubtitlePanel({
 }: SubtitlePanelProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
+  const focusIndex = activeIndex >= 0 ? activeIndex : pendingIndex;
 
   useEffect(() => {
-    if (activeIndex < 0) return;
+    if (focusIndex < 0) return;
     const container = listRef.current;
     const element = activeRef.current;
     if (!container || !element) return;
-    const top = element.offsetTop;
-    const height = element.offsetHeight;
-    const viewTop = container.scrollTop;
-    const viewBottom = viewTop + container.clientHeight;
-    if (top < viewTop + 8 || top + height > viewBottom - 8) {
-      container.scrollTo({
-        top: Math.max(0, top - container.clientHeight / 2 + height / 2),
-        behavior: "smooth",
-      });
-    }
-  }, [activeIndex]);
+    // Measure both rects so the math stays correct regardless of which
+    // ancestor happens to be the offsetParent.
+    const containerRect = container.getBoundingClientRect();
+    const elementRect = element.getBoundingClientRect();
+    const offsetInContainer = elementRect.top - containerRect.top + container.scrollTop;
+    const target = offsetInContainer - container.clientHeight / 2 + elementRect.height / 2;
+    const maxScroll = container.scrollHeight - container.clientHeight;
+    const top = Math.max(0, Math.min(target, maxScroll));
+    if (Math.abs(top - container.scrollTop) < 2) return;
+    container.scrollTo({ top, behavior: "smooth" });
+  }, [focusIndex]);
 
   return (
     <div className="subtitle-panel">
@@ -72,14 +76,23 @@ export function SubtitlePanel({
         {cues.map((cue, index) => (
           <button
             key={`${cue.start}-${index}`}
-            ref={index === activeIndex ? activeRef : undefined}
+            ref={index === focusIndex ? activeRef : undefined}
             type="button"
-            className={`subtitle-row${index === activeIndex ? " active" : ""}`}
+            className={`subtitle-row${index === activeIndex ? " active" : ""}${
+              index === pendingIndex && activeIndex < 0 ? " waiting" : ""
+            }`}
             onClick={() => onSeek(cue.start)}
             title={`跳转到 ${formatCueTime(cue.start)}`}
           >
             <span className="subtitle-time">{formatCueTime(cue.start)}</span>
-            <span className="subtitle-text">{cue.text}</span>
+            <span className="subtitle-text">
+              {cue.text}
+              {index === pendingIndex && activeIndex < 0 && (
+                <span className="subtitle-waiting" aria-label="等待下一句">
+                  <Sparkle size={11} />
+                </span>
+              )}
+            </span>
           </button>
         ))}
       </div>

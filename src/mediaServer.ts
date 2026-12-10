@@ -1,6 +1,9 @@
 import crypto from "node:crypto";
+import { createReadStream } from "node:fs";
+import { promises as fsp } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import path from "node:path";
 import type { Readable } from "node:stream";
 import type { AppSettings } from "../shared/protocol";
 import { createAxios, isSafeRemoteUrl, requestBuffer } from "./http";
@@ -16,6 +19,24 @@ const MEDIA_HOST_SUFFIXES = [
   "asmr-400.com",
   "kiko-play-niptan.one",
 ];
+
+const LOCAL_CONTENT_TYPES: Record<string, string> = {
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+  ".flac": "audio/flac",
+  ".ogg": "audio/ogg",
+  ".m4a": "audio/mp4",
+  ".opus": "audio/opus",
+  ".aac": "audio/aac",
+  ".wma": "audio/x-ms-wma",
+  ".vtt": "text/vtt; charset=utf-8",
+  ".srt": "application/x-subrip; charset=utf-8",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+};
 
 interface CachedImage {
   data: Buffer;
@@ -34,6 +55,7 @@ export class MediaServer {
     private readonly getSettings: () => AppSettings,
     private readonly getApiToken: () => string | undefined,
     private readonly getProxy?: () => string,
+    private readonly getDownloadDir?: () => string,
   ) {}
 
   private proxy(): string {
@@ -88,6 +110,12 @@ export class MediaServer {
     return `${this.baseUrl}/image?token=${this.token}&u=${encodeURIComponent(remoteUrl)}`;
   }
 
+  /** Serves a file from the download directory to the webview. */
+  localUrl(filePath: string): string {
+    if (!filePath) return "";
+    return `${this.baseUrl}/local?token=${this.token}&p=${encodeURIComponent(filePath)}`;
+  }
+
   private trustedHost(url: URL): boolean {
     const host = url.hostname.toLowerCase();
     const apiHost = (() => {
@@ -130,6 +158,10 @@ export class MediaServer {
       response.end("forbidden");
       return;
     }
+    if (url.pathname === "/local") {
+      await this.serveLocal(request, response, url.searchParams.get("p") || "");
+      return;
+    }
     const target = url.searchParams.get("u");
     if (!target) {
       response.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
@@ -166,6 +198,77 @@ export class MediaServer {
     }
     response.writeHead(404);
     response.end("not found");
+  }
+
+  private async serveLocal(
+    request: http.IncomingMessage,
+    response: http.ServerResponse,
+    filePath: string,
+  ): Promise<void> {
+    const root = path.resolve(this.getDownloadDir?.() || "");
+    const resolved = path.resolve(filePath || "/");
+    const relative = root ? path.relative(root, resolved) : "";
+    if (!root || !relative || relative.startsWith("..") || path.isAbsolute(relative)) {
+      response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+      response.end("forbidden path");
+      return;
+    }
+    const contentType = LOCAL_CONTENT_TYPES[path.extname(resolved).toLowerCase()];
+    if (!contentType) {
+      response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+      response.end("unsupported file type");
+      return;
+    }
+    let size: number;
+    try {
+      const stat = await fsp.stat(resolved);
+      if (!stat.isFile()) throw new Error("not a file");
+      size = stat.size;
+    } catch {
+      response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      response.end("not found");
+      return;
+    }
+
+    const baseHeaders: http.OutgoingHttpHeaders = {
+      "Content-Type": contentType,
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "no-cache",
+    };
+    const range = typeof request.headers.range === "string" ? request.headers.range : "";
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+    let start = 0;
+    let end = size - 1;
+    let status = 200;
+    if (match && (match[1] || match[2])) {
+      if (match[1]) {
+        start = Number(match[1]);
+        end = match[2] ? Number(match[2]) : size - 1;
+      } else {
+        const suffix = Number(match[2]);
+        start = Math.max(0, size - suffix);
+      }
+      end = Math.min(end, size - 1);
+      if (start > end || start >= size) {
+        response.writeHead(416, { ...baseHeaders, "Content-Range": `bytes */${size}` });
+        response.end();
+        return;
+      }
+      status = 206;
+      baseHeaders["Content-Range"] = `bytes ${start}-${end}/${size}`;
+    }
+    baseHeaders["Content-Length"] = end - start + 1;
+    response.writeHead(status, baseHeaders);
+    if (request.method === "HEAD" || size === 0) {
+      response.end();
+      return;
+    }
+    const stream = createReadStream(resolved, { start, end });
+    stream.on("error", (error) => {
+      logError("本地媒体读取失败", error);
+      response.destroy(error);
+    });
+    stream.pipe(response);
   }
 
   private async proxyImage(

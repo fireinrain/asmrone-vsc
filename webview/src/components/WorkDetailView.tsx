@@ -3,7 +3,6 @@ import {
   Clock,
   Download,
   ExternalLink,
-  FolderCheck,
   FolderPlus,
   Heart,
   ListPlus,
@@ -12,30 +11,32 @@ import {
   Star,
 } from "lucide-react";
 import { useState } from "react";
+import type { ReviewState } from "../../../shared/protocol";
+import { REVIEW_PROGRESS_LABELS } from "../../../shared/protocol";
 import type { DetailPayload } from "../types";
 import { formatBytes, formatCount, formatDate, formatDuration, truncate } from "../types";
 
 interface WorkDetailViewProps {
   detail: DetailPayload;
-  favorite: boolean;
-  listed: boolean;
+  review: ReviewState;
   onBack: () => void;
   onPlay: (folder: string, startIndex: number) => void;
   onEnqueue: (folder: string) => void;
-  onToggleFavorite: () => void;
-  onMark: () => void;
+  onFavorite: () => void;
+  onAddToPlaylist: () => void;
+  onDownload: () => void;
   onOpenExternal: () => void;
 }
 
 export function WorkDetailView({
   detail,
-  favorite,
-  listed,
+  review,
   onBack,
   onPlay,
   onEnqueue,
-  onToggleFavorite,
-  onMark,
+  onFavorite,
+  onAddToPlaylist,
+  onDownload,
   onOpenExternal,
 }: WorkDetailViewProps) {
   const { work, tracks } = detail;
@@ -55,19 +56,19 @@ export function WorkDetailView({
         <span className="detail-toolbar-title">作品详情</span>
         <button
           type="button"
-          className={`icon-btn${listed ? " active" : ""}`}
-          onClick={onMark}
-          title={listed ? "已在「我的列表」中，点击管理标记" : "标记到我的列表"}
+          className="icon-btn"
+          onClick={onAddToPlaylist}
+          title="添加到列表"
         >
-          {listed ? <FolderCheck size={16} /> : <FolderPlus size={16} />}
+          <FolderPlus size={16} />
         </button>
         <button
           type="button"
-          className={`icon-btn${favorite ? " active" : ""}`}
-          onClick={onToggleFavorite}
-          title={favorite ? "取消收藏" : "收藏"}
+          className={`icon-btn${review.hasReview ? " active" : ""}`}
+          onClick={onFavorite}
+          title={review.hasReview ? "查看 / 修改收藏" : "收藏（标记 / 评论）"}
         >
-          <Heart size={16} fill={favorite ? "currentColor" : "none"} />
+          <Heart size={16} fill={review.hasReview ? "currentColor" : "none"} />
         </button>
       </div>
 
@@ -122,6 +123,31 @@ export function WorkDetailView({
         </div>
       )}
 
+      {review.hasReview && (
+        <div className="detail-review">
+          <div className="detail-review-head">
+            <span className="detail-line-label">我的收藏</span>
+            {review.progress && (
+              <span className="chip">{REVIEW_PROGRESS_LABELS[review.progress]}</span>
+            )}
+            {review.rating ? (
+              <span className="detail-review-stars" title={`${review.rating} 星`}>
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <Star
+                    key={index}
+                    size={11}
+                    fill={index < (review.rating || 0) ? "currentColor" : "none"}
+                  />
+                ))}
+              </span>
+            ) : null}
+          </div>
+          {review.reviewText.trim() && (
+            <p className="detail-review-text">{review.reviewText}</p>
+          )}
+        </div>
+      )}
+
       <div className="detail-actions">
         <button
           type="button"
@@ -138,6 +164,9 @@ export function WorkDetailView({
           disabled={!activeTracks.length}
         >
           <ListPlus size={14} /> 加入队列
+        </button>
+        <button type="button" className="btn btn-icon" onClick={onDownload} title="打包下载全部媒体文件">
+          <Download size={14} />
         </button>
         <button type="button" className="btn btn-icon" onClick={onOpenExternal} title="在浏览器打开">
           <ExternalLink size={14} />

@@ -1,28 +1,29 @@
-import { Download, FolderCheck, FolderPlus, Heart, Music, Play, Star } from "lucide-react";
+import { Download, FolderPlus, Heart, Music, Play, Star, Trash2 } from "lucide-react";
 import type { WorkSummary } from "../../../shared/protocol";
 import { formatCount, formatDuration } from "../types";
 
 interface WorkCardProps {
   work: WorkSummary;
   favorite: boolean;
-  listed: boolean;
   playing: boolean;
   onOpen: (work: WorkSummary) => void;
   onPlay: (work: WorkSummary) => void;
-  onToggleFavorite: (work: WorkSummary) => void;
-  onMark: (work: WorkSummary) => void;
+  onFavorite: (work: WorkSummary) => void;
+  onAddToPlaylist: (work: WorkSummary) => void;
+  onRemove?: (work: WorkSummary) => void;
 }
 
 export function WorkCard({
   work,
   favorite,
-  listed,
   playing,
   onOpen,
   onPlay,
-  onToggleFavorite,
-  onMark,
+  onFavorite,
+  onAddToPlaylist,
+  onRemove,
 }: WorkCardProps) {
+  const rating = typeof work.userRating === "number" ? work.userRating : 0;
   return (
     <div
       className={`work-card${playing ? " is-playing" : ""}`}
@@ -50,9 +51,9 @@ export function WorkCard({
         ) : (
           <Music size={22} />
         )}
-        {listed && (
-          <span className="work-listed-badge" title="已在「我的列表」中">
-            <FolderCheck size={10} />
+        {rating > 0 && (
+          <span className="work-listed-badge" title={`已收藏 · ${rating} 星`}>
+            <Star size={10} fill="currentColor" />
           </span>
         )}
         <button
@@ -100,26 +101,39 @@ export function WorkCard({
       <div className="work-side">
         <button
           type="button"
-          className={`icon-btn work-mark${listed ? " active" : ""}`}
-          title={listed ? "已在「我的列表」中，点击管理标记" : "标记到我的列表"}
+          className="icon-btn work-mark"
+          title="添加到列表"
           onClick={(event) => {
             event.stopPropagation();
-            onMark(work);
+            onAddToPlaylist(work);
           }}
         >
-          {listed ? <FolderCheck size={15} /> : <FolderPlus size={15} />}
+          <FolderPlus size={15} />
         </button>
         <button
           type="button"
           className={`icon-btn work-fav${favorite ? " active" : ""}`}
-          title={favorite ? "取消收藏" : "收藏"}
+          title={favorite ? "查看 / 修改收藏" : "收藏（标记 / 评论）"}
           onClick={(event) => {
             event.stopPropagation();
-            onToggleFavorite(work);
+            onFavorite(work);
           }}
         >
           <Heart size={15} fill={favorite ? "currentColor" : "none"} />
         </button>
+        {onRemove && (
+          <button
+            type="button"
+            className="icon-btn work-remove"
+            title="从列表移除"
+            onClick={(event) => {
+              event.stopPropagation();
+              onRemove(work);
+            }}
+          >
+            <Trash2 size={15} />
+          </button>
+        )}
       </div>
     </div>
   );
@@ -130,13 +144,13 @@ interface WorkListProps {
   loading: boolean;
   error?: string;
   total: number;
-  favorites: Set<number>;
-  listed?: Set<number>;
+  favoriteIds: Set<number>;
   currentWorkId?: number;
   onOpen: (work: WorkSummary) => void;
   onPlay: (work: WorkSummary) => void;
-  onToggleFavorite: (work: WorkSummary) => void;
-  onMark: (work: WorkSummary) => void;
+  onFavorite: (work: WorkSummary) => void;
+  onAddToPlaylist: (work: WorkSummary) => void;
+  onRemove?: (work: WorkSummary) => void;
   onLoadMore: () => void;
   onRetry: () => void;
 }
@@ -146,13 +160,13 @@ export function WorkList({
   loading,
   error,
   total,
-  favorites,
-  listed,
+  favoriteIds,
   currentWorkId,
   onOpen,
   onPlay,
-  onToggleFavorite,
-  onMark,
+  onFavorite,
+  onAddToPlaylist,
+  onRemove,
   onLoadMore,
   onRetry,
 }: WorkListProps) {
@@ -200,13 +214,13 @@ export function WorkList({
         <WorkCard
           key={work.id}
           work={work}
-          favorite={favorites.has(work.id)}
-          listed={listed?.has(work.id) || false}
+          favorite={favoriteIds.has(work.id)}
           playing={currentWorkId === work.id}
           onOpen={onOpen}
           onPlay={onPlay}
-          onToggleFavorite={onToggleFavorite}
-          onMark={onMark}
+          onFavorite={onFavorite}
+          onAddToPlaylist={onAddToPlaylist}
+          onRemove={onRemove}
         />
       ))}
       <div className="list-footer">

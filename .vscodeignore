@@ -11,4 +11,5 @@ media/icon.svg
 **/*.ts
 **/*.tsx
 .gitignore
+.github/**
 DESIGN.md

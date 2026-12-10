@@ -1,6 +1,6 @@
 export type RepeatMode = "off" | "all" | "one";
 
-export type PreferredAudio = "auto" | "mp3" | "wav";
+export type PreferredAudio = "auto" | "mp3" | "flac" | "wav" | "opus" | "m4a" | "aac";
 
 /**
  * How the effective proxy is chosen:
@@ -83,7 +83,23 @@ export interface ReviewState {
   hasReview: boolean;
 }
 
-export type WorksMode = "latest" | "popular" | "recommend";
+export type WorksMode = "latest" | "popular" | "recommend" | "random";
+
+export type ThemeName = "red" | "blue" | "green" | "purple" | "amber" | "pink" | "teal";
+
+export const THEME_NAMES: ThemeName[] = [
+  "red",
+  "blue",
+  "green",
+  "purple",
+  "amber",
+  "pink",
+  "teal",
+];
+
+export type Language = "zh-cn" | "zh-tw" | "en" | "ja";
+
+export const LANGUAGE_NAMES: Language[] = ["zh-cn", "zh-tw", "en", "ja"];
 
 export type SortOrder =
   | "release"
@@ -102,12 +118,22 @@ export interface AppSettings {
   apiBaseUrl: string;
   pageSize: number;
   preferredAudio: PreferredAudio;
+  /** Prefer folders that contain sound effects (SE). */
+  preferSoundEffect: boolean;
   autoNext: boolean;
   defaultVolume: number;
   defaultSpeed: number;
   hideNsfw: boolean;
   showStatusBar: boolean;
   subtitles: boolean;
+  /** Mirror the active subtitle line into the editor status bar. */
+  subtitleStatusBar: boolean;
+  /** Root directory for downloaded works; empty asks the OS on first download. */
+  downloadDir: string;
+  /** Accent colour palette used by the webview. */
+  theme: ThemeName;
+  /** UI language; defaults to Simplified Chinese. */
+  language: Language;
   requestTimeout: number;
 }
 
@@ -123,6 +149,19 @@ export interface TagInfo {
   id: number;
   name: string;
   count?: number;
+}
+
+/** One selectable entry in the tag / circle / voice-actor catalog. */
+export interface BrowseEntry {
+  id: string;
+  name: string;
+  count: number;
+}
+
+export interface CatalogResult {
+  tags: BrowseEntry[];
+  circles: BrowseEntry[];
+  vas: BrowseEntry[];
 }
 
 export interface WorkSummary {
@@ -270,6 +309,37 @@ export interface PlaylistSummary {
   system: boolean;
 }
 
+export type DownloadStatus = "queued" | "downloading" | "completed" | "cancelled" | "failed";
+
+/** One work being downloaded (all media files) to the local disk. */
+export interface DownloadTask {
+  id: string;
+  workId: number;
+  title: string;
+  coverUrl: string;
+  status: DownloadStatus;
+  filesTotal: number;
+  filesDone: number;
+  bytesTotal: number;
+  bytesDone: number;
+  folder: string;
+  error?: string;
+  startedAt: number;
+  finishedAt?: number;
+}
+
+/** A downloaded work discovered from its on-disk manifest. */
+export interface LocalWork {
+  workId: number;
+  title: string;
+  circleName: string;
+  coverUrl: string;
+  directory: string;
+  trackCount: number;
+  bytes: number;
+  downloadedAt: number;
+}
+
 export interface AuthState {
   user: UserInfo;
   apiBaseUrl: string;
@@ -336,11 +406,16 @@ export const DEFAULT_SETTINGS: AppSettings = {
   apiBaseUrl: "https://api.asmr-200.com/api/",
   pageSize: 20,
   preferredAudio: "auto",
+  preferSoundEffect: false,
   autoNext: true,
   defaultVolume: 80,
   defaultSpeed: 1,
   hideNsfw: false,
   showStatusBar: true,
   subtitles: true,
+  subtitleStatusBar: true,
+  downloadDir: "",
+  theme: "red",
+  language: "zh-cn",
   requestTimeout: 30000,
 };

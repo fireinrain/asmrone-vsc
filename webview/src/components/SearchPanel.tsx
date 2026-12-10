@@ -1,12 +1,12 @@
 import { Filter, Search, X } from "lucide-react";
 import type { RefObject } from "react";
 import { useState } from "react";
-import type { SearchParams, TagInfo } from "../../../shared/protocol";
+import type { CatalogResult, SearchParams } from "../../../shared/protocol";
 
 interface SearchPanelProps {
   draft: SearchParams;
-  tags: TagInfo[];
-  tagsLoading: boolean;
+  catalog: CatalogResult | null;
+  catalogLoading: boolean;
   inputRef: RefObject<HTMLInputElement>;
   onChange: (draft: SearchParams) => void;
   onSubmit: () => void;
@@ -24,16 +24,29 @@ const ORDER_OPTIONS: Array<{ value: SearchParams["order"]; label: string }> = [
   { value: "random", label: "随机" },
 ];
 
+type CatalogKind = "tags" | "circles" | "vas";
+
+const CATALOG_LABELS: Record<CatalogKind, string> = {
+  tags: "标签",
+  circles: "社团",
+  vas: "声优",
+};
+
+const CATALOG_PAGE = 60;
+
 export function SearchPanel({
   draft,
-  tags,
-  tagsLoading,
+  catalog,
+  catalogLoading,
   inputRef,
   onChange,
   onSubmit,
   onReset,
 }: SearchPanelProps) {
   const [advanced, setAdvanced] = useState(false);
+  const [kind, setKind] = useState<CatalogKind>("tags");
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(CATALOG_PAGE);
   const patch = (value: Partial<SearchParams>) => onChange({ ...draft, ...value });
   const toggleTag = (name: string) => {
     const tags = draft.tags.includes(name)
@@ -41,6 +54,28 @@ export function SearchPanel({
       : [...draft.tags, name];
     patch({ tags });
   };
+
+  const entries = catalog?.[kind] || [];
+  const needle = query.trim().toLowerCase();
+  const filtered = needle
+    ? entries.filter((entry) => entry.name.toLowerCase().includes(needle))
+    : entries;
+  const visible = filtered.slice(0, limit);
+
+  const isActive = (name: string) =>
+    kind === "tags"
+      ? draft.tags.includes(name)
+      : kind === "circles"
+        ? draft.circle === name
+        : draft.va === name;
+
+  const toggleEntry = (name: string) => {
+    if (kind === "tags") toggleTag(name);
+    else if (kind === "circles") patch({ circle: draft.circle === name ? "" : name });
+    else patch({ va: draft.va === name ? "" : name });
+  };
+
+  const selectedCount = draft.tags.length + (draft.circle ? 1 : 0) + (draft.va ? 1 : 0);
 
   return (
     <div className="search-panel">
@@ -74,8 +109,13 @@ export function SearchPanel({
         >
           <Filter size={12} /> 筛选
         </button>
-        {draft.tags.length > 0 && (
-          <span className="filter-hint">已选 {draft.tags.length} 个标签</span>
+        {selectedCount > 0 && (
+          <span className="filter-hint">
+            已选
+            {draft.tags.length > 0 ? ` ${draft.tags.length} 标签` : ""}
+            {draft.circle ? ` · 社团 ${draft.circle}` : ""}
+            {draft.va ? ` · 声优 ${draft.va}` : ""}
+          </span>
         )}
         <button type="button" className="btn btn-ghost btn-sm" onClick={onReset}>
           重置
@@ -151,25 +191,79 @@ export function SearchPanel({
         </div>
       )}
 
-      <div className="tag-section">
-        <div className="tag-section-title">热门标签</div>
-        {tagsLoading ? (
-          <div className="loading-text">标签加载中…</div>
+      <div className="tag-section catalog-section">
+        <div className="catalog-tabs">
+          {(Object.keys(CATALOG_LABELS) as CatalogKind[]).map((entry) => (
+            <button
+              key={entry}
+              type="button"
+              className={`catalog-tab${kind === entry ? " active" : ""}`}
+              onClick={() => {
+                setKind(entry);
+                setQuery("");
+                setLimit(CATALOG_PAGE);
+              }}
+            >
+              {CATALOG_LABELS[entry]}
+              {catalog && <span className="catalog-tab-count">{catalog[entry].length}</span>}
+            </button>
+          ))}
+        </div>
+
+        <div className="catalog-search-row">
+          <Search size={12} className="search-icon" />
+          <input
+            className="text-input catalog-search"
+            value={query}
+            placeholder={`在${CATALOG_LABELS[kind]}中筛选…`}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setLimit(CATALOG_PAGE);
+            }}
+          />
+          {query && (
+            <button type="button" className="icon-btn" onClick={() => setQuery("")}>
+              <X size={12} />
+            </button>
+          )}
+        </div>
+
+        {catalogLoading && !catalog ? (
+          <div className="loading-text">分类加载中…</div>
         ) : (
-          <div className="tag-cloud">
-            {tags.slice(0, 36).map((tag) => (
-              <button
-                key={tag.id}
-                type="button"
-                className={`chip chip-button${draft.tags.includes(tag.name) ? " active" : ""}`}
-                onClick={() => toggleTag(tag.name)}
-                title={tag.count ? `${tag.count} 个作品` : tag.name}
-              >
-                {tag.name}
-              </button>
-            ))}
-            {!tags.length && <span className="loading-text">暂无标签。</span>}
-          </div>
+          <>
+            <div className="tag-cloud catalog-cloud">
+              {visible.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  className={`chip chip-button${isActive(entry.name) ? " active" : ""}`}
+                  onClick={() => toggleEntry(entry.name)}
+                  title={entry.count ? `${entry.count} 个作品` : entry.name}
+                >
+                  {entry.name}
+                </button>
+              ))}
+              {!visible.length && (
+                <span className="loading-text">{query ? "没有匹配项。" : "暂无数据。"}</span>
+              )}
+            </div>
+            <div className="catalog-footer">
+              <span className="loading-text">
+                {query ? `匹配 ${filtered.length} 项` : `共 ${entries.length} 项`}
+                {filtered.length > visible.length ? `，已显示 ${visible.length}` : ""}
+              </span>
+              {filtered.length > visible.length && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setLimit((value) => value + 80)}
+                >
+                  显示更多
+                </button>
+              )}
+            </div>
+          </>
         )}
       </div>
     </div>

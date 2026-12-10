@@ -8,18 +8,33 @@ interface LoginDialogProps {
   auth: AuthState | null;
   onClose: () => void;
   onLogin: (name: string, password: string) => Promise<void>;
+  onRegister: (name: string, password: string, recommenderUuid?: string) => Promise<void>;
+  onCheckRegistration: () => Promise<boolean>;
   onLogout: () => Promise<void>;
 }
 
-export function LoginDialog({ auth, onClose, onLogin, onLogout }: LoginDialogProps) {
+export function LoginDialog({
+  auth,
+  onClose,
+  onLogin,
+  onRegister,
+  onCheckRegistration,
+  onLogout,
+}: LoginDialogProps) {
+  const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [invite, setInvite] = useState("");
+  const [regOpen, setRegOpen] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     setName(auth && !auth.user.isGuest ? auth.user.name : "");
     setPassword("");
+    setConfirm("");
+    setInvite("");
     setError("");
   }, [auth?.user.name, auth?.user.isGuest]);
 
@@ -28,15 +43,42 @@ export function LoginDialog({ auth, onClose, onLogin, onLogout }: LoginDialogPro
       setError("请输入用户名和密码。");
       return;
     }
+    if (mode === "register" && secret !== confirm) {
+      setError("两次输入的密码不一致。");
+      return;
+    }
+    if (mode === "register" && regOpen === false) {
+      setError("当前暂不开放注册。");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
-      await onLogin(username.trim(), secret);
+      if (mode === "register") {
+        await onRegister(username.trim(), secret, invite.trim() || undefined);
+      } else {
+        await onLogin(username.trim(), secret);
+      }
       onClose();
     } catch (loginError) {
       setError(getErrorMessage(loginError));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const switchMode = async () => {
+    const next = mode === "register" ? "login" : "register";
+    setMode(next);
+    setError("");
+    setConfirm("");
+    if (next === "register") {
+      setRegOpen(null);
+      try {
+        setRegOpen(await onCheckRegistration());
+      } catch {
+        setRegOpen(true);
+      }
     }
   };
 
@@ -67,10 +109,11 @@ export function LoginDialog({ auth, onClose, onLogin, onLogout }: LoginDialogPro
   };
 
   const user = auth?.user;
+  const registering = mode === "register";
 
   return (
     <Modal
-      title="账号"
+      title={registering ? "注册账号" : "账号"}
       onClose={onClose}
       footer={
         <div className="modal-footer-row">
@@ -121,7 +164,7 @@ export function LoginDialog({ auth, onClose, onLogin, onLogout }: LoginDialogPro
           className="text-input"
           type="password"
           value={password}
-          autoComplete="current-password"
+          autoComplete={registering ? "new-password" : "current-password"}
           onChange={(event) => setPassword(event.target.value)}
           placeholder="密码"
           onKeyDown={(event) => {
@@ -129,6 +172,36 @@ export function LoginDialog({ auth, onClose, onLogin, onLogout }: LoginDialogPro
           }}
         />
       </label>
+      {registering && (
+        <>
+          <label className="field">
+            <span>确认密码</span>
+            <input
+              className="text-input"
+              type="password"
+              value={confirm}
+              autoComplete="new-password"
+              onChange={(event) => setConfirm(event.target.value)}
+              placeholder="再次输入密码"
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void submit(name, password);
+              }}
+            />
+          </label>
+          <label className="field">
+            <span>邀请码（可选）</span>
+            <input
+              className="text-input"
+              value={invite}
+              onChange={(event) => setInvite(event.target.value)}
+              placeholder="推荐人 UUID"
+            />
+          </label>
+          {regOpen === false && (
+            <div className="dialog-hint">当前暂不开放注册，请稍后再试。</div>
+          )}
+        </>
+      )}
 
       {error && <div className="form-error">{error}</div>}
 
@@ -136,9 +209,17 @@ export function LoginDialog({ auth, onClose, onLogin, onLogout }: LoginDialogPro
         type="button"
         className="btn btn-primary btn-block"
         onClick={() => void submit(name, password)}
+        disabled={busy || (registering && regOpen === false)}
+      >
+        {busy ? (registering ? "注册中…" : "登录中…") : registering ? "注册并登录" : "登录"}
+      </button>
+      <button
+        type="button"
+        className="btn btn-ghost btn-block"
+        onClick={() => void switchMode()}
         disabled={busy}
       >
-        {busy ? "登录中…" : "登录"}
+        {registering ? "已有账号？返回登录" : "没有账号？注册"}
       </button>
     </Modal>
   );

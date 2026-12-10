@@ -200,8 +200,20 @@ export class PlayerManager {
     return this.snapshot();
   }
 
-  async enqueueWork(workOrId: WorkSummary | number, folderKey?: string): Promise<QueueState> {
-    const { work, folder } = await this.library.resolvePlayable(workOrId, folderKey);
+  /** Plays an already-built queue, e.g. local files served by the media server. */
+  playItems(items: QueueItem[], startIndex = 0): PlayerState {
+    if (!items.length) throw new Error("没有可播放的音轨。");
+    this.queue = items;
+    this.index = clamp(startIndex, 0, items.length - 1);
+    this.shuffleHistory = [];
+    this.position = 0;
+    this.duration = items[this.index].duration || 0;
+    this.error = undefined;
+    this.loadCurrent(true);
+    return this.snapshot();
+  }
+
+  async enqueueWork(workOrId: WorkSummary | number, folderKey?: string): Promise<QueueState> {    const { work, folder } = await this.library.resolvePlayable(workOrId, folderKey);
     const items = folderToQueue(folder, work);
     if (!items.length) throw new Error("这个作品没有可播放的音频。");
     const wasEmpty = this.queue.length === 0;

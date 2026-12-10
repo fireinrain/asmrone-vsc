@@ -6,6 +6,8 @@ import type {
   ProxySource,
   ProxyTestResult,
 } from "../../../shared/protocol";
+import { LANGUAGE_NAMES } from "../../../shared/protocol";
+import { LANGUAGE_LABELS } from "../../../shared/i18n";
 import { getErrorMessage } from "../vscode";
 import { Modal } from "./Toasts";
 
@@ -20,6 +22,7 @@ interface SettingsDialogProps {
     proxyMode: AppSettings["proxyMode"];
   }) => Promise<ProxyTestResult>;
   onDetectProxy: () => Promise<ProxyResolution>;
+  onPickDownloadDir: () => Promise<string>;
   onOpenVSCodeSettings: () => void;
 }
 
@@ -56,6 +59,16 @@ function sourceLabel(source: ProxySource): string {
   return "直连";
 }
 
+const THEME_OPTIONS: Array<{ value: AppSettings["theme"]; label: string; color: string }> = [
+  { value: "red", label: "绯红", color: "#e5484d" },
+  { value: "blue", label: "靛蓝", color: "#4f8cff" },
+  { value: "green", label: "松绿", color: "#3fb27f" },
+  { value: "purple", label: "紫罗兰", color: "#a06bff" },
+  { value: "amber", label: "琥珀", color: "#e0a458" },
+  { value: "pink", label: "樱粉", color: "#f06aa8" },
+  { value: "teal", label: "青碧", color: "#2fb8c0" },
+];
+
 function candidateTarget(url: string): string {
   return url || "直连";
 }
@@ -67,6 +80,7 @@ export function SettingsDialog({
   onSave,
   onTest,
   onDetectProxy,
+  onPickDownloadDir,
   onOpenVSCodeSettings,
 }: SettingsDialogProps) {
   const [form, setForm] = useState<AppSettings>(settings);
@@ -128,11 +142,16 @@ export function SettingsDialog({
         apiBaseUrl: form.apiBaseUrl.trim(),
         pageSize: form.pageSize,
         preferredAudio: form.preferredAudio,
+        preferSoundEffect: form.preferSoundEffect,
         autoNext: form.autoNext,
         defaultVolume: form.defaultVolume,
         defaultSpeed: form.defaultSpeed,
         hideNsfw: form.hideNsfw,
         showStatusBar: form.showStatusBar,
+        subtitleStatusBar: form.subtitleStatusBar,
+        downloadDir: form.downloadDir.trim(),
+        theme: form.theme,
+        language: form.language,
         requestTimeout: form.requestTimeout,
       });
       onClose();
@@ -221,6 +240,41 @@ export function SettingsDialog({
       </div>
 
       <div className="settings-section">
+        <div className="settings-section-title">外观</div>
+        <label className="field">
+          <span>语言</span>
+          <select
+            className="select-input"
+            value={form.language}
+            onChange={(event) =>
+              patch({ language: event.target.value as AppSettings["language"] })
+            }
+          >
+            {LANGUAGE_NAMES.map((name) => (
+              <option key={name} value={name}>
+                {LANGUAGE_LABELS[name]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="field">
+          <span>主题</span>
+          <div className="theme-swatches">
+            {THEME_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={`theme-swatch${form.theme === option.value ? " active" : ""}`}
+                style={{ background: option.color }}
+                title={option.label}
+                onClick={() => patch({ theme: option.value })}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="settings-section">
         <div className="settings-section-title">播放</div>
         <div className="settings-grid">
           <label className="field">
@@ -232,9 +286,13 @@ export function SettingsDialog({
                 patch({ preferredAudio: event.target.value as AppSettings["preferredAudio"] })
               }
             >
-              <option value="auto">自动</option>
+              <option value="auto">自动（mp3 &gt; flac &gt; wav &gt; opus &gt; m4a &gt; aac）</option>
               <option value="mp3">优先 MP3</option>
+              <option value="flac">优先 FLAC</option>
               <option value="wav">优先 WAV</option>
+              <option value="opus">优先 OPUS</option>
+              <option value="m4a">优先 M4A</option>
+              <option value="aac">优先 AAC</option>
             </select>
           </label>
           <label className="field">
@@ -286,6 +344,14 @@ export function SettingsDialog({
         <label className="check-field">
           <input
             type="checkbox"
+            checked={form.preferSoundEffect}
+            onChange={(event) => patch({ preferSoundEffect: event.target.checked })}
+          />
+          <span>优先进入包含效果音的音源文件夹</span>
+        </label>
+        <label className="check-field">
+          <input
+            type="checkbox"
             checked={form.autoNext}
             onChange={(event) => patch({ autoNext: event.target.checked })}
           />
@@ -306,6 +372,47 @@ export function SettingsDialog({
             onChange={(event) => patch({ showStatusBar: event.target.checked })}
           />
           <span>显示状态栏播放控制</span>
+        </label>
+        <label className="check-field">
+          <input
+            type="checkbox"
+            checked={form.subtitleStatusBar}
+            onChange={(event) => patch({ subtitleStatusBar: event.target.checked })}
+          />
+          <span>在状态栏同步显示字幕</span>
+        </label>
+      </div>
+
+      <div className="settings-section">
+        <div className="settings-section-title">下载与本地</div>
+        <label className="field">
+          <span>下载目录</span>
+          <div className="input-with-button">
+            <input
+              className="text-input"
+              value={form.downloadDir}
+              placeholder="留空则第一次下载时选择"
+              onChange={(event) => patch({ downloadDir: event.target.value })}
+            />
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={async () => {
+                setError("");
+                try {
+                  const dir = await onPickDownloadDir();
+                  if (dir) patch({ downloadDir: dir });
+                } catch (pickError) {
+                  setError(getErrorMessage(pickError));
+                }
+              }}
+            >
+              选择
+            </button>
+          </div>
+          <small className="field-hint">
+            作品的全部媒体文件会保存到该目录；第一次下载时若为空会弹出系统目录选择框。
+          </small>
         </label>
       </div>
 

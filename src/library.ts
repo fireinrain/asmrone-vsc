@@ -40,12 +40,20 @@ export class Library {
   async getTracks(work: WorkSummary, force = false): Promise<WorkTracks> {
     const cached = this.tracks.get(work.id);
     const preferred = this.getSettings().preferredAudio;
-    if (!force && cached && cached.preferred === preferred && Date.now() - cached.at < TRACK_TTL) {
+    const preferSoundEffect = this.getSettings().preferSoundEffect;
+    const cacheKey = `${preferred}|${preferSoundEffect}`;
+    if (!force && cached && cached.preferred === cacheKey && Date.now() - cached.at < TRACK_TTL) {
       return cached.tracks;
     }
     const rawTracks = await this.api.getTracks(work.id);
-    const tracks = buildWorkTracks(work, rawTracks, this.media, preferred);
-    this.tracks.set(work.id, { tracks, preferred, at: Date.now() });
+    const tracks = buildWorkTracks(
+      work,
+      rawTracks,
+      this.media,
+      preferred,
+      preferSoundEffect,
+    );
+    this.tracks.set(work.id, { tracks, preferred: cacheKey, at: Date.now() });
     return tracks;
   }
 

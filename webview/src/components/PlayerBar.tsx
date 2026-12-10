@@ -13,7 +13,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { PlayerState, RepeatMode } from "../../../shared/protocol";
 import { formatDuration, truncate } from "../types";
 
@@ -23,6 +23,7 @@ interface PlayerBarProps {
   player: PlayerState;
   position: number;
   duration: number;
+  overallProgress: number;
   favorite: boolean;
   queueOpen: boolean;
   subtitleAvailable: boolean;
@@ -52,6 +53,7 @@ export function PlayerBar({
   player,
   position,
   duration,
+  overallProgress,
   favorite,
   queueOpen,
   subtitleAvailable,
@@ -82,12 +84,17 @@ export function PlayerBar({
   if (!current) return null;
 
   const shownPosition = dragging ?? Math.min(position, total || position);
+  const progressPercent =
+    total > 0 ? Math.min(100, Math.max(0, (shownPosition / total) * 100)) : 0;
   const nextSpeed = SPEEDS[(SPEEDS.findIndex((value) => value >= player.speed - 0.001) + 1) % SPEEDS.length];
   const RepeatIcon = player.repeat === "one" ? Repeat1 : Repeat;
 
   return (
     <div className={`player-bar${player.error ? " has-error" : ""}`}>
-      <div className="player-top">
+      <div
+        className="player-top"
+        style={{ "--overall": `${overallProgress}%` } as CSSProperties}
+      >
         <button type="button" className="player-cover" onClick={onOpenDetail} title="查看作品">
           {current.coverUrl ? (
             <img
@@ -161,6 +168,7 @@ export function PlayerBar({
           step={0.1}
           value={shownPosition}
           disabled={!total}
+          style={{ "--progress": `${progressPercent}%` } as CSSProperties}
           onChange={(event) => setDragging(Number(event.target.value))}
           onPointerUp={() => {
             if (dragging !== null) onSeek(dragging);

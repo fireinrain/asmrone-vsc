@@ -106,6 +106,23 @@ export class AuthService {
     return this.authState;
   }
 
+  async register(name: string, password: string, recommenderUuid?: string): Promise<AuthState> {
+    const result = await this.api.register(name.trim(), password, recommenderUuid);
+    this.token = result.token;
+    this.user = toUserInfo(result.user);
+    this.apiBaseUrl = this.getApiBaseUrl();
+    this.hasStoredToken = true;
+    const stored: StoredAuth = {
+      token: result.token,
+      user: { ...result.user, loggedIn: true },
+      apiBaseUrl: this.apiBaseUrl,
+      savedAt: Date.now(),
+    };
+    await this.context.secrets.store(SECRET_KEY, JSON.stringify(stored));
+    log(`注册并登录成功：${this.user.name}`);
+    return this.authState;
+  }
+
   private async performLogin(name: string, password: string, remember: boolean): Promise<void> {
     try {
       const result = await this.api.login(name, password);
