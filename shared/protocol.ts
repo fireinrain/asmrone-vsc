@@ -1,0 +1,346 @@
+export type RepeatMode = "off" | "all" | "one";
+
+export type PreferredAudio = "auto" | "mp3" | "wav";
+
+/**
+ * How the effective proxy is chosen:
+ * - `auto`: system/environment proxy first, then the custom proxy, then direct.
+ * - `system`: system/environment proxy only, then direct.
+ * - `custom`: the configured `asmrOne.proxy` only, then direct.
+ * - `direct`: never use a proxy (VS Code's own networking still applies).
+ */
+export type ProxyMode = "auto" | "system" | "custom" | "direct";
+
+export type ProxySource = "system" | "custom" | "direct";
+
+export function normalizeProxyMode(value: unknown, fallback: ProxyMode = "auto"): ProxyMode {
+  return value === "auto" || value === "system" || value === "custom" || value === "direct"
+    ? value
+    : fallback;
+}
+
+export interface ProxyCandidateInfo {
+  /** Normalized proxy URL, or "" for a direct connection. */
+  url: string;
+  kind: ProxySource;
+  /** Human-readable origin, e.g. "环境变量 HTTPS_PROXY" or "macOS 系统设置". */
+  origin: string;
+  ok: boolean;
+  latency: number;
+  status?: number;
+  error?: string;
+}
+
+export interface ProxyResolution {
+  mode: ProxyMode;
+  /** The proxy that passed the connectivity probe, or "" for direct. */
+  effective: string;
+  source: ProxySource;
+  candidates: ProxyCandidateInfo[];
+  error?: string;
+  resolvedAt: number;
+}
+
+export interface ProxyTestResult {
+  ok: boolean;
+  latency: number;
+  message: string;
+  resolution: ProxyResolution;
+}
+
+export const REVIEW_PROGRESS_VALUES = [
+  "marked",
+  "listening",
+  "listened",
+  "replay",
+  "postponed",
+] as const;
+
+export type ReviewProgress = (typeof REVIEW_PROGRESS_VALUES)[number];
+
+export const REVIEW_PROGRESS_LABELS: Record<ReviewProgress, string> = {
+  marked: "想听",
+  listening: "在听",
+  listened: "听过",
+  replay: "重听",
+  postponed: "搁置",
+};
+
+export function isReviewProgress(value: unknown): value is ReviewProgress {
+  return (
+    typeof value === "string" && (REVIEW_PROGRESS_VALUES as readonly string[]).includes(value)
+  );
+}
+
+/** asmr.one review = the site's 「收藏」 (star rating + comment + listening progress). */
+export interface ReviewState {
+  workId: number;
+  /** 1-5, or null when unrated. */
+  rating: number | null;
+  reviewText: string;
+  progress: ReviewProgress | null;
+  /** True when any of rating / comment / progress is set, i.e. the work is favourited. */
+  hasReview: boolean;
+}
+
+export type WorksMode = "latest" | "popular" | "recommend";
+
+export type SortOrder =
+  | "release"
+  | "create_date"
+  | "rating"
+  | "rate_average_2dp"
+  | "dl_count"
+  | "price"
+  | "review_count"
+  | "id"
+  | "random";
+
+export interface AppSettings {
+  proxy: string;
+  proxyMode: ProxyMode;
+  apiBaseUrl: string;
+  pageSize: number;
+  preferredAudio: PreferredAudio;
+  autoNext: boolean;
+  defaultVolume: number;
+  defaultSpeed: number;
+  hideNsfw: boolean;
+  showStatusBar: boolean;
+  subtitles: boolean;
+  requestTimeout: number;
+}
+
+export interface UserInfo {
+  loggedIn: boolean;
+  name: string;
+  group: string;
+  recommenderUuid: string;
+  isGuest: boolean;
+}
+
+export interface TagInfo {
+  id: number;
+  name: string;
+  count?: number;
+}
+
+export interface WorkSummary {
+  id: number;
+  title: string;
+  circleName: string;
+  circleId?: number;
+  coverUrl: string;
+  mainCoverUrl: string;
+  coverRemoteUrl?: string;
+  mainCoverRemoteUrl?: string;
+  tags: string[];
+  vas: string[];
+  nsfw: boolean;
+  rating: number;
+  reviewCount: number;
+  dlCount: number;
+  price: number;
+  release: string;
+  createDate: string;
+  duration: number;
+  hasSubtitle: boolean;
+  sourceId: string;
+  sourceUrl: string;
+  ageCategory: string;
+  progress?: ReviewProgress | null;
+  /** The signed-in user's star rating for this work (asmr.one review). */
+  userRating?: number | null;
+  /** The signed-in user's review comment for this work. */
+  reviewText?: string;
+}
+
+export interface WorkDetail extends WorkSummary {
+  tagDetails: TagInfo[];
+  vaDetails: TagInfo[];
+}
+
+export interface SubtitleTrack {
+  /** Local loopback URL used by the webview to fetch the subtitle text. */
+  url: string;
+  /** Upstream subtitle URL, kept so it can be rehydrated next session. */
+  remoteUrl: string;
+  format: "vtt" | "srt";
+  title: string;
+}
+
+export interface AudioTrack {
+  key: string;
+  title: string;
+  duration: number;
+  size: number;
+  url: string;
+  remoteUrl: string;
+  workId: number;
+  workTitle: string;
+  coverUrl: string;
+  coverRemoteUrl: string;
+  folder: string;
+  subtitle?: SubtitleTrack;
+}
+
+export interface AudioFolder {
+  key: string;
+  title: string;
+  tracks: AudioTrack[];
+}
+
+export interface WorkTracks {
+  workId: number;
+  workTitle: string;
+  folders: AudioFolder[];
+  selectedFolder: string;
+}
+
+export interface WorkListResult {
+  works: WorkSummary[];
+  page: number;
+  pageSize: number;
+  total: number;
+  mode: WorksMode | "search" | "favorites" | "history" | "playlist";
+}
+
+export interface SearchParams {
+  keyword: string;
+  tags: string[];
+  circle: string;
+  va: string;
+  age: "" | "general" | "adult";
+  order: SortOrder;
+  asc: boolean;
+  subtitle: boolean;
+}
+
+export interface QueueItem {
+  key: string;
+  workId: number;
+  workTitle: string;
+  trackTitle: string;
+  url: string;
+  remoteUrl: string;
+  duration: number;
+  coverUrl: string;
+  coverRemoteUrl: string;
+  folder: string;
+  sourceId: string;
+  subtitle?: SubtitleTrack;
+}
+
+export interface PlayerState {
+  playing: boolean;
+  loading: boolean;
+  position: number;
+  duration: number;
+  volume: number;
+  speed: number;
+  repeat: RepeatMode;
+  shuffle: boolean;
+  index: number;
+  queueLength: number;
+  current: QueueItem | null;
+  error?: string;
+}
+
+export interface QueueState {
+  items: QueueItem[];
+  index: number;
+}
+
+export interface HistoryEntry {
+  work: WorkSummary;
+  trackTitle: string;
+  playedAt: number;
+}
+
+/** One of the user's asmr.one playlists (the site's 「添加列表」 target). */
+export interface PlaylistSummary {
+  id: string;
+  name: string;
+  description: string;
+  count: number;
+  /** 0 = private, 1 = unlisted, 2 = public. */
+  privacy: number;
+  latestWorkId?: number;
+  /** System playlists such as __SYS_PLAYLIST_MARKED are hidden by default. */
+  system: boolean;
+}
+
+export interface AuthState {
+  user: UserInfo;
+  apiBaseUrl: string;
+  hasStoredToken: boolean;
+}
+
+export interface Bootstrap {
+  version: string;
+  settings: AppSettings;
+  proxy: ProxyResolution;
+  auth: AuthState;
+  favoriteIds: number[];
+  favoriteCount: number;
+  history: HistoryEntry[];
+  playlists: PlaylistSummary[];
+  player: PlayerState;
+  queue: QueueState;
+}
+
+export interface RpcRequest {
+  id: number;
+  method: string;
+  params?: unknown;
+}
+
+export interface RpcError {
+  message: string;
+  code?: string;
+}
+
+export interface RpcResponse {
+  id: number;
+  ok: boolean;
+  result?: unknown;
+  error?: RpcError;
+}
+
+export type PlayerClientEvent =
+  | { type: "loaded"; duration: number }
+  | { type: "position"; position: number; duration: number }
+  | { type: "playing"; playing: boolean }
+  | { type: "ended" }
+  | { type: "error"; message: string }
+  | { type: "volume"; volume: number }
+  | { type: "speed"; speed: number };
+
+export type ClientMessage =
+  | { type: "ready" }
+  | { type: "rpc"; request: RpcRequest }
+  | { type: "playerEvent"; event: PlayerClientEvent };
+
+export type ServerMessage =
+  | { type: "rpcResult"; response: RpcResponse }
+  | { type: "event"; method: string; params?: unknown }
+  | { type: "playerLoad"; item: QueueItem; autoplay: boolean; position: number; volume: number; speed: number }
+  | { type: "playerControl"; action: "play" | "pause" | "seek"; position?: number }
+  | { type: "playerState"; state: PlayerState }
+  | { type: "queueState"; state: QueueState }
+  | { type: "toast"; message: string; kind: "info" | "success" | "error" };
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  proxy: "",
+  proxyMode: "auto",
+  apiBaseUrl: "https://api.asmr-200.com/api/",
+  pageSize: 20,
+  preferredAudio: "auto",
+  autoNext: true,
+  defaultVolume: 80,
+  defaultSpeed: 1,
+  hideNsfw: false,
+  showStatusBar: true,
+  subtitles: true,
+  requestTimeout: 30000,
+};

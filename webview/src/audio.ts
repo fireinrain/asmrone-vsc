@@ -1,0 +1,195 @@
+import type { QueueItem } from "../../shared/protocol";
+import { postPlayerEvent } from "./vscode";
+
+export interface LoadRequest {
+  item: QueueItem;
+  autoplay: boolean;
+  position: number;
+  volume: number;
+  speed: number;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(max, Math.max(min, value));
+}
+
+export class AudioEngine {
+  private readonly audio = new Audio();
+  private pending?: { position: number; autoplay: boolean };
+  private loading = false;
+  private loadedMetadata = false;
+  private lastPlaying: boolean | null = null;
+  private lastPositionSentAt = 0;
+  private src = "";
+
+  onTime?: (position: number, duration: number) => void;
+
+  constructor() {
+    this.audio.preload = "auto";
+    this.audio.addEventListener("loadedmetadata", this.handleLoadedMetadata);
+    this.audio.addEventListener("durationchange", this.handleDurationChange);
+    this.audio.addEventListener("timeupdate", this.handleTimeUpdate);
+    this.audio.addEventListener("play", this.handlePlay);
+    this.audio.addEventListener("playing", this.handlePlay);
+    this.audio.addEventListener("pause", this.handlePause);
+    this.audio.addEventListener("ended", this.handleEnded);
+    this.audio.addEventListener("error", this.handleError);
+    this.audio.addEventListener("waiting", this.handleWaiting);
+  }
+
+  load(request: LoadRequest): void {
+    const { item } = request;
+    if (!item.url) {
+      postPlayerEvent({ type: "error", message: "音频地址为空，无法播放。" });
+      return;
+    }
+    this.loading = true;
+    this.loadedMetadata = false;
+    this.pending = { position: Math.max(0, request.position || 0), autoplay: request.autoplay };
+    this.lastPlaying = null;
+    this.lastPositionSentAt = 0;
+    try {
+      this.audio.pause();
+    } catch {
+      // ignore
+    }
+    this.src = item.url;
+    this.audio.src = item.url;
+    this.setVolume(request.volume);
+    this.setSpeed(request.speed);
+    try {
+      this.audio.load();
+    } catch {
+      postPlayerEvent({ type: "error", message: "无法加载音频，请检查网络代理设置。" });
+    }
+  }
+
+  handleControl(action: "play" | "pause" | "seek", position?: number): void {
+    if (action === "pause") {
+      try {
+        this.audio.pause();
+      } catch {
+        // ignore
+      }
+      return;
+    }
+    if (action === "seek") {
+      if (typeof position === "number" && Number.isFinite(position) && this.loadedMetadata) {
+        try {
+          this.audio.currentTime = Math.max(0, position);
+          this.lastPositionSentAt = 0;
+          this.onTime?.(this.audio.currentTime, this.audio.duration || 0);
+        } catch {
+          // ignore
+        }
+      }
+      return;
+    }
+    if (!this.src) return;
+    void this.audio.play().catch(() => {
+      postPlayerEvent({
+        type: "error",
+        message: "无法开始播放。浏览器可能阻止了自动播放，请点击播放按钮。",
+      });
+    });
+  }
+
+  setVolume(volume: number): void {
+    this.audio.volume = clamp(volume, 0, 100) / 100;
+  }
+
+  setSpeed(speed: number): void {
+    this.audio.playbackRate = clamp(speed, 0.5, 2);
+  }
+
+  dispose(): void {
+    this.audio.pause();
+    this.audio.removeAttribute("src");
+    this.audio.load();
+  }
+
+  private handleLoadedMetadata = (): void => {
+    this.loadedMetadata = true;
+    const pending = this.pending;
+    this.pending = undefined;
+    if (pending && pending.position > 0) {
+      try {
+        this.audio.currentTime = Math.min(pending.position, this.audio.duration || pending.position);
+      } catch {
+        // ignore
+      }
+    }
+    this.sendLoaded();
+    this.onTime?.(this.audio.currentTime || 0, this.audio.duration || 0);
+    if (pending?.autoplay) {
+      void this.audio.play().catch(() => {
+        this.loading = false;
+        postPlayerEvent({
+          type: "error",
+          message: "无法开始播放。请点击播放按钮，或检查代理是否可用。",
+        });
+      });
+    } else {
+      this.loading = false;
+    }
+  };
+
+  private handleDurationChange = (): void => {
+    if (!Number.isFinite(this.audio.duration)) return;
+    this.sendLoaded();
+  };
+
+  private handleTimeUpdate = (): void => {
+    const position = this.audio.currentTime || 0;
+    const duration = Number.isFinite(this.audio.duration) ? this.audio.duration : 0;
+    this.onTime?.(position, duration);
+    const now = Date.now();
+    if (now - this.lastPositionSentAt > 1000) {
+      this.lastPositionSentAt = now;
+      postPlayerEvent({ type: "position", position, duration });
+    }
+  };
+
+  private handlePlay = (): void => {
+    this.loading = false;
+    this.loadedMetadata = true;
+    if (this.lastPlaying === true) return;
+    this.lastPlaying = true;
+    postPlayerEvent({ type: "playing", playing: true });
+  };
+
+  private handlePause = (): void => {
+    if (this.loading) return;
+    if (this.lastPlaying === false) return;
+    this.lastPlaying = false;
+    postPlayerEvent({ type: "playing", playing: false });
+  };
+
+  private handleEnded = (): void => {
+    this.lastPlaying = false;
+    postPlayerEvent({ type: "ended" });
+  };
+
+  private handleError = (): void => {
+    if (!this.src) return;
+    this.loading = false;
+    const code = this.audio.error?.code;
+    let message = "音频加载失败，请检查网络代理设置。";
+    if (code === 2) message = "音频加载失败：网络中断或代理不可用。";
+    else if (code === 3) message = "音频解码失败，请尝试切换到其它音源。";
+    else if (code === 4) message = "音频格式不受支持，请尝试切换到其它音源。";
+    this.lastPlaying = false;
+    postPlayerEvent({ type: "error", message });
+  };
+
+  private handleWaiting = (): void => {
+    if (!this.loading) return;
+  };
+
+  private sendLoaded(): void {
+    if (!this.loadedMetadata) return;
+    const duration = Number.isFinite(this.audio.duration) ? this.audio.duration : 0;
+    postPlayerEvent({ type: "loaded", duration });
+  }
+}

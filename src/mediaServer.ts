@@ -1,0 +1,315 @@
+import crypto from "node:crypto";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import type { Readable } from "node:stream";
+import type { AppSettings } from "../shared/protocol";
+import { createAxios, isSafeRemoteUrl, requestBuffer } from "./http";
+import { log, logError } from "./logger";
+
+const BROWSER_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
+  "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+const MEDIA_HOST_SUFFIXES = [
+  "asmr.one",
+  "asmr-200.com",
+  "asmr-300.com",
+  "asmr-400.com",
+  "kiko-play-niptan.one",
+];
+
+interface CachedImage {
+  data: Buffer;
+  contentType: string;
+  at: number;
+}
+
+export class MediaServer {
+  private server?: http.Server;
+  private port = 0;
+  private readonly token = crypto.randomBytes(24).toString("hex");
+  private readonly images = new Map<string, CachedImage>();
+  private readonly maxImages = 140;
+
+  constructor(
+    private readonly getSettings: () => AppSettings,
+    private readonly getApiToken: () => string | undefined,
+    private readonly getProxy?: () => string,
+  ) {}
+
+  private proxy(): string {
+    return this.getProxy ? this.getProxy() : this.getSettings().proxy;
+  }
+
+  get baseUrl(): string {
+    return this.port ? `http://127.0.0.1:${this.port}` : "";
+  }
+
+  get sessionToken(): string {
+    return this.token;
+  }
+
+  async start(): Promise<void> {
+    if (this.server) return;
+    const server = http.createServer((request, response) => {
+      void this.handle(request, response).catch((error) => {
+        logError("本地媒体服务请求失败", error);
+        if (!response.headersSent) {
+          response.writeHead(502, { "Content-Type": "text/plain; charset=utf-8" });
+        }
+        response.end("media proxy error");
+      });
+    });
+    this.server = server;
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", () => {
+        const address = server.address() as AddressInfo | null;
+        this.port = address?.port || 0;
+        resolve();
+      });
+    });
+    log(`本地媒体代理已启动：${this.baseUrl}`);
+  }
+
+  stop(): void {
+    this.server?.close();
+    this.server = undefined;
+    this.port = 0;
+    this.images.clear();
+  }
+
+  streamUrl(remoteUrl: string): string {
+    if (!remoteUrl) return "";
+    return `${this.baseUrl}/stream?token=${this.token}&u=${encodeURIComponent(remoteUrl)}`;
+  }
+
+  imageUrl(remoteUrl: string): string {
+    if (!remoteUrl) return "";
+    return `${this.baseUrl}/image?token=${this.token}&u=${encodeURIComponent(remoteUrl)}`;
+  }
+
+  private trustedHost(url: URL): boolean {
+    const host = url.hostname.toLowerCase();
+    const apiHost = (() => {
+      try {
+        return new URL(this.getSettings().apiBaseUrl).hostname.toLowerCase();
+      } catch {
+        return "";
+      }
+    })();
+    if (apiHost && (host === apiHost || host.endsWith(`.${apiHost}`))) return true;
+    return MEDIA_HOST_SUFFIXES.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
+  }
+
+  private setCors(response: http.ServerResponse): void {
+    response.setHeader("Access-Control-Allow-Origin", "*");
+    response.setHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+    response.setHeader(
+      "Access-Control-Allow-Headers",
+      "Range, If-Range, If-None-Match, If-Modified-Since, Content-Type",
+    );
+    response.setHeader("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges");
+    response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  }
+
+  private async handle(request: http.IncomingMessage, response: http.ServerResponse): Promise<void> {
+    this.setCors(response);
+    if (request.method === "OPTIONS") {
+      response.writeHead(204);
+      response.end();
+      return;
+    }
+    const url = new URL(request.url || "/", this.baseUrl || "http://127.0.0.1");
+    if (url.pathname === "/health") {
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ ok: true, version: 1 }));
+      return;
+    }
+    if (url.searchParams.get("token") !== this.token) {
+      response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+      response.end("forbidden");
+      return;
+    }
+    const target = url.searchParams.get("u");
+    if (!target) {
+      response.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+      response.end("missing url");
+      return;
+    }
+    if (!isSafeRemoteUrl(target)) {
+      response.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+      response.end("invalid url");
+      return;
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(target);
+    } catch {
+      response.writeHead(400);
+      response.end("invalid url");
+      return;
+    }
+    if (!this.trustedHost(parsed)) {
+      logError(`拒绝代理未知域名：${parsed.hostname}`);
+      response.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+      response.end("untrusted host");
+      return;
+    }
+
+    if (url.pathname === "/stream") {
+      await this.proxyStream(request, response, target);
+      return;
+    }
+    if (url.pathname === "/image") {
+      await this.proxyImage(request, response, target);
+      return;
+    }
+    response.writeHead(404);
+    response.end("not found");
+  }
+
+  private async proxyImage(
+    request: http.IncomingMessage,
+    response: http.ServerResponse,
+    target: string,
+  ): Promise<void> {
+    const cached = this.images.get(target);
+    if (cached && Date.now() - cached.at < 30 * 60 * 1000) {
+      response.writeHead(200, {
+        "Content-Type": cached.contentType,
+        "Content-Length": cached.data.byteLength,
+        "Cache-Control": "public, max-age=3600",
+        "Access-Control-Allow-Origin": "*",
+      });
+      response.end(request.method === "HEAD" ? undefined : cached.data);
+      return;
+    }
+    const settings = this.getSettings();
+    const client = createAxios(this.proxy(), Math.min(settings.requestTimeout, 20000));
+    const headers: Record<string, string> = {
+      "User-Agent": BROWSER_UA,
+      Referer: "https://asmr.one/",
+      Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+    };
+    const token = this.getApiToken();
+    if (token && /asmr/i.test(new URL(target).hostname)) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const result = await requestBuffer(client, target, { headers });
+    const contentType = result.contentType || "image/jpeg";
+    this.images.set(target, { data: result.data, contentType, at: Date.now() });
+    while (this.images.size > this.maxImages) {
+      const oldest = this.images.keys().next().value as string | undefined;
+      if (!oldest) break;
+      this.images.delete(oldest);
+    }
+    response.writeHead(200, {
+      "Content-Type": contentType,
+      "Content-Length": result.data.byteLength,
+      "Cache-Control": "public, max-age=3600",
+      "Access-Control-Allow-Origin": "*",
+    });
+    response.end(request.method === "HEAD" ? undefined : result.data);
+  }
+
+  private async proxyStream(
+    request: http.IncomingMessage,
+    response: http.ServerResponse,
+    target: string,
+  ): Promise<void> {
+    const settings = this.getSettings();
+    const client = createAxios(this.proxy(), settings.requestTimeout);
+    const abort = new AbortController();
+    response.on("close", () => {
+      if (!response.writableFinished) abort.abort();
+    });
+    const forwarded: Record<string, string> = {
+      "User-Agent": BROWSER_UA,
+      Referer: "https://asmr.one/",
+      Accept: "*/*",
+      "Accept-Encoding": "identity",
+    };
+    for (const header of [
+      "range",
+      "if-range",
+      "if-none-match",
+      "if-modified-since",
+    ]) {
+      const value = request.headers[header];
+      if (typeof value === "string" && value) {
+        forwarded[header.replace(/(^|-)([a-z])/g, (_, p: string, c: string) => `${p}${c.toUpperCase()}`)] =
+          value;
+      }
+    }
+    const token = this.getApiToken();
+    if (token && /asmr-200\.com$/i.test(new URL(target).hostname)) {
+      forwarded.Authorization = `Bearer ${token}`;
+    }
+    const method = request.method === "HEAD" ? "HEAD" : "GET";
+    try {
+      const upstream = await client.request<Readable>({
+        method,
+        url: target,
+        responseType: "stream",
+        decompress: false,
+        signal: abort.signal,
+        headers: forwarded,
+        validateStatus: (status) =>
+          (status >= 200 && status < 300) || status === 206 || status === 304 || status === 416,
+      });
+      const headers = upstream.headers as Record<string, string | string[] | undefined>;
+      if (upstream.status === 304 || upstream.status === 416) {
+        response.writeHead(upstream.status, filterResponseHeaders(headers));
+        response.end();
+        upstream.data.destroy();
+        return;
+      }
+      const outHeaders = filterResponseHeaders(headers);
+      outHeaders["Access-Control-Allow-Origin"] = "*";
+      outHeaders["Cross-Origin-Resource-Policy"] = "cross-origin";
+      response.writeHead(upstream.status, outHeaders);
+      if (method === "HEAD") {
+        response.end();
+        upstream.data.destroy();
+        return;
+      }
+      upstream.data.on("error", (error) => {
+        logError("媒体流读取失败", error);
+        response.destroy(error as Error);
+      });
+      upstream.data.pipe(response);
+    } catch (error) {
+      const maybe = error as { response?: { status?: number }; message?: string; code?: string };
+      if (abort.signal.aborted) return;
+      const status = maybe.response?.status;
+      logError(`媒体代理失败 ${target}: ${maybe.message || maybe.code || "unknown"}`);
+      if (!response.headersSent) {
+        response.writeHead(status && status >= 400 ? status : 502, {
+          "Content-Type": "text/plain; charset=utf-8",
+        });
+      }
+      response.end("upstream error");
+    }
+  }
+}
+
+function filterResponseHeaders(
+  headers: Record<string, string | string[] | undefined>,
+): http.OutgoingHttpHeaders {
+  const allowed = [
+    "content-type",
+    "content-length",
+    "content-range",
+    "accept-ranges",
+    "etag",
+    "last-modified",
+    "cache-control",
+    "content-disposition",
+  ];
+  const result: http.OutgoingHttpHeaders = {};
+  for (const key of allowed) {
+    const value = headers[key];
+    if (value !== undefined) result[key] = value;
+  }
+  return result;
+}

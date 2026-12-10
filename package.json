@@ -1,0 +1,363 @@
+{
+  "name": "asmr-one",
+  "displayName": "ASMR.ONE Player",
+  "description": "在 VS Code 中浏览、搜索并播放 asmr.one 的音声作品。支持代理、账号登录、播放队列与状态栏控制。",
+  "version": "0.1.0",
+  "publisher": "fireinrain",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "asmr",
+    "asmr.one",
+    "music",
+    "player",
+    "audio"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "icon": "media/icon.png",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "asmrOne",
+          "title": "ASMR.ONE",
+          "icon": "media/activitybar.svg"
+        }
+      ]
+    },
+    "views": {
+      "asmrOne": [
+        {
+          "id": "asmrOne.sidebar",
+          "name": "播放器",
+          "type": "webview",
+          "contextualTitle": "ASMR.ONE"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "asmrOne.sidebar",
+        "contents": "ASMR.ONE 正在加载…\n[重新加载](command:asmrOne.reload)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "asmrOne.openPlayer",
+        "title": "打开播放器",
+        "category": "ASMR.ONE",
+        "icon": "$(play-circle)"
+      },
+      {
+        "command": "asmrOne.search",
+        "title": "搜索作品",
+        "category": "ASMR.ONE",
+        "icon": "$(search)"
+      },
+      {
+        "command": "asmrOne.login",
+        "title": "登录 / 切换账号",
+        "category": "ASMR.ONE",
+        "icon": "$(account)"
+      },
+      {
+        "command": "asmrOne.logout",
+        "title": "退出登录（切回访客）",
+        "category": "ASMR.ONE"
+      },
+      {
+        "command": "asmrOne.togglePlay",
+        "title": "播放 / 暂停",
+        "category": "ASMR.ONE",
+        "icon": "$(play)"
+      },
+      {
+        "command": "asmrOne.next",
+        "title": "下一首",
+        "category": "ASMR.ONE",
+        "icon": "$(chevron-right)"
+      },
+      {
+        "command": "asmrOne.previous",
+        "title": "上一首",
+        "category": "ASMR.ONE",
+        "icon": "$(chevron-left)"
+      },
+      {
+        "command": "asmrOne.seekForward",
+        "title": "快进 15 秒",
+        "category": "ASMR.ONE"
+      },
+      {
+        "command": "asmrOne.seekBackward",
+        "title": "快退 15 秒",
+        "category": "ASMR.ONE"
+      },
+      {
+        "command": "asmrOne.toggleRepeat",
+        "title": "切换循环模式",
+        "category": "ASMR.ONE",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "asmrOne.toggleShuffle",
+        "title": "切换随机播放",
+        "category": "ASMR.ONE",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "asmrOne.toggleFavorite",
+        "title": "收藏 / 取消收藏当前作品",
+        "category": "ASMR.ONE",
+        "icon": "$(heart)"
+      },
+      {
+        "command": "asmrOne.volume",
+        "title": "调整音量",
+        "category": "ASMR.ONE",
+        "icon": "$(unmute)"
+      },
+      {
+        "command": "asmrOne.speed",
+        "title": "调整播放速度",
+        "category": "ASMR.ONE",
+        "icon": "$(dashboard)"
+      },
+      {
+        "command": "asmrOne.refresh",
+        "title": "刷新",
+        "category": "ASMR.ONE",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "asmrOne.reload",
+        "title": "重新加载播放器",
+        "category": "ASMR.ONE"
+      },
+      {
+        "command": "asmrOne.setProxy",
+        "title": "设置自定义网络代理",
+        "category": "ASMR.ONE",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "asmrOne.detectProxy",
+        "title": "检测系统代理",
+        "category": "ASMR.ONE",
+        "icon": "$(radio-tower)"
+      },
+      {
+        "command": "asmrOne.openSettings",
+        "title": "打开设置",
+        "category": "ASMR.ONE",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "asmrOne.showHistory",
+        "title": "查看播放历史",
+        "category": "ASMR.ONE",
+        "icon": "$(history)"
+      },
+      {
+        "command": "asmrOne.showFavorites",
+        "title": "查看收藏",
+        "category": "ASMR.ONE",
+        "icon": "$(heart)"
+      },
+      {
+        "command": "asmrOne.showLists",
+        "title": "查看我的列表",
+        "category": "ASMR.ONE",
+        "icon": "$(list-unordered)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "asmrOne.search",
+          "when": "view == asmrOne.sidebar",
+          "group": "navigation@1"
+        },
+        {
+          "command": "asmrOne.refresh",
+          "when": "view == asmrOne.sidebar",
+          "group": "navigation@2"
+        },
+        {
+          "command": "asmrOne.login",
+          "when": "view == asmrOne.sidebar",
+          "group": "navigation@3"
+        },
+        {
+          "command": "asmrOne.openSettings",
+          "when": "view == asmrOne.sidebar",
+          "group": "navigation@4"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "asmrOne.reload",
+          "when": "false"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "asmrOne.togglePlay",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p"
+      },
+      {
+        "command": "asmrOne.next",
+        "key": "ctrl+alt+right",
+        "mac": "cmd+alt+right"
+      },
+      {
+        "command": "asmrOne.previous",
+        "key": "ctrl+alt+left",
+        "mac": "cmd+alt+left"
+      }
+    ],
+    "configuration": {
+      "title": "ASMR.ONE",
+      "properties": {
+        "asmrOne.proxyMode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "system",
+            "custom",
+            "direct"
+          ],
+          "enumDescriptions": [
+            "优先使用可用的系统 / 环境代理，不可用时回退到自定义代理，再回退到直连",
+            "只使用系统 / 环境代理，不可用时直连",
+            "只使用 asmrOne.proxy 自定义代理，不可用时直连",
+            "始终直连（仍受 VS Code 自身 http.proxy 设置影响）"
+          ],
+          "default": "auto",
+          "markdownDescription": "代理选择策略。`auto` 会先用 [`@vscode/os-proxy-resolver`](https://github.com/microsoft/os-proxy-resolver) 解析系统 / PAC / WPAD 代理，再回退到 macOS `scutil`、Windows 注册表、Linux GNOME 设置以及 `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` 环境变量，并按可用性自动回退。",
+          "scope": "window"
+        },
+        "asmrOne.proxy": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "自定义网络代理，作为系统代理不可用时的回退。支持 `http://`、`https://`、`socks5://`、`socks5h://`，例如 `socks5://127.0.0.1:7890`。留空表示不使用自定义代理。",
+          "scope": "window"
+        },
+        "asmrOne.apiBaseUrl": {
+          "type": "string",
+          "default": "https://api.asmr-200.com/api/",
+          "description": "asmr.one API 地址，必须包含 /api/ 后缀。",
+          "scope": "window"
+        },
+        "asmrOne.pageSize": {
+          "type": "number",
+          "default": 20,
+          "minimum": 5,
+          "maximum": 50,
+          "description": "每次加载的作品数量。",
+          "scope": "window"
+        },
+        "asmrOne.preferredAudio": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "mp3",
+            "wav"
+          ],
+          "enumDescriptions": [
+            "优先选择 mp3，找不到时自动选择其它音源",
+            "优先选择 mp3 文件夹",
+            "优先选择 wav 文件夹"
+          ],
+          "default": "auto",
+          "description": "多音源作品默认使用的音频格式。",
+          "scope": "window"
+        },
+        "asmrOne.autoNext": {
+          "type": "boolean",
+          "default": true,
+          "description": "一首播放结束后自动播放队列中的下一首。",
+          "scope": "window"
+        },
+        "asmrOne.defaultVolume": {
+          "type": "number",
+          "default": 80,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "默认音量（0-100）。",
+          "scope": "window"
+        },
+        "asmrOne.defaultSpeed": {
+          "type": "number",
+          "default": 1,
+          "minimum": 0.5,
+          "maximum": 2,
+          "description": "默认播放速度。",
+          "scope": "window"
+        },
+        "asmrOne.hideNsfw": {
+          "type": "boolean",
+          "default": false,
+          "description": "在列表与搜索结果中隐藏 R18 作品（详情页不受影响）。",
+          "scope": "window"
+        },
+        "asmrOne.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "在 VS Code 底部状态栏显示播放控制。",
+          "scope": "window"
+        },
+        "asmrOne.subtitles": {
+          "type": "boolean",
+          "default": true,
+          "description": "音轨带有字幕（.vtt / .srt）时自动载入并显示。可在播放器上手动开关。",
+          "scope": "window"
+        },
+        "asmrOne.requestTimeout": {
+          "type": "number",
+          "default": 30000,
+          "minimum": 5000,
+          "description": "API 请求超时时间（毫秒）。",
+          "scope": "window"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit && tsc -p webview/tsconfig.json --noEmit",
+    "package": "node build.mjs --production && vsce package --allow-missing-repository",
+    "vscode:prepublish": "node build.mjs --production"
+  },
+  "dependencies": {
+    "@vscode/os-proxy-resolver": "^0.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@types/vscode": "1.85.0",
+    "@vscode/vsce": "^3.2.1",
+    "axios": "^1.7.9",
+    "esbuild": "^0.24.2",
+    "http-proxy-agent": "^7.0.2",
+    "https-proxy-agent": "^7.0.6",
+    "lucide-react": "^0.468.0",
+    "mac-system-proxy": "^1.0.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "socks-proxy-agent": "^8.0.5",
+    "typescript": "^5.7.2"
+  }
+}

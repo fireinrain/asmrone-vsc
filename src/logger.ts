@@ -1,0 +1,127 @@
+import * as vscode from "vscode";
+import { AppSettings, DEFAULT_SETTINGS, normalizeProxyMode } from "../shared/protocol";
+
+const SECTION = "asmrOne";
+
+let channel: vscode.OutputChannel | undefined;
+
+export function output(): vscode.OutputChannel {
+  if (!channel) channel = vscode.window.createOutputChannel("ASMR.ONE");
+  return channel;
+}
+
+export function log(...args: unknown[]): void {
+  const line = args
+    .map((value) => (typeof value === "string" ? value : safeStringify(value)))
+    .join(" ");
+  output().appendLine(`[${new Date().toISOString()}] ${line}`);
+}
+
+export function logError(...args: unknown[]): void {
+  log("ERROR", ...args);
+}
+
+function safeStringify(value: unknown): string {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  return safeStringify(error);
+}
+
+export function normalizeBaseUrl(input: string): string {
+  let url = (input || DEFAULT_SETTINGS.apiBaseUrl).trim();
+  if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+  if (!url.endsWith("/")) url += "/";
+  return url;
+}
+
+export function normalizeProxy(input: string): string {
+  let proxy = (input || "").trim();
+  if (!proxy) return "";
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(proxy)) {
+    proxy = `http://${proxy}`;
+  }
+  // SOCKS5 with local DNS breaks when the asmr.one domains are not resolvable
+  // locally. Use the remote-DNS variants by default.
+  proxy = proxy.replace(/^socks:\/\//i, "socks5h://");
+  proxy = proxy.replace(/^socks5:\/\//i, "socks5h://");
+  proxy = proxy.replace(/^socks4:\/\//i, "socks4a://");
+  return proxy;
+}
+
+function clamp(value: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}
+
+export function readSettings(): AppSettings {
+  const config = vscode.workspace.getConfiguration(SECTION);
+  const pageSize = clamp(
+    config.get<number>("pageSize", DEFAULT_SETTINGS.pageSize),
+    5,
+    50,
+    DEFAULT_SETTINGS.pageSize,
+  );
+  const defaultVolume = clamp(
+    config.get<number>("defaultVolume", DEFAULT_SETTINGS.defaultVolume),
+    0,
+    100,
+    DEFAULT_SETTINGS.defaultVolume,
+  );
+  const defaultSpeed = clamp(
+    config.get<number>("defaultSpeed", DEFAULT_SETTINGS.defaultSpeed),
+    0.5,
+    2,
+    DEFAULT_SETTINGS.defaultSpeed,
+  );
+  const requestTimeout = clamp(
+    config.get<number>("requestTimeout", DEFAULT_SETTINGS.requestTimeout),
+    5000,
+    120000,
+    DEFAULT_SETTINGS.requestTimeout,
+  );
+  return {
+    proxy: normalizeProxy(config.get<string>("proxy", DEFAULT_SETTINGS.proxy)),
+    proxyMode: normalizeProxyMode(
+      config.get<string>("proxyMode", DEFAULT_SETTINGS.proxyMode),
+      DEFAULT_SETTINGS.proxyMode,
+    ),
+    apiBaseUrl: normalizeBaseUrl(
+      config.get<string>("apiBaseUrl", DEFAULT_SETTINGS.apiBaseUrl),
+    ),
+    pageSize,
+    preferredAudio:
+      config.get<AppSettings["preferredAudio"]>("preferredAudio", DEFAULT_SETTINGS.preferredAudio) ||
+      DEFAULT_SETTINGS.preferredAudio,
+    autoNext: config.get<boolean>("autoNext", DEFAULT_SETTINGS.autoNext),
+    defaultVolume,
+    defaultSpeed,
+    hideNsfw: config.get<boolean>("hideNsfw", DEFAULT_SETTINGS.hideNsfw),
+    showStatusBar: config.get<boolean>("showStatusBar", DEFAULT_SETTINGS.showStatusBar),
+    subtitles: config.get<boolean>("subtitles", DEFAULT_SETTINGS.subtitles),
+    requestTimeout,
+  };
+}
+
+export async function updateSetting<K extends keyof AppSettings>(
+  key: K,
+  value: AppSettings[K],
+): Promise<AppSettings> {
+  const config = vscode.workspace.getConfiguration(SECTION);
+  await config.update(key, value, vscode.ConfigurationTarget.Global);
+  return readSettings();
+}
+
+export async function openSettings(query?: string): Promise<void> {
+  await vscode.commands.executeCommand(
+    "workbench.action.openSettings",
+    query ? `@ext:asmrone.asmr-one ${query}` : "@ext:asmrone.asmr-one",
+  );
+}

@@ -1,0 +1,465 @@
+import * as vscode from "vscode";
+import type { AuthState, AppSettings, ProxyResolution } from "../shared/protocol";
+import { AsmrApi } from "./api";
+import { AuthService } from "./auth";
+import { Library } from "./library";
+import { log, logError, openSettings, readSettings, updateSetting } from "./logger";
+import { MediaServer } from "./mediaServer";
+import { PlayerManager } from "./player";
+import { ProxyResolver } from "./proxyResolver";
+import { Router } from "./router";
+import { StatusBar } from "./statusBar";
+import { Store } from "./store";
+import { WebviewProvider } from "./webviewProvider";
+
+let controller: ExtensionController | undefined;
+
+export async function activate(context: vscode.ExtensionContext): Promise<void> {
+  controller = new ExtensionController(context);
+  try {
+    await controller.start();
+  } catch (error) {
+    logError("扩展启动失败", error);
+    void vscode.window.showErrorMessage(
+      `ASMR.ONE 启动失败：${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+}
+
+export async function deactivate(): Promise<void> {
+  await controller?.dispose();
+  controller = undefined;
+}
+
+function maskProxy(proxy: string): string {
+  if (!proxy) return "未配置（直连）";
+  try {
+    const url = new URL(proxy);
+    if (url.username || url.password) {
+      url.username = url.username ? "***" : "";
+      url.password = url.password ? "***" : "";
+    }
+    return url.toString();
+  } catch {
+    return "已配置";
+  }
+}
+
+class ExtensionController {
+  private readonly store: Store;
+  private readonly media: MediaServer;
+  private readonly player: PlayerManager;
+  private readonly statusBar: StatusBar;
+  private readonly provider: WebviewProvider;
+  private readonly router: Router;
+  private readonly auth: AuthService;
+  private readonly api: AsmrApi;
+  private readonly library: Library;
+  private readonly proxyResolver: ProxyResolver;
+  private readonly disposables: vscode.Disposable[] = [];
+  private readonly version: string;
+  private disposed = false;
+
+  constructor(private readonly context: vscode.ExtensionContext) {
+    this.version = String(
+      (context.extension?.packageJSON as { version?: string } | undefined)?.version || "0.1.0",
+    );
+    const getSettings = () => readSettings();
+
+    this.store = new Store(context);
+    this.store.load();
+
+    this.proxyResolver = new ProxyResolver(getSettings, (resolution) =>
+      this.handleProxyChanged(resolution),
+    );
+
+    let auth!: AuthService;
+    this.api = new AsmrApi(
+      getSettings,
+      () => auth?.currentToken,
+      () => this.proxyResolver.effectiveProxy,
+      () => this.proxyResolver.noteRequestFailure(),
+    );
+    this.media = new MediaServer(
+      getSettings,
+      () => auth?.currentToken,
+      () => this.proxyResolver.effectiveProxy,
+    );
+    this.auth = new AuthService(context, this.api, () => getSettings().apiBaseUrl);
+    auth = this.auth;
+    this.library = new Library(this.api, this.media, getSettings);
+    this.provider = new WebviewProvider(context.extensionUri);
+
+    this.player = new PlayerManager(this.library, this.store, getSettings, () => {
+      this.statusBar?.update(this.player.snapshot());
+    });
+    this.player.setSender((message) => this.provider.post(message));
+
+    this.statusBar = new StatusBar(this.store, () => {
+      void this.openPlayer();
+    });
+
+    this.router = new Router({
+      version: this.version,
+      api: this.api,
+      auth: this.auth,
+      library: this.library,
+      store: this.store,
+      player: this.player,
+      media: this.media,
+      proxy: this.proxyResolver,
+      getSettings,
+      updateSetting: (key, value) => updateSetting(key, value),
+      createApi: (settings: AppSettings, proxy?: string) =>
+        new AsmrApi(
+          () => settings,
+          () => this.auth.currentToken,
+          () => proxy ?? this.proxyResolver.effectiveProxy,
+        ),
+      onSettingsChanged: (settings) => this.handleSettingsChanged(settings),
+      onFavoritesChanged: () => this.handleFavoritesChanged(),
+      onHistoryChanged: () => this.handleHistoryChanged(),
+      onListsChanged: () => this.handleListsChanged(),
+      onAuthChanged: (state) => this.handleAuthChanged(state),
+      toast: (message, kind) => this.provider.sendToast(message, kind),
+    });
+  }
+
+  async start(): Promise<void> {
+    const settings = readSettings();
+    log(`ASMR.ONE 扩展启动，版本 ${this.version}`);
+    log(`API 地址：${settings.apiBaseUrl}`);
+    log(`代理模式：${settings.proxyMode}；自定义代理：${maskProxy(settings.proxy)}`);
+    this.provider.setHooks({
+      onReady: () => {
+        this.statusBar.update(this.player.snapshot());
+      },
+      onRpc: (method, params) => this.router.handle(method, params),
+      onPlayerEvent: (event) => this.player.handleClientEvent(event),
+    });
+
+    this.disposables.push(
+      vscode.window.registerWebviewViewProvider("asmrOne.sidebar", this.provider, {
+        webviewOptions: { retainContextWhenHidden: true },
+      }),
+    );
+
+    try {
+      await this.media.start();
+    } catch (error) {
+      logError("本地媒体代理启动失败", error);
+      this.provider.sendToast("本地音频代理启动失败，播放功能可能不可用。", "error");
+    }
+    this.player.reloadQueueFromStore(this.media);
+
+    this.statusBar.setVisible(settings.showStatusBar);
+    this.statusBar.update(this.player.snapshot());
+
+    this.registerCommands();
+    this.registerConfigListener();
+
+    await this.refreshProxy(true);
+    void this.initializeAuth();
+  }
+
+  private async refreshProxy(forceDetection: boolean): Promise<ProxyResolution> {
+    return this.proxyResolver.refresh(forceDetection);
+  }
+
+  private handleProxyChanged(resolution: ProxyResolution): void {
+    const system = resolution.candidates.filter((candidate) => candidate.kind === "system");
+    if (system.length > 0) {
+      log(
+        `检测到系统/环境代理：${system
+          .map(
+            (candidate) =>
+              `${candidate.origin} → ${candidate.url}（${candidate.ok ? "可用" : "不可用"}）`,
+          )
+          .join("；")}`,
+      );
+    } else {
+      log("未检测到系统/环境代理");
+    }
+    log(
+      `实际使用代理：${
+        resolution.effective ? `${maskProxy(resolution.effective)}（${resolution.source}）` : "直连"
+      }`,
+    );
+    if (resolution.error) log(`代理探测失败：${resolution.error}`);
+    this.provider.sendEvent("proxyChanged", resolution);
+  }
+
+  private async initializeAuth(): Promise<void> {
+    try {
+      await this.auth.initialize();
+      this.handleAuthChanged(this.auth.authState);
+    } catch (error) {
+      logError("访客登录失败", error);
+      const settings = readSettings();
+      if (settings.proxy || settings.proxyMode !== "direct") {
+        const resolution = this.proxyResolver.resolution();
+        const detail = resolution.error ? `（${resolution.error}）` : "";
+        this.provider.sendToast(
+          settings.proxyMode === "auto"
+            ? `系统代理与自定义代理均不可用，已尝试直连。请检查系统代理或 asmrOne.proxy${detail}。`
+            : `无法连接 asmr.one。请检查网络代理设置${detail}。`,
+          "error",
+        );
+      }
+      this.handleAuthChanged(this.auth.authState);
+    }
+  }
+
+  private registerConfigListener(): void {
+    this.disposables.push(
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (!event.affectsConfiguration("asmrOne")) return;
+        const settings = readSettings();
+        const proxyRelated =
+          event.affectsConfiguration("asmrOne.apiBaseUrl") ||
+          event.affectsConfiguration("asmrOne.proxy") ||
+          event.affectsConfiguration("asmrOne.proxyMode");
+        if (proxyRelated) {
+          this.library.invalidate();
+          void this.refreshProxy(true);
+        }
+        this.handleSettingsChanged(settings);
+      }),
+    );
+  }
+
+  private settingsNotifyTimer?: NodeJS.Timeout;
+
+  private handleSettingsChanged(settings: AppSettings): void {
+    this.statusBar.setVisible(settings.showStatusBar);
+    this.statusBar.update(this.player.snapshot());
+    if (this.settingsNotifyTimer) clearTimeout(this.settingsNotifyTimer);
+    this.settingsNotifyTimer = setTimeout(() => {
+      this.settingsNotifyTimer = undefined;
+      this.provider.sendEvent("settingsChanged", readSettings());
+    }, 150);
+  }
+
+  private handleFavoritesChanged(): void {
+    this.statusBar.update(this.player.snapshot());
+    this.provider.sendEvent("favoritesChanged", this.store.listFavorites(this.media));
+  }
+
+  private handleHistoryChanged(): void {
+    this.provider.sendEvent("historyChanged", this.store.listHistory(this.media));
+  }
+
+  private handleListsChanged(): void {
+    this.provider.sendEvent("listsChanged", this.store.listCustomLists(this.media));
+  }
+
+  private handleAuthChanged(state: AuthState): void {
+    this.provider.sendEvent("authChanged", state);
+  }
+
+  private registerCommands(): void {
+    const commands: Array<[string, (...args: unknown[]) => unknown]> = [
+      ["asmrOne.openPlayer", () => this.openPlayer()],
+      [
+        "asmrOne.search",
+        () => {
+          this.provider.reveal();
+          this.provider.sendEvent("focusSearch");
+        },
+      ],
+      [
+        "asmrOne.login",
+        () => {
+          this.provider.reveal();
+          this.provider.sendEvent("openLogin");
+        },
+      ],
+      ["asmrOne.logout", () => this.logout()],
+      ["asmrOne.togglePlay", () => this.player.toggle()],
+      ["asmrOne.next", () => this.player.next()],
+      ["asmrOne.previous", () => this.player.previous()],
+      ["asmrOne.seekForward", () => this.player.seekBy(15)],
+      ["asmrOne.seekBackward", () => this.player.seekBy(-15)],
+      ["asmrOne.toggleRepeat", () => this.player.cycleRepeat()],
+      ["asmrOne.toggleShuffle", () => this.player.setShuffle(!this.player.snapshot().shuffle)],
+      ["asmrOne.toggleFavorite", () => this.toggleFavorite()],
+      ["asmrOne.volume", () => this.pickVolume()],
+      ["asmrOne.speed", () => this.pickSpeed()],
+      [
+        "asmrOne.refresh",
+        () => {
+          this.library.invalidate();
+          this.provider.sendEvent("refresh");
+          this.provider.sendToast("已刷新。", "success");
+        },
+      ],
+      [
+        "asmrOne.reload",
+        () => {
+          this.provider.reload();
+        },
+      ],
+      ["asmrOne.setProxy", () => this.setProxy()],
+      ["asmrOne.detectProxy", () => this.detectProxy()],
+      ["asmrOne.openSettings", () => openSettings()],
+      [
+        "asmrOne.showHistory",
+        () => {
+          this.provider.reveal();
+          this.provider.sendEvent("navigate", { tab: "history" });
+        },
+      ],
+      [
+        "asmrOne.showFavorites",
+        () => {
+          this.provider.reveal();
+          this.provider.sendEvent("navigate", { tab: "favorites" });
+        },
+      ],
+      [
+        "asmrOne.showLists",
+        () => {
+          this.provider.reveal();
+          this.provider.sendEvent("navigate", { tab: "lists" });
+        },
+      ],
+    ];
+    for (const [command, handler] of commands) {
+      this.disposables.push(
+        vscode.commands.registerCommand(command, async (...args: unknown[]) => {
+          try {
+            return await handler(...args);
+          } catch (error) {
+            logError(`命令 ${command} 执行失败`, error);
+            this.provider.sendToast(
+              error instanceof Error ? error.message : String(error),
+              "error",
+            );
+            return undefined;
+          }
+        }),
+      );
+    }
+  }
+
+  private async openPlayer(): Promise<void> {
+    this.provider.reveal();
+  }
+
+  private async logout(): Promise<void> {
+    const state = await this.auth.logout();
+    this.handleAuthChanged(state);
+    this.library.invalidate();
+    this.provider.sendToast("已退出登录，当前使用访客账号。", "success");
+  }
+
+  private async toggleFavorite(): Promise<void> {
+    const current = this.player.current();
+    if (!current) {
+      this.provider.sendToast("当前没有正在播放的作品。", "info");
+      return;
+    }
+    await this.router.handle("favorites/toggle", { workId: current.workId });
+    this.statusBar.update(this.player.snapshot());
+  }
+
+  private async pickVolume(): Promise<void> {
+    const current = this.player.snapshot().volume;
+    const options = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((value) => ({
+      label: value === 0 ? "$(mute) 静音" : `${value}%`,
+      description: value === current ? "当前" : undefined,
+      value,
+    }));
+    const picked = await vscode.window.showQuickPick(options, {
+      title: "ASMR.ONE 音量",
+      placeHolder: `当前音量 ${current}%`,
+    });
+    if (picked) this.player.setVolume(picked.value);
+  }
+
+  private async pickSpeed(): Promise<void> {
+    const current = this.player.snapshot().speed;
+    const speeds = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+    const options = speeds.map((value) => ({
+      label: `${value.toFixed(2)}x`,
+      description: Math.abs(value - current) < 0.001 ? "当前" : undefined,
+      value,
+    }));
+    const picked = await vscode.window.showQuickPick(options, {
+      title: "ASMR.ONE 播放速度",
+      placeHolder: `当前速度 ${current.toFixed(2)}x`,
+    });
+    if (picked) this.player.setSpeed(picked.value);
+  }
+
+  private async setProxy(): Promise<void> {
+    const settings = readSettings();
+    const value = await vscode.window.showInputBox({
+      title: "ASMR.ONE 自定义网络代理",
+      prompt:
+        "支持 http://、https://、socks5://。留空表示不使用自定义代理。" +
+        "当前模式为自动时会优先使用可用的系统代理。",
+      value: settings.proxy,
+      placeHolder: "socks5://127.0.0.1:7890",
+      ignoreFocusOut: true,
+    });
+    if (value === undefined) return;
+    const updated = await updateSetting("proxy", value.trim());
+    this.handleSettingsChanged(updated);
+    this.library.invalidate();
+    const resolution = await this.refreshProxy(true);
+    const test = (await this.router.handle("settings/test", {
+      proxy: updated.proxy,
+      apiBaseUrl: updated.apiBaseUrl,
+      proxyMode: updated.proxyMode,
+    })) as { ok: boolean; message: string };
+    if (test.ok) {
+      this.provider.sendToast(test.message, "success");
+      if (!this.auth.currentToken) {
+        try {
+          await this.auth.ensureGuest();
+          this.handleAuthChanged(this.auth.authState);
+        } catch (error) {
+          logError("代理更新后访客登录失败", error);
+        }
+      }
+    } else {
+      const hint = resolution.error ? ` ${resolution.error}` : "";
+      this.provider.sendToast(`${test.message}${hint}`, "error");
+    }
+  }
+
+  private async detectProxy(): Promise<void> {
+    const resolution = await this.refreshProxy(true);
+    const lines = resolution.candidates.map((candidate) => {
+      const target = candidate.url || "直连";
+      const status = candidate.ok ? `可用，${candidate.latency} ms` : `不可用${candidate.error ? `：${candidate.error}` : ""}`;
+      return `${candidate.origin} → ${target}：${status}`;
+    });
+    const summary = resolution.effective
+      ? `${resolution.effective}（${resolution.source === "system" ? "系统代理" : "自定义代理"}）`
+      : "直连";
+    log(`代理探测结果（模式 ${resolution.mode}）：\n${lines.join("\n")}`);
+    void vscode.window.showInformationMessage(
+      `ASMR.ONE 代理：${summary}（详情见输出面板 ASMR.ONE）`,
+    );
+  }
+
+  async dispose(): Promise<void> {
+    if (this.disposed) return;
+    this.disposed = true;
+    try {
+      await this.store.flush();
+    } catch (error) {
+      logError("保存数据失败", error);
+    }
+    this.media.stop();
+    if (this.settingsNotifyTimer) clearTimeout(this.settingsNotifyTimer);
+    this.statusBar.dispose();
+    this.provider.dispose();
+    for (const disposable of this.disposables.splice(0)) {
+      disposable.dispose();
+    }
+    log("ASMR.ONE 扩展已停用");
+  }
+}

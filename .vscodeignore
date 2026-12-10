@@ -1,0 +1,14 @@
+src/**
+shared/**
+webview/**
+.vscode/**
+dist/**/*.map
+build.mjs
+tsconfig.json
+package-lock.json
+.build-placeholder.cjs
+media/icon.svg
+**/*.ts
+**/*.tsx
+.gitignore
+DESIGN.md

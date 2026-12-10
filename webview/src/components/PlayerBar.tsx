@@ -1,0 +1,248 @@
+import {
+  Captions,
+  Heart,
+  ListMusic,
+  Loader2,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import type { PlayerState, RepeatMode } from "../../../shared/protocol";
+import { formatDuration, truncate } from "../types";
+
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+interface PlayerBarProps {
+  player: PlayerState;
+  position: number;
+  duration: number;
+  favorite: boolean;
+  queueOpen: boolean;
+  subtitleAvailable: boolean;
+  subtitlesOpen: boolean;
+  activeCue?: string;
+  onTogglePlay: () => void;
+  onNext: () => void;
+  onPrevious: () => void;
+  onSeek: (position: number) => void;
+  onVolume: (volume: number) => void;
+  onSpeed: (speed: number) => void;
+  onRepeat: () => void;
+  onShuffle: () => void;
+  onToggleFavorite: () => void;
+  onToggleQueue: () => void;
+  onToggleSubtitles: () => void;
+  onOpenDetail: () => void;
+}
+
+const REPEAT_TITLES: Record<RepeatMode, string> = {
+  off: "循环：关闭",
+  all: "循环：列表",
+  one: "循环：单曲",
+};
+
+export function PlayerBar({
+  player,
+  position,
+  duration,
+  favorite,
+  queueOpen,
+  subtitleAvailable,
+  subtitlesOpen,
+  activeCue,
+  onTogglePlay,
+  onNext,
+  onPrevious,
+  onSeek,
+  onVolume,
+  onSpeed,
+  onRepeat,
+  onShuffle,
+  onToggleFavorite,
+  onToggleQueue,
+  onToggleSubtitles,
+  onOpenDetail,
+}: PlayerBarProps) {
+  const current = player.current;
+  const total = duration || player.duration || current?.duration || 0;
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [volume, setVolume] = useState(player.volume);
+
+  useEffect(() => {
+    setVolume(player.volume);
+  }, [player.volume]);
+
+  if (!current) return null;
+
+  const shownPosition = dragging ?? Math.min(position, total || position);
+  const nextSpeed = SPEEDS[(SPEEDS.findIndex((value) => value >= player.speed - 0.001) + 1) % SPEEDS.length];
+  const RepeatIcon = player.repeat === "one" ? Repeat1 : Repeat;
+
+  return (
+    <div className={`player-bar${player.error ? " has-error" : ""}`}>
+      <div className="player-top">
+        <button type="button" className="player-cover" onClick={onOpenDetail} title="查看作品">
+          {current.coverUrl ? (
+            <img
+              src={current.coverUrl}
+              alt=""
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
+            />
+          ) : null}
+        </button>
+        <div className="player-text">
+          <div className="player-title" title={`${current.workTitle} · ${current.trackTitle}`}>
+            {truncate(current.trackTitle, 64)}
+          </div>
+          <div className="player-sub" title={current.workTitle}>
+            {truncate(current.workTitle, 64)}
+          </div>
+          {!subtitlesOpen && activeCue && (
+            <button
+              type="button"
+              className="player-cue"
+              onClick={onToggleSubtitles}
+              title="展开字幕"
+            >
+              {truncate(activeCue, 80)}
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          className={`icon-btn${subtitlesOpen ? " active" : ""}`}
+          onClick={onToggleSubtitles}
+          disabled={!subtitleAvailable}
+          title={
+            subtitleAvailable
+              ? subtitlesOpen
+                ? "关闭字幕"
+                : "显示字幕"
+              : "当前音轨没有字幕"
+          }
+        >
+          <Captions size={15} />
+        </button>
+        <button
+          type="button"
+          className={`icon-btn${favorite ? " active" : ""}`}
+          onClick={onToggleFavorite}
+          title={favorite ? "取消收藏当前作品" : "收藏当前作品"}
+        >
+          <Heart size={15} fill={favorite ? "currentColor" : "none"} />
+        </button>
+        <button
+          type="button"
+          className={`icon-btn${queueOpen ? " active" : ""}`}
+          onClick={onToggleQueue}
+          title="播放队列"
+        >
+          <ListMusic size={16} />
+          <span className="icon-badge">{player.queueLength}</span>
+        </button>
+      </div>
+
+      <div className="player-progress">
+        <span className="time">{formatDuration(shownPosition)}</span>
+        <input
+          className="range progress-range"
+          type="range"
+          min={0}
+          max={Math.max(1, total)}
+          step={0.1}
+          value={shownPosition}
+          disabled={!total}
+          onChange={(event) => setDragging(Number(event.target.value))}
+          onPointerUp={() => {
+            if (dragging !== null) onSeek(dragging);
+            setDragging(null);
+          }}
+          onKeyUp={() => {
+            if (dragging !== null) onSeek(dragging);
+            setDragging(null);
+          }}
+        />
+        <span className="time">{formatDuration(total)}</span>
+      </div>
+
+      <div className="player-controls">
+        <button
+          type="button"
+          className={`icon-btn${player.repeat !== "off" ? " active" : ""}`}
+          onClick={onRepeat}
+          title={REPEAT_TITLES[player.repeat]}
+        >
+          <RepeatIcon size={15} />
+        </button>
+        <button type="button" className="icon-btn" onClick={onPrevious} title="上一首">
+          <SkipBack size={17} fill="currentColor" />
+        </button>
+        <button
+          type="button"
+          className="play-button"
+          onClick={onTogglePlay}
+          title={player.playing ? "暂停" : "播放"}
+        >
+          {player.loading ? (
+            <Loader2 size={18} className="spin" />
+          ) : player.playing ? (
+            <Pause size={18} fill="currentColor" />
+          ) : (
+            <Play size={18} fill="currentColor" />
+          )}
+        </button>
+        <button type="button" className="icon-btn" onClick={onNext} title="下一首">
+          <SkipForward size={17} fill="currentColor" />
+        </button>
+        <button
+          type="button"
+          className={`icon-btn${player.shuffle ? " active" : ""}`}
+          onClick={onShuffle}
+          title={player.shuffle ? "随机播放：开启" : "随机播放：关闭"}
+        >
+          <Shuffle size={15} />
+        </button>
+        <div className="player-spacer" />
+        <button
+          type="button"
+          className="speed-button"
+          onClick={() => onSpeed(nextSpeed)}
+          title="切换播放速度"
+        >
+          {player.speed.toFixed(2)}x
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => onVolume(volume > 0 ? 0 : 80)}
+          title={volume > 0 ? "静音" : "取消静音"}
+        >
+          {volume > 0 ? <Volume2 size={15} /> : <VolumeX size={15} />}
+        </button>
+        <input
+          className="range volume-range"
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={volume}
+          onChange={(event) => {
+            const value = Number(event.target.value);
+            setVolume(value);
+            onVolume(value);
+          }}
+          title={`音量 ${volume}%`}
+        />
+      </div>
+    </div>
+  );
+}
