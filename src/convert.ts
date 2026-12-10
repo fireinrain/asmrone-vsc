@@ -8,6 +8,7 @@ import type {
   PreferredAudio,
   QueueItem,
   ReviewState,
+  SubtitleFormat,
   TagInfo,
   WorkDetail,
   WorkSummary,
@@ -99,7 +100,13 @@ interface FlatTrack {
 }
 
 /** Recognizes the synced subtitle files asmr.one ships beside audio tracks. */
-const SUBTITLE_FILE = /\.(vtt|srt)$/i;
+const SUBTITLE_FILE = /\.(vtt|srt|lrc|ass|ssa|sub)$/i;
+const SUBTITLE_FORMATS: SubtitleFormat[] = ["vtt", "srt", "lrc", "ass", "ssa", "sub"];
+
+export function toSubtitleFormat(value: string): SubtitleFormat {
+  const format = value.toLowerCase() as SubtitleFormat;
+  return SUBTITLE_FORMATS.includes(format) ? format : "vtt";
+}
 
 function flattenTracks(
   nodes: RawTrack[],
@@ -128,7 +135,7 @@ function flattenTracks(
 interface SubtitleMatch {
   title: string;
   stream: string;
-  format: "vtt" | "srt";
+  format: SubtitleFormat;
 }
 
 function stripExtension(value: string): string {
@@ -178,7 +185,7 @@ function findSubtitle(items: FlatTrack[], audio: FlatTrack): SubtitleMatch | und
     const candidate: SubtitleMatch = {
       title,
       stream,
-      format: match[1].toLowerCase() === "srt" ? "srt" : "vtt",
+      format: toSubtitleFormat(match[1]),
     };
     // Prefer a subtitle stored in the exact same folder (e.g. "WAV/无SE").
     if (item.folder === audio.folder) return candidate;

@@ -12,10 +12,12 @@ import type {
   PlayerState,
   QueueItem,
   ServerMessage,
+  SubtitleFormat,
   WorkDetail,
   WorkSummary,
   WorkTracks,
 } from "../shared/protocol";
+import { toSubtitleFormat } from "./convert";
 import { BROWSER_USER_AGENT, createAxios } from "./http";
 import type { Library } from "./library";
 import { log, logError } from "./logger";
@@ -44,7 +46,7 @@ interface DownloadFile {
   trackTitle?: string;
   duration?: number;
   subtitleTitle?: string;
-  subtitleFormat?: "vtt" | "srt";
+  subtitleFormat?: SubtitleFormat;
   subtitleUrl?: string;
   subtitleRel?: string;
 }
@@ -71,7 +73,7 @@ class PausedError extends Error {
 interface LocalSubtitleRecord {
   title: string;
   file: string;
-  format: "vtt" | "srt";
+  format: SubtitleFormat;
 }
 
 interface LocalTrackRecord {
@@ -270,10 +272,7 @@ function buildFiles(
         duration: resource.duration,
         subtitleUrl: subtitle?.remoteUrl,
         subtitleTitle: subtitle?.title,
-        subtitleFormat:
-          subtitle?.format === "vtt" || subtitle?.format === "srt"
-            ? subtitle.format
-            : undefined,
+        subtitleFormat: subtitle ? toSubtitleFormat(subtitle.format) : undefined,
       });
     }
     // Link each downloaded subtitle file to its audio track in the manifest.

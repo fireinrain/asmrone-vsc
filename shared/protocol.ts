@@ -247,12 +247,14 @@ export interface WorkDetail extends WorkSummary {
   vaDetails: TagInfo[];
 }
 
+export type SubtitleFormat = "vtt" | "srt" | "lrc" | "ass" | "ssa" | "sub";
+
 export interface SubtitleTrack {
   /** Local loopback URL used by the webview to fetch the subtitle text. */
   url: string;
   /** Upstream subtitle URL, kept so it can be rehydrated next session. */
   remoteUrl: string;
-  format: "vtt" | "srt";
+  format: SubtitleFormat;
   title: string;
 }
 
