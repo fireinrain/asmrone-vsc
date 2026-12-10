@@ -344,7 +344,13 @@ export interface PlaylistSummary {
   system: boolean;
 }
 
-export type DownloadStatus = "queued" | "downloading" | "completed" | "cancelled" | "failed";
+export type DownloadStatus =
+  | "queued"
+  | "downloading"
+  | "paused"
+  | "completed"
+  | "cancelled"
+  | "failed";
 
 /** Which resources 「打包下载」 includes. */
 export type DownloadPreference = "all" | "displayed" | "default";

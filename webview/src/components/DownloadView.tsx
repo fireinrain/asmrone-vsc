@@ -4,6 +4,8 @@ import {
   Download,
   FolderOpen,
   Loader2,
+  Pause,
+  Play,
   XCircle,
 } from "lucide-react";
 import type { DownloadTask } from "../../../shared/protocol";
@@ -12,6 +14,8 @@ import { formatBytes, truncate } from "../types";
 interface DownloadViewProps {
   tasks: DownloadTask[];
   onCancel: (id: string) => void;
+  onPause: (id: string) => void;
+  onResume: (id: string) => void;
   onClear: () => void;
   onReveal: (task: DownloadTask) => void;
 }
@@ -19,6 +23,7 @@ interface DownloadViewProps {
 const STATUS_LABEL: Record<DownloadTask["status"], string> = {
   queued: "排队中",
   downloading: "下载中",
+  paused: "已暂停",
   completed: "已完成",
   cancelled: "已取消",
   failed: "失败",
@@ -31,9 +36,19 @@ function percent(task: DownloadTask): number {
   return 0;
 }
 
-export function DownloadView({ tasks, onCancel, onClear, onReveal }: DownloadViewProps) {
+export function DownloadView({
+  tasks,
+  onCancel,
+  onPause,
+  onResume,
+  onClear,
+  onReveal,
+}: DownloadViewProps) {
   const finished = tasks.filter(
-    (task) => task.status !== "queued" && task.status !== "downloading",
+    (task) =>
+      task.status !== "queued" &&
+      task.status !== "downloading" &&
+      task.status !== "paused",
   ).length;
   return (
     <div className="download-view">
@@ -52,7 +67,10 @@ export function DownloadView({ tasks, onCancel, onClear, onReveal }: DownloadVie
       {tasks.length ? (
         <div className="download-list">
           {tasks.map((task) => {
-            const active = task.status === "queued" || task.status === "downloading";
+            const active =
+              task.status === "queued" ||
+              task.status === "downloading" ||
+              task.status === "paused";
             const pct = percent(task);
             return (
               <div key={task.id} className={`download-card status-${task.status}`}>
@@ -62,6 +80,7 @@ export function DownloadView({ tasks, onCancel, onClear, onReveal }: DownloadVie
                   </span>
                   <span className={`download-status ${task.status}`}>
                     {task.status === "downloading" && <Loader2 size={10} className="spin" />}
+                    {task.status === "paused" && <Pause size={10} />}
                     {task.status === "completed" && <CheckCircle2 size={10} />}
                     {task.status === "failed" && <XCircle size={10} />}
                     {task.status === "cancelled" && <Ban size={10} />}
@@ -87,6 +106,23 @@ export function DownloadView({ tasks, onCancel, onClear, onReveal }: DownloadVie
                   )}
                 </div>
                 <div className="download-actions">
+                  {task.status === "paused" ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => onResume(task.id)}
+                    >
+                      <Play size={12} /> 继续
+                    </button>
+                  ) : task.status === "queued" || task.status === "downloading" ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => onPause(task.id)}
+                    >
+                      <Pause size={12} /> 暂停
+                    </button>
+                  ) : null}
                   {active ? (
                     <button
                       type="button"

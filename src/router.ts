@@ -337,6 +337,10 @@ export class Router {
         return this.startDownload(p);
       case "download/cancel":
         return this.ctx.downloads.cancel(str(p.id));
+      case "download/pause":
+        return this.ctx.downloads.pause(str(p.id));
+      case "download/resume":
+        return this.ctx.downloads.resume(str(p.id));
       case "download/list":
         return this.ctx.downloads.list();
       case "download/clear":

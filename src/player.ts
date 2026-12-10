@@ -258,7 +258,7 @@ export class PlayerManager {
   play(): PlayerState {
     const item = this.current();
     if (!item) return this.snapshot();
-    if (!this.hasLoaded) {
+    if (!this.hasLoaded || this.error) {
       this.loadCurrent(true, this.position);
       return this.snapshot();
     }
@@ -479,6 +479,9 @@ export class PlayerManager {
       case "error": {
         this.loading = false;
         this.playing = false;
+        // Force the next play() to reload the current item from this position
+        // instead of poking an audio element stuck in an error state.
+        this.hasLoaded = false;
         this.error = event.message;
         this.broadcastState();
         this.sender({ type: "toast", kind: "error", message: event.message });

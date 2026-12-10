@@ -322,4 +322,11 @@ export const en: Record<string, string> = {
   "暂不支持预览此格式。": "Preview is not supported for this format.",
   "可以使用「在浏览器打开」查看。": "Use \"Open in browser\" to view it.",
   "这个作品暂时没有可展示的资源。": "No resources to show for this work.",
+
+  "已暂停": "Paused",
+  "继续": "Resume",
+  "下载偏好": "Download scope",
+  "全部资源": "All resources",
+  "详情页展示的全部资源": "All resources shown in the detail page",
+  "默认(非音频标签 + 默认音频格式)": "Default (non-audio tabs + default audio format)",
 };

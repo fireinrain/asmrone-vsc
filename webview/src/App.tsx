@@ -575,6 +575,18 @@ export function App() {
       .catch((error) => pushToast(getErrorMessage(error), "error"));
   };
 
+  const pauseDownload = (id: string) => {
+    rpc<DownloadTask[]>("download/pause", { id })
+      .then((list) => setDownloads(Array.isArray(list) ? list : []))
+      .catch((error) => pushToast(getErrorMessage(error), "error"));
+  };
+
+  const resumeDownload = (id: string) => {
+    rpc<DownloadTask[]>("download/resume", { id })
+      .then((list) => setDownloads(Array.isArray(list) ? list : []))
+      .catch((error) => pushToast(getErrorMessage(error), "error"));
+  };
+
   const clearDownloads = () => {
     rpc<DownloadTask[]>("download/clear")
       .then((list) => setDownloads(Array.isArray(list) ? list : []))
@@ -979,7 +991,10 @@ export function App() {
   const currentWorkId = player?.current?.workId;
   const isGuest = Boolean(auth?.user.isGuest);
   const activeDownloads = downloads.filter(
-    (task) => task.status === "downloading" || task.status === "queued",
+    (task) =>
+      task.status === "downloading" ||
+      task.status === "queued" ||
+      task.status === "paused",
   ).length;
   const displayDuration = liveDuration || player?.duration || player?.current?.duration || 0;
   const subtitleAvailable = Boolean(player?.current?.subtitle);
@@ -1134,6 +1149,8 @@ export function App() {
               <DownloadView
                 tasks={downloads}
                 onCancel={cancelDownload}
+                onPause={pauseDownload}
+                onResume={resumeDownload}
                 onClear={clearDownloads}
                 onReveal={(task) => revealLocal(task.workId)}
               />

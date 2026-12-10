@@ -14,6 +14,9 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+const MAX_RETRIES = 3;
+const STALL_TIMEOUT = 15_000;
+
 export class AudioEngine {
   private readonly audio = new Audio();
   private pending?: { position: number; autoplay: boolean };
@@ -22,6 +25,11 @@ export class AudioEngine {
   private lastPlaying: boolean | null = null;
   private lastPositionSentAt = 0;
   private src = "";
+  private lastRequest?: LoadRequest;
+  private lastKnownPosition = 0;
+  private retries = 0;
+  private retryTimer?: number;
+  private waitingTimer?: number;
 
   onTime?: (position: number, duration: number) => void;
 
@@ -39,6 +47,12 @@ export class AudioEngine {
   }
 
   load(request: LoadRequest): void {
+    this.lastRequest = request;
+    this.retries = 0;
+    this.startLoad(request);
+  }
+
+  private startLoad(request: LoadRequest): void {
     const { item } = request;
     if (!item.url) {
       postPlayerEvent({ type: "error", message: "音频地址为空，无法播放。" });
@@ -49,6 +63,8 @@ export class AudioEngine {
     this.pending = { position: Math.max(0, request.position || 0), autoplay: request.autoplay };
     this.lastPlaying = null;
     this.lastPositionSentAt = 0;
+    this.lastKnownPosition = Math.max(0, request.position || 0);
+    this.clearWaiting();
     try {
       this.audio.pause();
     } catch {
@@ -78,6 +94,7 @@ export class AudioEngine {
       if (typeof position === "number" && Number.isFinite(position) && this.loadedMetadata) {
         try {
           this.audio.currentTime = Math.max(0, position);
+          this.lastKnownPosition = this.audio.currentTime;
           this.lastPositionSentAt = 0;
           this.onTime?.(this.audio.currentTime, this.audio.duration || 0);
         } catch {
@@ -87,6 +104,21 @@ export class AudioEngine {
       return;
     }
     if (!this.src) return;
+    if (this.audio.error || this.retryTimer) {
+      if (this.retryTimer) {
+        window.clearTimeout(this.retryTimer);
+        this.retryTimer = undefined;
+      }
+      if (this.lastRequest) {
+        this.retries = 0;
+        this.startLoad({
+          ...this.lastRequest,
+          autoplay: true,
+          position: this.lastKnownPosition,
+        });
+      }
+      return;
+    }
     void this.audio.play().catch(() => {
       postPlayerEvent({
         type: "error",
@@ -104,13 +136,50 @@ export class AudioEngine {
   }
 
   dispose(): void {
+    if (this.retryTimer) window.clearTimeout(this.retryTimer);
+    this.clearWaiting();
     this.audio.pause();
     this.audio.removeAttribute("src");
     this.audio.load();
   }
 
+  private clearWaiting(): void {
+    if (this.waitingTimer) {
+      window.clearTimeout(this.waitingTimer);
+      this.waitingTimer = undefined;
+    }
+  }
+
+  private scheduleRetry(message: string): void {
+    const wasPlaying = this.lastPlaying !== false;
+    if (!this.lastRequest || !this.src || this.retries >= MAX_RETRIES) {
+      this.lastPlaying = false;
+      postPlayerEvent({ type: "error", message });
+      return;
+    }
+    const delay = 800 * 2 ** this.retries;
+    this.retries += 1;
+    // Keep the extension's position in sync so a manual play resumes here.
+    postPlayerEvent({
+      type: "position",
+      position: this.lastKnownPosition,
+      duration: Number.isFinite(this.audio.duration) ? this.audio.duration : 0,
+    });
+    if (this.retryTimer) window.clearTimeout(this.retryTimer);
+    this.retryTimer = window.setTimeout(() => {
+      this.retryTimer = undefined;
+      if (!this.lastRequest) return;
+      this.startLoad({
+        ...this.lastRequest,
+        autoplay: wasPlaying,
+        position: this.lastKnownPosition,
+      });
+    }, delay);
+  }
+
   private handleLoadedMetadata = (): void => {
     this.loadedMetadata = true;
+    this.clearWaiting();
     const pending = this.pending;
     this.pending = undefined;
     if (pending && pending.position > 0) {
@@ -143,6 +212,7 @@ export class AudioEngine {
   private handleTimeUpdate = (): void => {
     const position = this.audio.currentTime || 0;
     const duration = Number.isFinite(this.audio.duration) ? this.audio.duration : 0;
+    this.lastKnownPosition = position;
     this.onTime?.(position, duration);
     const now = Date.now();
     if (now - this.lastPositionSentAt > 1000) {
@@ -154,12 +224,15 @@ export class AudioEngine {
   private handlePlay = (): void => {
     this.loading = false;
     this.loadedMetadata = true;
+    this.retries = 0;
+    this.clearWaiting();
     if (this.lastPlaying === true) return;
     this.lastPlaying = true;
     postPlayerEvent({ type: "playing", playing: true });
   };
 
   private handlePause = (): void => {
+    this.clearWaiting();
     if (this.loading) return;
     if (this.lastPlaying === false) return;
     this.lastPlaying = false;
@@ -179,12 +252,22 @@ export class AudioEngine {
     if (code === 2) message = "音频加载失败：网络中断或代理不可用。";
     else if (code === 3) message = "音频解码失败，请尝试切换到其它音源。";
     else if (code === 4) message = "音频格式不受支持，请尝试切换到其它音源。";
+    if (code === 2) {
+      // Transient network failure: retry with backoff before surfacing it.
+      this.scheduleRetry(message);
+      return;
+    }
     this.lastPlaying = false;
     postPlayerEvent({ type: "error", message });
   };
 
   private handleWaiting = (): void => {
-    if (!this.loading) return;
+    if (this.waitingTimer || this.audio.paused) return;
+    this.waitingTimer = window.setTimeout(() => {
+      this.waitingTimer = undefined;
+      if (this.audio.paused) return;
+      this.scheduleRetry("音频加载超时：网络中断或代理不可用。");
+    }, STALL_TIMEOUT);
   };
 
   private sendLoaded(): void {

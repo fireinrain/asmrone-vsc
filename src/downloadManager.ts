@@ -54,7 +54,17 @@ interface DownloadFile {
 interface InternalTask extends DownloadTask {
   abort?: AbortController;
   cancelled: boolean;
+  paused?: boolean;
+  resumed?: boolean;
+  currentFileBytes?: number;
   files: DownloadFile[];
+}
+
+class PausedError extends Error {
+  constructor() {
+    super("paused");
+    this.name = "PausedError";
+  }
 }
 
 interface LocalSubtitleRecord {
@@ -362,7 +372,7 @@ export class DownloadManager {
         ...item,
         status: interrupted ? "cancelled" : item.status,
         error: interrupted ? "扩展重启，下载已中断。" : item.error,
-        cancelled: true,
+        cancelled: false,
         files: [],
       });
     }
@@ -377,13 +387,23 @@ export class DownloadManager {
   }
 
   private publicTask(task: InternalTask): DownloadTask {
-    const { abort: _abort, cancelled: _cancelled, files: _files, ...rest } = task;
+    const {
+      abort: _abort,
+      cancelled: _cancelled,
+      paused: _paused,
+      resumed: _resumed,
+      currentFileBytes: _currentFileBytes,
+      files: _files,
+      ...rest
+    } = task;
     return rest;
   }
 
   list(): DownloadTask[] {
     const isActive = (task: DownloadTask) =>
-      task.status === "downloading" || task.status === "queued";
+      task.status === "downloading" ||
+      task.status === "queued" ||
+      task.status === "paused";
     return [...this.tasks.values()]
       .map((task) => this.publicTask(task))
       .sort((a, b) => {
@@ -411,6 +431,14 @@ export class DownloadManager {
       if (existing.status === "queued" || existing.status === "downloading") {
         return this.publicTask(existing);
       }
+      if (existing.status === "paused") {
+        existing.status = "queued";
+        existing.resumed = true;
+        this.queue.push(id);
+        this.emitNow();
+        this.pump();
+        return this.publicTask(existing);
+      }
       if (existing.status === "completed") return this.publicTask(existing);
     }
     const task: InternalTask = {
@@ -426,6 +454,7 @@ export class DownloadManager {
       folder: existing?.folder || "",
       startedAt: Date.now(),
       cancelled: false,
+      currentFileBytes: 0,
       files: [],
     };
     this.tasks.set(id, task);
@@ -441,23 +470,30 @@ export class DownloadManager {
       if (!id) break;
       const task = this.tasks.get(id);
       if (!task || task.status !== "queued") continue;
+      const resume = task.resumed === true;
+      task.resumed = false;
       this.active += 1;
-      void this.run(task).finally(() => {
+      void this.run(task, resume).finally(() => {
         this.active -= 1;
         this.pump();
       });
     }
   }
 
-  private async run(task: InternalTask): Promise<void> {
+  private async run(task: InternalTask, resume = false): Promise<void> {
     task.status = "downloading";
     task.abort = new AbortController();
     task.cancelled = false;
-    task.filesDone = 0;
-    task.filesTotal = 0;
-    task.bytesDone = 0;
-    task.bytesTotal = 0;
+    task.paused = false;
     task.error = undefined;
+    if (!resume) {
+      task.filesDone = 0;
+      task.filesTotal = 0;
+      task.bytesDone = 0;
+      task.bytesTotal = 0;
+      task.files = [];
+    }
+    task.currentFileBytes = 0;
     this.emitNow();
     try {
       const root = this.downloadDir;
@@ -468,22 +504,30 @@ export class DownloadManager {
       task.coverUrl = detail.coverUrl;
       const workDir = path.join(root, safeName(`${detail.title} [${detail.id}]`));
       task.folder = workDir;
-      const files = buildFiles(detail, tracks, this.getSettings().downloadPreference);
-      if (!files.length) throw new Error("这个作品没有可下载的媒体文件。");
-      task.files = files;
-      task.filesTotal = files.length;
-      task.bytesTotal = files.reduce((sum, file) => sum + file.size, 0);
+      if (!task.files.length) {
+        const files = buildFiles(detail, tracks, this.getSettings().downloadPreference);
+        if (!files.length) throw new Error("这个作品没有可下载的媒体文件。");
+        task.files = files;
+        task.filesTotal = files.length;
+        if (!task.bytesTotal) {
+          task.bytesTotal = files.reduce((sum, file) => sum + file.size, 0);
+        }
+      }
       this.emitNow();
       await fs.mkdir(workDir, { recursive: true });
-      for (const file of files) {
+      for (let index = task.filesDone; index < task.files.length; index += 1) {
         if (task.cancelled) throw new CancelledError();
+        if (task.paused) throw new PausedError();
+        const file = task.files[index];
         const dest = path.join(workDir, file.rel);
         await fs.mkdir(path.dirname(dest), { recursive: true });
+        task.currentFileBytes = 0;
         await this.downloadFile(task, file, dest);
-        task.filesDone += 1;
+        task.filesDone = index + 1;
+        task.currentFileBytes = 0;
         this.emitSoon();
       }
-      const manifest = buildManifest(detail, files, task.bytesDone);
+      const manifest = buildManifest(detail, task.files, task.bytesDone);
       await fs.writeFile(
         path.join(workDir, "manifest.json"),
         JSON.stringify(manifest, null, 2),
@@ -499,15 +543,27 @@ export class DownloadManager {
         .then((works) => this.send({ type: "event", method: "localChanged", params: works }))
         .catch(() => {});
     } catch (error) {
-      if (task.cancelled || error instanceof CancelledError) {
+      if (task.paused || error instanceof PausedError) {
+        // Drop the partial bytes of the aborted file; it is re-downloaded.
+        task.bytesDone = Math.max(0, task.bytesDone - (task.currentFileBytes || 0));
+        task.currentFileBytes = 0;
+        task.status = "paused";
+        task.error = undefined;
+        task.finishedAt = undefined;
+      } else if (task.cancelled || error instanceof CancelledError) {
         task.status = "cancelled";
         task.error = undefined;
+        task.finishedAt = Date.now();
+        // A cancelled download must not leave a half-written work folder.
+        if (task.folder) {
+          await fs.rm(task.folder, { recursive: true, force: true }).catch(() => {});
+        }
       } else {
         task.status = "failed";
         task.error = error instanceof Error ? error.message : String(error);
+        task.finishedAt = Date.now();
         logError(`下载失败：${task.title}`, error);
       }
-      task.finishedAt = Date.now();
       this.persist();
       this.emitNow();
     } finally {
@@ -547,20 +603,52 @@ export class DownloadManager {
     const length = Number(response.headers["content-length"] || 0);
     if (!file.size && length > 0) task.bytesTotal += length;
     response.data.on("data", (chunk: Buffer) => {
+      task.currentFileBytes = (task.currentFileBytes || 0) + chunk.length;
       task.bytesDone += chunk.length;
       this.emitSoon();
     });
     await pipeline(response.data, createWriteStream(dest));
   }
 
-  cancel(id: string): DownloadTask[] {
+  pause(id: string): DownloadTask[] {
     const task = this.tasks.get(id);
     if (!task) return this.list();
     if (task.status === "queued") {
       this.queue = this.queue.filter((entry) => entry !== id);
+      task.status = "paused";
+      this.persist();
+      this.emitNow();
+    } else if (task.status === "downloading") {
+      task.paused = true;
+      task.abort?.abort();
+    }
+    return this.list();
+  }
+
+  resume(id: string): DownloadTask[] {
+    const task = this.tasks.get(id);
+    if (!task || task.status !== "paused") return this.list();
+    task.status = "queued";
+    task.resumed = true;
+    task.error = undefined;
+    task.finishedAt = undefined;
+    this.queue.push(id);
+    this.emitNow();
+    this.pump();
+    return this.list();
+  }
+
+  async cancel(id: string): Promise<DownloadTask[]> {
+    const task = this.tasks.get(id);
+    if (!task) return this.list();
+    if (task.status === "queued" || task.status === "paused") {
+      this.queue = this.queue.filter((entry) => entry !== id);
       task.cancelled = true;
       task.status = "cancelled";
       task.finishedAt = Date.now();
+      if (task.folder) {
+        await fs.rm(task.folder, { recursive: true, force: true }).catch(() => {});
+      }
       this.persist();
       this.emitNow();
     } else if (task.status === "downloading") {
@@ -572,7 +660,13 @@ export class DownloadManager {
 
   clearFinished(): DownloadTask[] {
     for (const [id, task] of this.tasks) {
-      if (task.status !== "queued" && task.status !== "downloading") this.tasks.delete(id);
+      if (
+        task.status !== "queued" &&
+        task.status !== "downloading" &&
+        task.status !== "paused"
+      ) {
+        this.tasks.delete(id);
+      }
     }
     this.persist();
     this.emitNow();

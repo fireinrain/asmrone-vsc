@@ -3121,3 +3121,7 @@ button {
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+.download-status.paused {
+  color: #e0a458;
+}

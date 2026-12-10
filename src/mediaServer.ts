@@ -5,6 +5,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import type { Readable } from "node:stream";
+import type { AxiosResponse } from "axios";
 import type { AppSettings } from "../shared/protocol";
 import { createAxios, isSafeRemoteUrl, requestBuffer } from "./http";
 import { log, logError } from "./logger";
@@ -350,16 +351,31 @@ export class MediaServer {
     }
     const method = request.method === "HEAD" ? "HEAD" : "GET";
     try {
-      const upstream = await client.request<Readable>({
-        method,
-        url: target,
-        responseType: "stream",
-        decompress: false,
-        signal: abort.signal,
-        headers: forwarded,
-        validateStatus: (status) =>
-          (status >= 200 && status < 300) || status === 206 || status === 304 || status === 416,
-      });
+      let upstream: AxiosResponse<Readable> | undefined;
+      let lastError: unknown;
+      // Retry once when the upstream connection fails before any bytes reach
+      // the client; the browser will also retry Range requests on its own.
+      for (let attempt = 0; attempt < 2 && !upstream; attempt += 1) {
+        try {
+          upstream = await client.request<Readable>({
+            method,
+            url: target,
+            responseType: "stream",
+            decompress: false,
+            signal: abort.signal,
+            headers: forwarded,
+            validateStatus: (status) =>
+              (status >= 200 && status < 300) || status === 206 || status === 304 || status === 416,
+          });
+        } catch (error) {
+          if (abort.signal.aborted) return;
+          lastError = error;
+          if (attempt === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 400));
+          }
+        }
+      }
+      if (!upstream) throw lastError ?? new Error("upstream unavailable");
       const headers = upstream.headers as Record<string, string | string[] | undefined>;
       if (upstream.status === 304 || upstream.status === 416) {
         response.writeHead(upstream.status, filterResponseHeaders(headers));
