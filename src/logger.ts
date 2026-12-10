@@ -129,6 +129,12 @@ export function readSettings(): AppSettings {
     100,
     DEFAULT_SETTINGS.backgroundPositionY,
   );
+  const backgroundZoom = clamp(
+    config.get<number>("backgroundZoom", DEFAULT_SETTINGS.backgroundZoom),
+    1,
+    4,
+    DEFAULT_SETTINGS.backgroundZoom,
+  );
   return {
     proxy: normalizeProxy(config.get<string>("proxy", DEFAULT_SETTINGS.proxy)),
     proxyMode: normalizeProxyMode(
@@ -165,6 +171,28 @@ export function readSettings(): AppSettings {
       "subtitleStatusBar",
       DEFAULT_SETTINGS.subtitleStatusBar,
     ),
+    subtitleColor: config.get<string>("subtitleColor", DEFAULT_SETTINGS.subtitleColor) || DEFAULT_SETTINGS.subtitleColor,
+    subtitleFontSize: clamp(
+      config.get<number>("subtitleFontSize", DEFAULT_SETTINGS.subtitleFontSize),
+      8,
+      24,
+      DEFAULT_SETTINGS.subtitleFontSize,
+    ),
+    subtitleTextOpacity: clamp(
+      config.get<number>("subtitleTextOpacity", DEFAULT_SETTINGS.subtitleTextOpacity),
+      0,
+      100,
+      DEFAULT_SETTINGS.subtitleTextOpacity,
+    ),
+    subtitleBackgroundOpacity: clamp(
+      config.get<number>(
+        "subtitleBackgroundOpacity",
+        DEFAULT_SETTINGS.subtitleBackgroundOpacity,
+      ),
+      0,
+      100,
+      DEFAULT_SETTINGS.subtitleBackgroundOpacity,
+    ),
     downloadDir: config.get<string>("downloadDir", DEFAULT_SETTINGS.downloadDir) || "",
     downloadLimit: config.get<string>("downloadLimit", DEFAULT_SETTINGS.downloadLimit) || DEFAULT_SETTINGS.downloadLimit,
     cacheLimit: config.get<string>("cacheLimit", DEFAULT_SETTINGS.cacheLimit) || DEFAULT_SETTINGS.cacheLimit,
@@ -177,6 +205,7 @@ export function readSettings(): AppSettings {
     backgroundFit,
     backgroundPositionX,
     backgroundPositionY,
+    backgroundZoom,
     requestTimeout,
   };
 }

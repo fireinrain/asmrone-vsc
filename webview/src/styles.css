@@ -128,6 +128,8 @@ body.has-custom-bg::before {
   background-repeat: no-repeat;
   background-size: var(--player-bg-size, cover);
   opacity: var(--player-bg-opacity, 1);
+  transform: scale(var(--player-bg-zoom, 1));
+  transform-origin: center;
 }
 
 .boot-screen {
@@ -3283,4 +3285,77 @@ input[type="radio"] {
 .sleep-custom-input {
   flex: 1;
   width: auto;
+}
+
+/* Subtitle appearance ------------------------------------------------------ */
+
+.subtitle-panel {
+  position: relative;
+  background: transparent;
+}
+
+.subtitle-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--vscode-editorWidget-background, var(--asmr-bg));
+  opacity: var(--subtitle-bg-opacity, 1);
+}
+
+.subtitle-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.subtitle-text {
+  font-size: var(--subtitle-font-size, 11px);
+  color: var(--subtitle-color, inherit);
+  opacity: var(--subtitle-text-opacity, 1);
+}
+
+.subtitle-row.active .subtitle-text {
+  color: var(--subtitle-color, var(--asmr-accent));
+}
+
+/* Background cropper ------------------------------------------------------- */
+
+.crop-frame {
+  position: relative;
+  width: 100%;
+  margin: 0 auto 8px;
+  overflow: hidden;
+  border: 2px solid var(--asmr-accent);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.4);
+  cursor: grab;
+  touch-action: none;
+}
+
+.crop-frame:active {
+  cursor: grabbing;
+}
+
+.crop-layer {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: cover;
+  transform-origin: center;
+}
+
+.crop-frame-label {
+  position: absolute;
+  left: 6px;
+  bottom: 4px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 9px;
+}
+
+.crop-zoom {
+  margin-top: 4px;
 }

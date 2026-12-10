@@ -437,4 +437,14 @@ export const en: Record<string, string> = {
   "拉伸铺满": "Stretch",
   "水平焦点": "Horizontal focus",
   "垂直焦点": "Vertical focus",
+
+  "文字颜色": "Text color",
+  "文字大小": "Text size",
+  "文字透明度": "Text opacity",
+  "弹窗背景透明度": "Panel background opacity",
+  "调整图片位置 / 缩放": "Adjust image position / zoom",
+  "调整背景图片": "Adjust background image",
+  "播放器可视区域": "Player viewport",
+  "缩放": "Zoom",
+  "拖动图片选择想要的位置,滚轮或滑杆缩放;方框代表播放器整个界面。": "Drag the image to choose the visible part; scroll or use the slider to zoom. The frame is the whole player.",
 };

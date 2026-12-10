@@ -405,6 +405,7 @@ export function App() {
       "--player-bg-position",
       `${settings.backgroundPositionX}% ${settings.backgroundPositionY}%`,
     );
+    root.style.setProperty("--player-bg-zoom", String(settings.backgroundZoom));
     document.body.classList.toggle("has-custom-bg", settings.backgroundType !== "none");
   }, [
     settings.backgroundType,
@@ -414,6 +415,26 @@ export function App() {
     settings.backgroundFit,
     settings.backgroundPositionX,
     settings.backgroundPositionY,
+    settings.backgroundZoom,
+  ]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--subtitle-color", settings.subtitleColor);
+    root.style.setProperty("--subtitle-font-size", `${settings.subtitleFontSize}px`);
+    root.style.setProperty(
+      "--subtitle-text-opacity",
+      String(Math.min(100, Math.max(0, settings.subtitleTextOpacity)) / 100),
+    );
+    root.style.setProperty(
+      "--subtitle-bg-opacity",
+      String(Math.min(100, Math.max(0, settings.subtitleBackgroundOpacity)) / 100),
+    );
+  }, [
+    settings.subtitleColor,
+    settings.subtitleFontSize,
+    settings.subtitleTextOpacity,
+    settings.subtitleBackgroundOpacity,
   ]);
 
   useEffect(() => {
@@ -1519,7 +1540,9 @@ export function App() {
           onTest={testSettings}
           onDetectProxy={detectProxy}
           onPickDownloadDir={pickDownloadDir}
-          onPickBackgroundImage={() => rpc<string>("background/pickImage")}
+          onPickBackgroundImage={() =>
+            rpc<{ file: string; url: string } | null>("background/pickImage")
+          }
           onClearCache={clearCache}
           onOpenVSCodeSettings={() =>
             void rpc("shell/openSettings").catch((error) =>

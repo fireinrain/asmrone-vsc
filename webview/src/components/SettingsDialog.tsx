@@ -9,6 +9,7 @@ import type {
 import { LANGUAGE_NAMES } from "../../../shared/protocol";
 import { LANGUAGE_LABELS } from "../../../shared/i18n";
 import { getErrorMessage } from "../vscode";
+import { BackgroundCropDialog, type CropResult } from "./BackgroundCropDialog";
 import { Modal } from "./Toasts";
 
 interface SettingsDialogProps {
@@ -23,7 +24,7 @@ interface SettingsDialogProps {
   }) => Promise<ProxyTestResult>;
   onDetectProxy: () => Promise<ProxyResolution>;
   onPickDownloadDir: () => Promise<string>;
-  onPickBackgroundImage: () => Promise<string>;
+  onPickBackgroundImage: () => Promise<{ file: string; url: string } | null>;
   onClearCache: () => Promise<void>;
   onOpenVSCodeSettings: () => void;
 }
@@ -94,6 +95,7 @@ export function SettingsDialog({
   const [detecting, setDetecting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [error, setError] = useState("");
+  const [crop, setCrop] = useState<{ url: string } | null>(null);
 
   useEffect(() => {
     setResolution(proxyResolution);
@@ -140,11 +142,23 @@ export function SettingsDialog({
   const pickImage = async () => {
     setError("");
     try {
-      const file = await onPickBackgroundImage();
-      if (file) patch({ backgroundImage: file });
+      const picked = await onPickBackgroundImage();
+      if (picked) {
+        patch({ backgroundImage: picked.file, backgroundImageUrl: picked.url });
+        if (picked.url) setCrop({ url: picked.url });
+      }
     } catch (pickError) {
       setError(getErrorMessage(pickError));
     }
+  };
+
+  const applyCrop = (result: CropResult) => {
+    patch({
+      backgroundZoom: result.zoom,
+      backgroundPositionX: result.x,
+      backgroundPositionY: result.y,
+    });
+    setCrop(null);
   };
 
   const save = async () => {
@@ -165,6 +179,10 @@ export function SettingsDialog({
         hideNsfw: form.hideNsfw,
         showStatusBar: form.showStatusBar,
         subtitleStatusBar: form.subtitleStatusBar,
+        subtitleColor: form.subtitleColor,
+        subtitleFontSize: form.subtitleFontSize,
+        subtitleTextOpacity: form.subtitleTextOpacity,
+        subtitleBackgroundOpacity: form.subtitleBackgroundOpacity,
         downloadDir: form.downloadDir.trim(),
         downloadPreference: form.downloadPreference,
         downloadLimit: form.downloadLimit.trim(),
@@ -178,6 +196,7 @@ export function SettingsDialog({
         backgroundFit: form.backgroundFit,
         backgroundPositionX: form.backgroundPositionX,
         backgroundPositionY: form.backgroundPositionY,
+        backgroundZoom: form.backgroundZoom,
         requestTimeout: form.requestTimeout,
       });
       onClose();
@@ -376,32 +395,19 @@ export function SettingsDialog({
                 <option value="stretch">拉伸铺满</option>
               </select>
             </label>
-            <label className="field">
-              <span>水平焦点：{form.backgroundPositionX}%</span>
-              <input
-                type="range"
-                className="range"
-                min={0}
-                max={100}
-                value={form.backgroundPositionX}
-                onChange={(event) =>
-                  patch({ backgroundPositionX: Number(event.target.value) })
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                if (form.backgroundImageUrl) {
+                  setCrop({ url: form.backgroundImageUrl });
+                } else {
+                  setError("请先选择背景图片。");
                 }
-              />
-            </label>
-            <label className="field">
-              <span>垂直焦点：{form.backgroundPositionY}%</span>
-              <input
-                type="range"
-                className="range"
-                min={0}
-                max={100}
-                value={form.backgroundPositionY}
-                onChange={(event) =>
-                  patch({ backgroundPositionY: Number(event.target.value) })
-                }
-              />
-            </label>
+              }}
+            >
+              调整图片位置 / 缩放
+            </button>
           </div>
         )}
         {form.backgroundType !== "none" && (
@@ -527,6 +533,63 @@ export function SettingsDialog({
             onChange={(event) => patch({ subtitleStatusBar: event.target.checked })}
           />
           <span>在状态栏同步显示字幕</span>
+        </label>
+      </div>
+
+      <div className="settings-section">
+        <div className="settings-section-title">字幕</div>
+        <div className="settings-grid">
+          <label className="field">
+            <span>文字颜色</span>
+            <div className="input-with-button">
+              <input
+                type="color"
+                className="color-input"
+                value={form.subtitleColor}
+                onChange={(event) => patch({ subtitleColor: event.target.value })}
+              />
+              <input
+                className="text-input"
+                value={form.subtitleColor}
+                onChange={(event) => patch({ subtitleColor: event.target.value })}
+              />
+            </div>
+          </label>
+          <label className="field">
+            <span>文字大小</span>
+            <input
+              className="text-input"
+              type="number"
+              min={8}
+              max={24}
+              value={form.subtitleFontSize}
+              onChange={(event) => patch({ subtitleFontSize: Number(event.target.value) })}
+            />
+          </label>
+        </div>
+        <label className="field">
+          <span>文字透明度：{form.subtitleTextOpacity}%</span>
+          <input
+            type="range"
+            className="range"
+            min={0}
+            max={100}
+            value={form.subtitleTextOpacity}
+            onChange={(event) => patch({ subtitleTextOpacity: Number(event.target.value) })}
+          />
+        </label>
+        <label className="field">
+          <span>弹窗背景透明度：{form.subtitleBackgroundOpacity}%</span>
+          <input
+            type="range"
+            className="range"
+            min={0}
+            max={100}
+            value={form.subtitleBackgroundOpacity}
+            onChange={(event) =>
+              patch({ subtitleBackgroundOpacity: Number(event.target.value) })
+            }
+          />
         </label>
       </div>
 

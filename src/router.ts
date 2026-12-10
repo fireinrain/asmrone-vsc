@@ -857,7 +857,7 @@ export class Router {
     return dir;
   }
 
-  private async pickBackgroundImage(): Promise<string> {
+  private async pickBackgroundImage(): Promise<{ file: string; url: string } | null> {
     const picked = await vscode.window.showOpenDialog({
       canSelectFiles: true,
       canSelectFolders: false,
@@ -866,11 +866,12 @@ export class Router {
       filters: { 图片: ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"] },
     });
     const file = picked?.[0]?.fsPath;
-    if (!file) return "";
+    if (!file) return null;
     const ok = await this.applySetting("backgroundImage", file);
     if (!ok) this.warnUnregistered(["backgroundImage"]);
-    this.ctx.onSettingsChanged(this.effectiveSettings());
-    return file;
+    const settings = this.effectiveSettings();
+    this.ctx.onSettingsChanged(settings);
+    return { file, url: settings.backgroundImageUrl || "" };
   }
 
   private async startDownload(p: Params): Promise<DownloadTask> {    const workId = Math.floor(num(p.workId, 0));

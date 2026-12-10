@@ -134,6 +134,11 @@ export interface AppSettings {
   subtitles: boolean;
   /** Mirror the active subtitle line into the editor status bar. */
   subtitleStatusBar: boolean;
+  /** Subtitle panel appearance. */
+  subtitleColor: string;
+  subtitleFontSize: number;
+  subtitleTextOpacity: number;
+  subtitleBackgroundOpacity: number;
   /** Root directory for downloaded works; empty asks the OS on first download. */
   downloadDir: string;
   /** Resource scope used by 「打包下载」. */
@@ -158,6 +163,8 @@ export interface AppSettings {
   /** Image focal point, 0-100 (like CSS background-position). */
   backgroundPositionX: number;
   backgroundPositionY: number;
+  /** Extra zoom applied on top of `backgroundFit` (1 = no zoom). */
+  backgroundZoom: number;
   /** Transient: current media-server URL for `backgroundImage`. */
   backgroundImageUrl?: string;
   requestTimeout: number;
@@ -520,6 +527,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showStatusBar: true,
   subtitles: true,
   subtitleStatusBar: true,
+  subtitleColor: "#e0e0e0",
+  subtitleFontSize: 11,
+  subtitleTextOpacity: 100,
+  subtitleBackgroundOpacity: 100,
   downloadDir: "",
   downloadPreference: "default",
   downloadLimit: "10GB",
@@ -533,5 +544,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   backgroundFit: "cover",
   backgroundPositionX: 50,
   backgroundPositionY: 50,
+  backgroundZoom: 1,
   requestTimeout: 30000,
 };

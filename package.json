@@ -2,7 +2,7 @@
   "name": "asmr-one",
   "displayName": "ASMR.ONE Player",
   "description": "在 VS Code 中浏览、搜索并播放 asmr.one 的音声作品。支持代理、账号登录、播放队列与状态栏控制。",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "publisher": "fireinrain",
   "license": "MIT",
   "engines": {
@@ -349,6 +349,36 @@
           "description": "在 VS Code 底部状态栏同步滚动显示当前字幕。",
           "scope": "window"
         },
+        "asmrOne.subtitleColor": {
+          "type": "string",
+          "default": "#e0e0e0",
+          "description": "字幕文字颜色（十六进制）。",
+          "scope": "window"
+        },
+        "asmrOne.subtitleFontSize": {
+          "type": "number",
+          "default": 11,
+          "minimum": 8,
+          "maximum": 24,
+          "description": "字幕文字大小（像素）。",
+          "scope": "window"
+        },
+        "asmrOne.subtitleTextOpacity": {
+          "type": "number",
+          "default": 100,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "字幕文字透明度（0-100）。",
+          "scope": "window"
+        },
+        "asmrOne.subtitleBackgroundOpacity": {
+          "type": "number",
+          "default": 100,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "字幕弹窗背景透明度（0-100）。",
+          "scope": "window"
+        },
         "asmrOne.downloadDir": {
           "type": "string",
           "default": "",
@@ -491,6 +521,14 @@
           "minimum": 0,
           "maximum": 100,
           "description": "背景图片的垂直焦点（0-100）。",
+          "scope": "window"
+        },
+        "asmrOne.backgroundZoom": {
+          "type": "number",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 4,
+          "description": "背景图片的额外缩放倍数（1-4）。",
           "scope": "window"
         },
         "asmrOne.requestTimeout": {
