@@ -115,6 +115,8 @@ export type SortOrder =
 export interface AppSettings {
   proxy: string;
   proxyMode: ProxyMode;
+  /** Ignore system/environment proxies and always use `proxy` when set. */
+  forceCustomProxy: boolean;
   apiBaseUrl: string;
   pageSize: number;
   preferredAudio: PreferredAudio;
@@ -486,6 +488,7 @@ export type ServerMessage =
 export const DEFAULT_SETTINGS: AppSettings = {
   proxy: "",
   proxyMode: "auto",
+  forceCustomProxy: false,
   apiBaseUrl: "https://api.asmr-200.com/api/",
   pageSize: 20,
   preferredAudio: "auto",

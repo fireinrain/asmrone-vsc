@@ -2,7 +2,7 @@
   "name": "asmr-one",
   "displayName": "ASMR.ONE Player",
   "description": "在 VS Code 中浏览、搜索并播放 asmr.one 的音声作品。支持代理、账号登录、播放队列与状态栏控制。",
-  "version": "0.1.20",
+  "version": "0.1.21",
   "publisher": "fireinrain",
   "license": "MIT",
   "engines": {
@@ -251,6 +251,12 @@
           "type": "string",
           "default": "",
           "markdownDescription": "自定义网络代理，作为系统代理不可用时的回退。支持 `http://`、`https://`、`socks5://`、`socks5h://`，例如 `socks5://127.0.0.1:7890`。留空表示不使用自定义代理。",
+          "scope": "window"
+        },
+        "asmrOne.forceCustomProxy": {
+          "type": "boolean",
+          "default": false,
+          "description": "强制使用自定义代理：即使检测到可用的系统代理，也只使用 asmrOne.proxy。",
           "scope": "window"
         },
         "asmrOne.apiBaseUrl": {

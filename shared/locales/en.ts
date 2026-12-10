@@ -333,4 +333,6 @@ export const en: Record<string, string> = {
   "下载存储上限": "Download storage limit",
   "媒体缓存上限": "Media cache limit",
   "清空媒体缓存": "Clear media cache",
+
+  "强制使用": "Force use",
 };

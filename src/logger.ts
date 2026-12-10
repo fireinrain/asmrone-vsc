@@ -109,6 +109,10 @@ export function readSettings(): AppSettings {
       config.get<string>("proxyMode", DEFAULT_SETTINGS.proxyMode),
       DEFAULT_SETTINGS.proxyMode,
     ),
+    forceCustomProxy: config.get<boolean>(
+      "forceCustomProxy",
+      DEFAULT_SETTINGS.forceCustomProxy,
+    ),
     apiBaseUrl: normalizeBaseUrl(
       config.get<string>("apiBaseUrl", DEFAULT_SETTINGS.apiBaseUrl),
     ),

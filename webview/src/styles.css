@@ -3125,3 +3125,23 @@ button {
 .download-status.paused {
   color: #e0a458;
 }
+
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--asmr-muted);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.inline-check input {
+  margin: 0;
+}

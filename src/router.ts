@@ -978,6 +978,10 @@ export class Router {
       proxy: str(p.proxy, current.proxy),
       apiBaseUrl: str(p.apiBaseUrl, current.apiBaseUrl),
       proxyMode: normalizeProxyMode(p.proxyMode ?? current.proxyMode, current.proxyMode),
+      forceCustomProxy:
+        typeof p.forceCustomProxy === "boolean"
+          ? p.forceCustomProxy
+          : current.forceCustomProxy,
     };
 
     // Probe every candidate so the UI can show why a choice was made, then

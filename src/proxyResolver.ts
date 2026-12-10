@@ -189,14 +189,15 @@ export class ProxyResolver {
     }
 
     const list: Candidate[] = [];
-    if (mode === "auto" || mode === "system") {
+    const custom = normalizeProxy(settings.proxy);
+    const forceCustom = settings.forceCustomProxy && Boolean(custom);
+    if ((mode === "auto" || mode === "system") && !forceCustom) {
       const detected = await detectSystemProxies(forceDetection, probeUrl(settings));
       for (const entry of detected) {
         list.push({ url: entry.url, kind: "system", origin: entry.origin });
       }
     }
-    if (mode === "auto" || mode === "custom") {
-      const custom = normalizeProxy(settings.proxy);
+    if (mode === "auto" || mode === "custom" || forceCustom) {
       if (custom) {
         list.push({ url: custom, kind: "custom", origin: "自定义代理（asmrOne.proxy）" });
       }

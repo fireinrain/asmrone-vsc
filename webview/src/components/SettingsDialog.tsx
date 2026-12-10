@@ -101,7 +101,8 @@ export function SettingsDialog({
 
   const modeHint =
     PROXY_MODE_OPTIONS.find((option) => option.value === form.proxyMode)?.hint || "";
-  const customProxyEnabled = form.proxyMode === "auto" || form.proxyMode === "custom";
+  const customProxyEnabled =
+    form.proxyMode === "auto" || form.proxyMode === "custom" || form.forceCustomProxy;
 
   const test = async () => {
     setTesting(true);
@@ -140,6 +141,7 @@ export function SettingsDialog({
     try {
       await onSave({
         proxy: form.proxy.trim(),
+        forceCustomProxy: form.forceCustomProxy,
         proxyMode: form.proxyMode,
         apiBaseUrl: form.apiBaseUrl.trim(),
         pageSize: form.pageSize,
@@ -206,8 +208,18 @@ export function SettingsDialog({
           </select>
           <small className="field-hint">{modeHint}</small>
         </label>
-        <label className="field">
-          <span>自定义代理</span>
+        <div className="field">
+          <div className="field-head">
+            <span>自定义代理</span>
+            <label className="inline-check" title="即使检测到系统代理也强制使用自定义代理">
+              <input
+                type="checkbox"
+                checked={form.forceCustomProxy}
+                onChange={(event) => patch({ forceCustomProxy: event.target.checked })}
+              />
+              <span>强制使用</span>
+            </label>
+          </div>
           <input
             className="text-input"
             value={form.proxy}
@@ -218,7 +230,7 @@ export function SettingsDialog({
           <small className="field-hint">
             支持 http://、https://、socks5://；留空表示不使用自定义代理。自动模式下作为系统代理不可用时的回退。
           </small>
-        </label>
+        </div>
         <label className="field">
           <span>API 地址</span>
           <input
