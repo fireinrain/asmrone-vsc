@@ -196,7 +196,7 @@ class ExtensionController {
     }
     this.player.reloadQueueFromStore(this.media);
 
-    this.statusBar.setVisible(settings.showStatusBar);
+    this.statusBar.setControlsVisible(settings.showStatusBar);
     this.statusBar.setSubtitleEnabled(settings.subtitleStatusBar);
     this.statusBar.update(this.player.snapshot());
 
@@ -291,7 +291,7 @@ class ExtensionController {
 
   private handleSettingsChanged(settings: AppSettings): void {
     setLanguage(settings.language);
-    this.statusBar.setVisible(settings.showStatusBar);
+    this.statusBar.setControlsVisible(settings.showStatusBar);
     this.statusBar.setSubtitleEnabled(settings.subtitleStatusBar);
     this.statusBar.update(this.player.snapshot());
     if (this.settingsNotifyTimer) clearTimeout(this.settingsNotifyTimer);
