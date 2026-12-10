@@ -13,3 +13,4 @@ media/icon.svg
 .gitignore
 .github/**
 DESIGN.md
+doc/**
