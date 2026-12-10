@@ -33,6 +33,7 @@ export class AudioEngine {
   private videoContainer: HTMLElement | null = null;
   private mediaKind: "audio" | "video" = "audio";
   private forceAudio = false;
+  private hasPicture = false;
   private videoProbe?: HTMLVideoElement;
 
   onTime?: (position: number, duration: number) => void;
@@ -100,12 +101,11 @@ export class AudioEngine {
       postPlayerEvent({ type: "error", message: "音频地址为空，无法播放。" });
       return;
     }
+    const source = item.remoteUrl || item.url;
+    const wantsVideo = item.mediaKind === "video" || this.isVideoContainer(source);
     this.mediaKind =
-      item.mediaKind === "video" &&
-      !this.forceAudio &&
-      this.supportsVideo(item.remoteUrl || item.url)
-        ? "video"
-        : "audio";
+      wantsVideo && !this.forceAudio && this.supportsVideo(source) ? "video" : "audio";
+    this.hasPicture = false;
     this.ensureElement(this.mediaKind);
     this.updateStage();
     this.loading = true;
@@ -138,14 +138,20 @@ export class AudioEngine {
   }
 
   requestFullscreen(): void {
-    if (this.mediaKind !== "video" || !(this.audio instanceof HTMLVideoElement)) return;
+    if (
+      this.mediaKind !== "video" ||
+      !this.hasPicture ||
+      !(this.audio instanceof HTMLVideoElement)
+    ) {
+      return;
+    }
     const request = this.audio.requestFullscreen?.();
     if (request) void request.catch(() => {});
   }
 
   private updateStage(): void {
     const stage = this.videoContainer?.parentElement as HTMLElement | null;
-    if (this.mediaKind === "video" && this.videoContainer) {
+    if (this.mediaKind === "video" && this.hasPicture && this.videoContainer) {
       if (stage) stage.style.display = "block";
       if (this.audio.parentElement !== this.videoContainer) {
         this.videoContainer.appendChild(this.audio);
@@ -154,6 +160,12 @@ export class AudioEngine {
     }
     this.audio.parentElement?.removeChild(this.audio);
     if (stage) stage.style.display = "none";
+  }
+
+  /** MP4/WebM can be audio-only, but they still need a <video> element. */
+  private isVideoContainer(source: string): boolean {
+    const ext = (source.split("?")[0].match(/\.([a-z0-9]{2,5})$/i)?.[1] || "").toLowerCase();
+    return ["mp4", "m4v", "webm", "ogv", "mov", "mkv"].includes(ext);
   }
 
   /** Chromium reports "" for containers it cannot demux. */
@@ -283,6 +295,11 @@ export class AudioEngine {
       } catch {
         // ignore
       }
+    }
+    if (this.mediaKind === "video" && this.audio instanceof HTMLVideoElement) {
+      // Audio-only MP4s have no picture; keep playing without the stage.
+      this.hasPicture = this.audio.videoWidth > 0 && this.audio.videoHeight > 0;
+      this.updateStage();
     }
     this.sendLoaded();
     this.onTime?.(this.audio.currentTime || 0, this.audio.duration || 0);
