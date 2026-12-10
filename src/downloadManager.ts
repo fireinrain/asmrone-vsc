@@ -21,6 +21,7 @@ import type { Library } from "./library";
 import { log, logError } from "./logger";
 import type { MediaServer } from "./mediaServer";
 import type { PlayerManager } from "./player";
+import { formatSize, parseSize } from "./size";
 
 const STORAGE_KEY = "asmrOne.downloads.v1";
 const FALLBACK_DIR_KEY = "asmrOne.downloadDir.fallback";
@@ -57,6 +58,9 @@ interface InternalTask extends DownloadTask {
   paused?: boolean;
   resumed?: boolean;
   currentFileBytes?: number;
+  limitHit?: boolean;
+  limitBytes?: number;
+  usageBase?: number;
   files: DownloadFile[];
 }
 
@@ -340,6 +344,35 @@ export class DownloadManager {
     return this.getSettings().downloadDir || this.fallbackDir;
   }
 
+  /** Free space of the volume that holds the download directory. */
+  async freeSpace(): Promise<number> {
+    const dir = this.downloadDir;
+    if (!dir) return Number.MAX_SAFE_INTEGER;
+    try {
+      const stats = await fs.statfs(dir);
+      return Number(stats.bavail) * Number(stats.bsize);
+    } catch {
+      return Number.MAX_SAFE_INTEGER;
+    }
+  }
+
+  /** Bytes used by local downloads plus in-flight tasks. */
+  private async currentUsage(excludeId?: string): Promise<number> {
+    const works = await this.listLocal().catch(() => [] as LocalWork[]);
+    let total = works.reduce((sum, work) => sum + (work.bytes || 0), 0);
+    for (const task of this.tasks.values()) {
+      if (task.id === excludeId) continue;
+      if (
+        task.status === "downloading" ||
+        task.status === "paused" ||
+        task.status === "queued"
+      ) {
+        total += task.bytesDone;
+      }
+    }
+    return total;
+  }
+
   /**
    * Saves the directory to the `asmrOne.downloadDir` setting. When the running
    * VS Code instance has not registered that setting, the value is kept in the
@@ -393,6 +426,9 @@ export class DownloadManager {
       paused: _paused,
       resumed: _resumed,
       currentFileBytes: _currentFileBytes,
+      limitHit: _limitHit,
+      limitBytes: _limitBytes,
+      usageBase: _usageBase,
       files: _files,
       ...rest
     } = task;
@@ -485,6 +521,7 @@ export class DownloadManager {
     task.abort = new AbortController();
     task.cancelled = false;
     task.paused = false;
+    task.limitHit = false;
     task.error = undefined;
     if (!resume) {
       task.filesDone = 0;
@@ -514,6 +551,27 @@ export class DownloadManager {
         }
       }
       this.emitNow();
+
+      const limit = parseSize(this.getSettings().downloadLimit);
+      if (limit !== undefined) {
+        const usage = await this.currentUsage(task.id);
+        const remaining = task.files
+          .slice(task.filesDone)
+          .reduce((sum, file) => sum + (file.size || 0), 0);
+        if (usage + task.bytesDone + remaining > limit) {
+          throw new Error(
+            `下载空间不足：已用 ${formatSize(usage + task.bytesDone)}，本次至少还需 ${formatSize(
+              remaining,
+            )}，上限 ${formatSize(limit)}。请调大下载存储限制或清理本地作品。`,
+          );
+        }
+        task.limitBytes = limit;
+        task.usageBase = usage;
+      } else {
+        task.limitBytes = undefined;
+        task.usageBase = undefined;
+      }
+
       await fs.mkdir(workDir, { recursive: true });
       for (let index = task.filesDone; index < task.files.length; index += 1) {
         if (task.cancelled) throw new CancelledError();
@@ -543,7 +601,14 @@ export class DownloadManager {
         .then((works) => this.send({ type: "event", method: "localChanged", params: works }))
         .catch(() => {});
     } catch (error) {
-      if (task.paused || error instanceof PausedError) {
+      if (task.limitHit) {
+        task.status = "failed";
+        task.error = `下载空间超过限制（${formatSize(task.limitBytes || 0)}），已停止下载并清理。`;
+        task.finishedAt = Date.now();
+        if (task.folder) {
+          await fs.rm(task.folder, { recursive: true, force: true }).catch(() => {});
+        }
+      } else if (task.paused || error instanceof PausedError) {
         // Drop the partial bytes of the aborted file; it is re-downloaded.
         task.bytesDone = Math.max(0, task.bytesDone - (task.currentFileBytes || 0));
         task.currentFileBytes = 0;
@@ -605,6 +670,15 @@ export class DownloadManager {
     response.data.on("data", (chunk: Buffer) => {
       task.currentFileBytes = (task.currentFileBytes || 0) + chunk.length;
       task.bytesDone += chunk.length;
+      if (
+        task.limitBytes !== undefined &&
+        task.usageBase !== undefined &&
+        task.usageBase + task.bytesDone > task.limitBytes
+      ) {
+        task.limitHit = true;
+        task.abort?.abort();
+        return;
+      }
       this.emitSoon();
     });
     await pipeline(response.data, createWriteStream(dest));

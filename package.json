@@ -2,7 +2,7 @@
   "name": "asmr-one",
   "displayName": "ASMR.ONE Player",
   "description": "在 VS Code 中浏览、搜索并播放 asmr.one 的音声作品。支持代理、账号登录、播放队列与状态栏控制。",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "publisher": "fireinrain",
   "license": "MIT",
   "engines": {
@@ -363,6 +363,18 @@
           ],
           "default": "default",
           "description": "「打包下载」包含的资源范围。",
+          "scope": "window"
+        },
+        "asmrOne.downloadLimit": {
+          "type": "string",
+          "default": "10GB",
+          "description": "下载存储上限，支持 B / KB / MB / GB / TB，例如 10GB。不能超过下载目录所在磁盘的可用空间。",
+          "scope": "window"
+        },
+        "asmrOne.cacheLimit": {
+          "type": "string",
+          "default": "2GB",
+          "description": "媒体播放缓存上限，支持 B / KB / MB / GB / TB。缓存位于系统缓存目录，按 LRU 淘汰。",
           "scope": "window"
         },
         "asmrOne.theme": {

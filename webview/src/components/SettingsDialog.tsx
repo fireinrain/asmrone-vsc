@@ -23,6 +23,7 @@ interface SettingsDialogProps {
   }) => Promise<ProxyTestResult>;
   onDetectProxy: () => Promise<ProxyResolution>;
   onPickDownloadDir: () => Promise<string>;
+  onClearCache: () => Promise<void>;
   onOpenVSCodeSettings: () => void;
 }
 
@@ -81,6 +82,7 @@ export function SettingsDialog({
   onTest,
   onDetectProxy,
   onPickDownloadDir,
+  onClearCache,
   onOpenVSCodeSettings,
 }: SettingsDialogProps) {
   const [form, setForm] = useState<AppSettings>(settings);
@@ -151,6 +153,8 @@ export function SettingsDialog({
         subtitleStatusBar: form.subtitleStatusBar,
         downloadDir: form.downloadDir.trim(),
         downloadPreference: form.downloadPreference,
+        downloadLimit: form.downloadLimit.trim(),
+        cacheLimit: form.cacheLimit.trim(),
         theme: form.theme,
         language: form.language,
         requestTimeout: form.requestTimeout,
@@ -434,6 +438,40 @@ export function SettingsDialog({
             默认会下载字幕、图片、其他资源,以及默认选中音频格式下的全部音轨。
           </small>
         </label>
+        <label className="field">
+          <span>下载存储上限</span>
+          <input
+            className="text-input"
+            value={form.downloadLimit}
+            placeholder="10GB"
+            onChange={(event) => patch({ downloadLimit: event.target.value })}
+          />
+          <small className="field-hint">
+            支持 B / KB / MB / GB / TB，默认 10GB；不能超过下载目录所在磁盘的可用空间。
+          </small>
+        </label>
+        <label className="field">
+          <span>媒体缓存上限</span>
+          <input
+            className="text-input"
+            value={form.cacheLimit}
+            placeholder="2GB"
+            onChange={(event) => patch({ cacheLimit: event.target.value })}
+          />
+          <small className="field-hint">
+            缓存位于系统缓存目录，超出上限时按 LRU 淘汰旧音频缓存。
+          </small>
+        </label>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => {
+            setError("");
+            void onClearCache().catch((cacheError) => setError(getErrorMessage(cacheError)));
+          }}
+        >
+          清空媒体缓存
+        </button>
       </div>
 
       {error && <div className="form-error">{error}</div>}

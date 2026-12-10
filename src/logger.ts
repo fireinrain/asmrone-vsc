@@ -136,6 +136,8 @@ export function readSettings(): AppSettings {
       DEFAULT_SETTINGS.subtitleStatusBar,
     ),
     downloadDir: config.get<string>("downloadDir", DEFAULT_SETTINGS.downloadDir) || "",
+    downloadLimit: config.get<string>("downloadLimit", DEFAULT_SETTINGS.downloadLimit) || DEFAULT_SETTINGS.downloadLimit,
+    cacheLimit: config.get<string>("cacheLimit", DEFAULT_SETTINGS.cacheLimit) || DEFAULT_SETTINGS.cacheLimit,
     theme,
     language,
     requestTimeout,

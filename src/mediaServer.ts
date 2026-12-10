@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, createWriteStream } from "node:fs";
 import { promises as fsp } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -9,6 +9,7 @@ import type { AxiosResponse } from "axios";
 import type { AppSettings } from "../shared/protocol";
 import { createAxios, isSafeRemoteUrl, requestBuffer } from "./http";
 import { log, logError } from "./logger";
+import type { MediaCache } from "./mediaCache";
 
 const BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
@@ -20,6 +21,8 @@ const MEDIA_HOST_SUFFIXES = [
   "asmr-400.com",
   "kiko-play-niptan.one",
 ];
+
+const AUDIO_EXTENSIONS = new Set([".mp3", ".wav", ".flac", ".ogg", ".m4a", ".opus", ".aac", ".wma"]);
 
 const LOCAL_CONTENT_TYPES: Record<string, string> = {
   ".mp3": "audio/mpeg",
@@ -57,6 +60,7 @@ export class MediaServer {
     private readonly getApiToken: () => string | undefined,
     private readonly getProxy?: () => string,
     private readonly getDownloadDir?: () => string,
+    private readonly cache?: MediaCache,
   ) {}
 
   private proxy(): string {
@@ -190,7 +194,7 @@ export class MediaServer {
     }
 
     if (url.pathname === "/stream") {
-      await this.proxyStream(request, response, target);
+      await this.proxyStream(request, response, target, Boolean(this.cache));
       return;
     }
     if (url.pathname === "/image") {
@@ -214,7 +218,16 @@ export class MediaServer {
       response.end("forbidden path");
       return;
     }
-    const contentType = LOCAL_CONTENT_TYPES[path.extname(resolved).toLowerCase()];
+    await this.serveFile(request, response, resolved);
+  }
+
+  /** Streams a file from disk with Range support and an extension-based type. */
+  private async serveFile(
+    request: http.IncomingMessage,
+    response: http.ServerResponse,
+    filePath: string,
+  ): Promise<void> {
+    const contentType = LOCAL_CONTENT_TYPES[path.extname(filePath).toLowerCase()];
     if (!contentType) {
       response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
       response.end("unsupported file type");
@@ -222,7 +235,7 @@ export class MediaServer {
     }
     let size: number;
     try {
-      const stat = await fsp.stat(resolved);
+      const stat = await fsp.stat(filePath);
       if (!stat.isFile()) throw new Error("not a file");
       size = stat.size;
     } catch {
@@ -264,7 +277,7 @@ export class MediaServer {
       response.end();
       return;
     }
-    const stream = createReadStream(resolved, { start, end });
+    const stream = createReadStream(filePath, { start, end });
     stream.on("error", (error) => {
       logError("本地媒体读取失败", error);
       response.destroy(error);
@@ -320,12 +333,26 @@ export class MediaServer {
     request: http.IncomingMessage,
     response: http.ServerResponse,
     target: string,
+    cacheable = false,
   ): Promise<void> {
     const settings = this.getSettings();
+    const cache = cacheable ? this.cache : undefined;
+    if (cache) {
+      const cached = await cache.lookup(target);
+      if (cached) {
+        await this.serveFile(request, response, cached);
+        return;
+      }
+    }
     const client = createAxios(this.proxy(), settings.requestTimeout);
     const abort = new AbortController();
+    let cacheOut: ReturnType<typeof createWriteStream> | undefined;
+    let cachePart = "";
     response.on("close", () => {
-      if (!response.writableFinished) abort.abort();
+      if (response.writableFinished) return;
+      abort.abort();
+      cacheOut?.destroy();
+      if (cachePart) void fsp.rm(cachePart, { force: true });
     });
     const forwarded: Record<string, string> = {
       "User-Agent": BROWSER_UA,
@@ -396,6 +423,57 @@ export class MediaServer {
         logError("媒体流读取失败", error);
         response.destroy(error as Error);
       });
+      const ext = (() => {
+        try {
+          return path.extname(new URL(target).pathname).toLowerCase();
+        } catch {
+          return "";
+        }
+      })();
+      const contentLength = Number(headers["content-length"] || 0);
+      const contentRange = String(headers["content-range"] || "");
+      let totalBytes = 0;
+      if (upstream.status === 200 && contentLength > 0) {
+        totalBytes = contentLength;
+      } else {
+        const rangeMatch = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(contentRange);
+        if (
+          rangeMatch &&
+          Number(rangeMatch[1]) === 0 &&
+          Number(rangeMatch[2]) === Number(rangeMatch[3]) - 1
+        ) {
+          totalBytes = Number(rangeMatch[3]);
+        }
+      }
+      if (cache && AUDIO_EXTENSIONS.has(ext) && totalBytes > 0 && method === "GET") {
+        // Fill the cache while the first play streams: the file is only
+        // committed once the complete representation has been received.
+        cachePart = cache.partPath(target, ext);
+        await fsp.mkdir(path.dirname(cachePart), { recursive: true }).catch(() => {});
+        cacheOut = createWriteStream(cachePart);
+        let written = 0;
+        cacheOut.on("error", () => {
+          cacheOut = undefined;
+          void fsp.rm(cachePart, { force: true });
+        });
+        upstream.data.on("data", (chunk: Buffer) => {
+          if (!cacheOut) return;
+          written += chunk.length;
+          if (!cacheOut.write(chunk)) {
+            upstream.data.pause();
+            cacheOut.once("drain", () => upstream.data.resume());
+          }
+        });
+        upstream.data.on("end", () => {
+          const out = cacheOut;
+          cacheOut = undefined;
+          if (!out) return;
+          out.end(() => {
+            if (written === totalBytes) void cache.commit(target, ext, cachePart);
+            else void fsp.rm(cachePart, { force: true });
+          });
+        });
+      }
       upstream.data.pipe(response);
     } catch (error) {
       const maybe = error as { response?: { status?: number }; message?: string; code?: string };

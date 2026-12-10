@@ -35,9 +35,11 @@ import type { AuthService } from "./auth";
 import { toReviewState, toWorkSummary } from "./convert";
 import type { DownloadManager } from "./downloadManager";
 import type { Library } from "./library";
+import type { MediaCache } from "./mediaCache";
 import type { MediaServer } from "./mediaServer";
 import type { PlayerManager } from "./player";
 import type { ProxyResolver } from "./proxyResolver";
+import { formatSize, parseSize } from "./size";
 import type { Store } from "./store";
 import { logError } from "./logger";
 
@@ -52,6 +54,7 @@ export interface RouterContext {
   player: PlayerManager;
   media: MediaServer;
   downloads: DownloadManager;
+  cache: MediaCache;
   proxy: ProxyResolver;
   getSettings: () => AppSettings;
   updateSetting: <K extends keyof AppSettings>(
@@ -347,6 +350,10 @@ export class Router {
         return this.ctx.downloads.clearFinished();
       case "download/pickDir":
         return this.pickDownloadDir();
+      case "cache/info":
+        return this.ctx.cache.info();
+      case "cache/clear":
+        return this.ctx.cache.clear();
       case "local/list":
         return this.ctx.downloads.listLocal();
       case "local/remove":
@@ -872,6 +879,22 @@ export class Router {
     key: keyof AppSettings,
     value: AppSettings[keyof AppSettings],
   ): Promise<boolean> {
+    if (key === "downloadLimit" || key === "cacheLimit") {
+      const bytes = parseSize(value as string);
+      if (bytes === undefined) {
+        throw new Error(
+          `${key === "downloadLimit" ? "下载存储限制" : "媒体缓存上限"}必须是非负大小，例如 10GB。`,
+        );
+      }
+      if (key === "downloadLimit") {
+        const free = await this.ctx.downloads.freeSpace();
+        if (bytes > free) {
+          throw new Error(
+            `下载存储限制不能超过下载目录所在磁盘的可用空间（${formatSize(free)}）。`,
+          );
+        }
+      }
+    }
     if (key === "downloadDir" && typeof value === "string") {
       return this.ctx.downloads.setDownloadDir(value.trim());
     }

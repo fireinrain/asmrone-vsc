@@ -620,6 +620,16 @@ export function App() {
 
   const pickDownloadDir = () => rpc<string>("download/pickDir");
 
+  const clearCache = async () => {
+    try {
+      await rpc("cache/clear");
+      pushToast("媒体缓存已清空。", "success");
+    } catch (error) {
+      pushToast(getErrorMessage(error), "error");
+      throw error;
+    }
+  };
+
   const loadPlaylistWorks = useCallback(
     async (playlistId: string, targetPage: number) => {
       setPlaylistLoading(true);
@@ -1432,6 +1442,7 @@ export function App() {
           onTest={testSettings}
           onDetectProxy={detectProxy}
           onPickDownloadDir={pickDownloadDir}
+          onClearCache={clearCache}
           onOpenVSCodeSettings={() =>
             void rpc("shell/openSettings").catch((error) =>
               pushToast(getErrorMessage(error), "error"),

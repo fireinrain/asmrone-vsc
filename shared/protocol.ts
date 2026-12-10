@@ -132,6 +132,10 @@ export interface AppSettings {
   downloadDir: string;
   /** Resource scope used by 「打包下载」. */
   downloadPreference: DownloadPreference;
+  /** Maximum total size of downloaded works, e.g. "10GB". */
+  downloadLimit: string;
+  /** Maximum size of the on-disk media cache, e.g. "2GB". */
+  cacheLimit: string;
   /** Accent colour palette used by the webview. */
   theme: ThemeName;
   /** UI language; defaults to Simplified Chinese. */
@@ -495,6 +499,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   subtitleStatusBar: true,
   downloadDir: "",
   downloadPreference: "default",
+  downloadLimit: "10GB",
+  cacheLimit: "2GB",
   theme: "red",
   language: "zh-cn",
   requestTimeout: 30000,

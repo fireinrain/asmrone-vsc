@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import path from "node:path";
 import type { AuthState, AppSettings, ProxyResolution } from "../shared/protocol";
 import { setLanguage } from "../shared/i18n";
 import { AsmrApi } from "./api";
@@ -6,10 +7,12 @@ import { AuthService } from "./auth";
 import { DownloadManager } from "./downloadManager";
 import { Library } from "./library";
 import { log, logError, openSettings, readSettings, updateSetting } from "./logger";
+import { MediaCache, systemCacheDir } from "./mediaCache";
 import { MediaServer } from "./mediaServer";
 import { PlayerManager } from "./player";
 import { ProxyResolver } from "./proxyResolver";
 import { Router } from "./router";
+import { parseSize } from "./size";
 import { StatusBar } from "./statusBar";
 import { Store } from "./store";
 import { WebviewProvider } from "./webviewProvider";
@@ -50,6 +53,7 @@ function maskProxy(proxy: string): string {
 class ExtensionController {
   private readonly store: Store;
   private readonly media: MediaServer;
+  private readonly cache: MediaCache;
   private readonly player: PlayerManager;
   private readonly downloads: DownloadManager;
   private readonly statusBar: StatusBar;
@@ -75,6 +79,11 @@ class ExtensionController {
     this.store = new Store(context);
     this.store.load();
 
+    this.cache = new MediaCache(
+      path.join(systemCacheDir(), "asmr-one", "media"),
+      () => parseSize(readSettings().cacheLimit) ?? 2 * 1024 ** 3,
+    );
+
     this.proxyResolver = new ProxyResolver(getSettings, (resolution) =>
       this.handleProxyChanged(resolution),
     );
@@ -91,6 +100,7 @@ class ExtensionController {
       () => auth?.currentToken,
       () => this.proxyResolver.effectiveProxy,
       () => this.downloads?.downloadDir || getSettings().downloadDir,
+      this.cache,
     );
     this.auth = new AuthService(context, this.api, () => getSettings().apiBaseUrl);
     auth = this.auth;
@@ -132,6 +142,7 @@ class ExtensionController {
       player: this.player,
       media: this.media,
       downloads: this.downloads,
+      cache: this.cache,
       proxy: this.proxyResolver,
       getSettings,
       updateSetting: (key, value) => updateSetting(key, value),
@@ -175,6 +186,7 @@ class ExtensionController {
     );
 
     try {
+      await this.cache.init();
       await this.media.start();
     } catch (error) {
       logError("本地媒体代理启动失败", error);

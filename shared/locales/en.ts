@@ -329,4 +329,8 @@ export const en: Record<string, string> = {
   "全部资源": "All resources",
   "详情页展示的全部资源": "All resources shown in the detail page",
   "默认(非音频标签 + 默认音频格式)": "Default (non-audio tabs + default audio format)",
+
+  "下载存储上限": "Download storage limit",
+  "媒体缓存上限": "Media cache limit",
+  "清空媒体缓存": "Clear media cache",
 };
