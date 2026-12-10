@@ -350,6 +350,8 @@ export class Router {
         return this.ctx.downloads.clearFinished();
       case "download/pickDir":
         return this.pickDownloadDir();
+      case "background/pickImage":
+        return this.pickBackgroundImage();
       case "cache/info":
         return this.ctx.cache.info();
       case "cache/clear":
@@ -388,6 +390,9 @@ export class Router {
     }
     const downloadDir = this.ctx.downloads.downloadDir;
     if (downloadDir !== merged.downloadDir) merged.downloadDir = downloadDir;
+    merged.backgroundImageUrl = merged.backgroundImage
+      ? this.ctx.media.backgroundUrl()
+      : "";
     return merged;
   }
 
@@ -852,8 +857,23 @@ export class Router {
     return dir;
   }
 
-  private async startDownload(p: Params): Promise<DownloadTask> {
-    const workId = Math.floor(num(p.workId, 0));
+  private async pickBackgroundImage(): Promise<string> {
+    const picked = await vscode.window.showOpenDialog({
+      canSelectFiles: true,
+      canSelectFolders: false,
+      canSelectMany: false,
+      openLabel: "选择背景图片",
+      filters: { 图片: ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"] },
+    });
+    const file = picked?.[0]?.fsPath;
+    if (!file) return "";
+    const ok = await this.applySetting("backgroundImage", file);
+    if (!ok) this.warnUnregistered(["backgroundImage"]);
+    this.ctx.onSettingsChanged(this.effectiveSettings());
+    return file;
+  }
+
+  private async startDownload(p: Params): Promise<DownloadTask> {    const workId = Math.floor(num(p.workId, 0));
     if (!workId) throw new Error("缺少作品 ID。");
     await this.ensureDownloadDir();
     const work = await this.ctx.library.getDetail(workId);

@@ -101,6 +101,8 @@ export type Language = "zh-cn" | "zh-tw" | "en" | "ja";
 
 export const LANGUAGE_NAMES: Language[] = ["zh-cn", "zh-tw", "en", "ja"];
 
+export type BackgroundType = "none" | "color" | "image";
+
 export type SortOrder =
   | "release"
   | "create_date"
@@ -142,6 +144,15 @@ export interface AppSettings {
   theme: ThemeName;
   /** UI language; defaults to Simplified Chinese. */
   language: Language;
+  /** Player backdrop: none (theme), solid colour or an image. */
+  backgroundType: BackgroundType;
+  backgroundColor: string;
+  /** Absolute path to the chosen background image. */
+  backgroundImage: string;
+  /** Backdrop opacity, 0-100. */
+  backgroundOpacity: number;
+  /** Transient: current media-server URL for `backgroundImage`. */
+  backgroundImageUrl?: string;
   requestTimeout: number;
 }
 
@@ -508,5 +519,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   cacheLimit: "2GB",
   theme: "red",
   language: "zh-cn",
+  backgroundType: "none",
+  backgroundColor: "#1e1e1e",
+  backgroundImage: "",
+  backgroundOpacity: 40,
   requestTimeout: 30000,
 };

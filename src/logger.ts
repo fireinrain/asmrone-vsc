@@ -103,6 +103,17 @@ export function readSettings(): AppSettings {
   const language = (LANGUAGE_NAMES as readonly string[]).includes(rawLanguage)
     ? (rawLanguage as Language)
     : DEFAULT_SETTINGS.language;
+  const rawBackground = config.get<string>("backgroundType", DEFAULT_SETTINGS.backgroundType);
+  const backgroundType =
+    rawBackground === "color" || rawBackground === "image" || rawBackground === "none"
+      ? rawBackground
+      : DEFAULT_SETTINGS.backgroundType;
+  const backgroundOpacity = clamp(
+    config.get<number>("backgroundOpacity", DEFAULT_SETTINGS.backgroundOpacity),
+    0,
+    100,
+    DEFAULT_SETTINGS.backgroundOpacity,
+  );
   return {
     proxy: normalizeProxy(config.get<string>("proxy", DEFAULT_SETTINGS.proxy)),
     proxyMode: normalizeProxyMode(
@@ -144,6 +155,10 @@ export function readSettings(): AppSettings {
     cacheLimit: config.get<string>("cacheLimit", DEFAULT_SETTINGS.cacheLimit) || DEFAULT_SETTINGS.cacheLimit,
     theme,
     language,
+    backgroundType,
+    backgroundColor: config.get<string>("backgroundColor", DEFAULT_SETTINGS.backgroundColor) || DEFAULT_SETTINGS.backgroundColor,
+    backgroundImage: config.get<string>("backgroundImage", DEFAULT_SETTINGS.backgroundImage) || "",
+    backgroundOpacity,
     requestTimeout,
   };
 }

@@ -23,6 +23,7 @@ interface SettingsDialogProps {
   }) => Promise<ProxyTestResult>;
   onDetectProxy: () => Promise<ProxyResolution>;
   onPickDownloadDir: () => Promise<string>;
+  onPickBackgroundImage: () => Promise<string>;
   onClearCache: () => Promise<void>;
   onOpenVSCodeSettings: () => void;
 }
@@ -82,6 +83,7 @@ export function SettingsDialog({
   onTest,
   onDetectProxy,
   onPickDownloadDir,
+  onPickBackgroundImage,
   onClearCache,
   onOpenVSCodeSettings,
 }: SettingsDialogProps) {
@@ -135,6 +137,16 @@ export function SettingsDialog({
     }
   };
 
+  const pickImage = async () => {
+    setError("");
+    try {
+      const file = await onPickBackgroundImage();
+      if (file) patch({ backgroundImage: file });
+    } catch (pickError) {
+      setError(getErrorMessage(pickError));
+    }
+  };
+
   const save = async () => {
     setBusy(true);
     setError("");
@@ -159,6 +171,10 @@ export function SettingsDialog({
         cacheLimit: form.cacheLimit.trim(),
         theme: form.theme,
         language: form.language,
+        backgroundType: form.backgroundType,
+        backgroundColor: form.backgroundColor,
+        backgroundImage: form.backgroundImage,
+        backgroundOpacity: form.backgroundOpacity,
         requestTimeout: form.requestTimeout,
       });
       onClose();
@@ -289,6 +305,75 @@ export function SettingsDialog({
             ))}
           </div>
         </div>
+        <label className="field">
+          <span>播放器背景</span>
+          <select
+            className="select-input"
+            value={form.backgroundType}
+            onChange={(event) =>
+              patch({
+                backgroundType: event.target.value as AppSettings["backgroundType"],
+              })
+            }
+          >
+            <option value="none">默认</option>
+            <option value="color">纯色</option>
+            <option value="image">图片</option>
+          </select>
+        </label>
+        {form.backgroundType === "color" && (
+          <label className="field">
+            <span>背景颜色</span>
+            <div className="input-with-button">
+              <input
+                type="color"
+                className="color-input"
+                value={form.backgroundColor}
+                onChange={(event) => patch({ backgroundColor: event.target.value })}
+              />
+              <input
+                className="text-input"
+                value={form.backgroundColor}
+                onChange={(event) => patch({ backgroundColor: event.target.value })}
+              />
+            </div>
+          </label>
+        )}
+        {form.backgroundType === "image" && (
+          <div className="field">
+            <span>背景图片</span>
+            <div className="input-with-button">
+              <input
+                className="text-input"
+                value={form.backgroundImage}
+                readOnly
+                placeholder="选择一张图片"
+                title={form.backgroundImage}
+              />
+              <button type="button" className="btn btn-sm" onClick={() => void pickImage()}>
+                选择
+              </button>
+            </div>
+            {form.backgroundImage && (
+              <small className="field-hint">{form.backgroundImage}</small>
+            )}
+          </div>
+        )}
+        {form.backgroundType !== "none" && (
+          <label className="field">
+            <span>背景透明度：{form.backgroundOpacity}%</span>
+            <input
+              type="range"
+              className="range"
+              min={0}
+              max={100}
+              value={form.backgroundOpacity}
+              onChange={(event) =>
+                patch({ backgroundOpacity: Number(event.target.value) })
+              }
+            />
+          </label>
+        )}
       </div>
 
       <div className="settings-section">

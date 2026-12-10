@@ -101,6 +101,7 @@ class ExtensionController {
       () => this.proxyResolver.effectiveProxy,
       () => this.downloads?.downloadDir || getSettings().downloadDir,
       this.cache,
+      () => this.router?.settingsSnapshot().backgroundImage || getSettings().backgroundImage,
     );
     this.auth = new AuthService(context, this.api, () => getSettings().apiBaseUrl);
     auth = this.auth;

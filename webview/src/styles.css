@@ -94,11 +94,27 @@ button {
 
 .app {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   height: 100vh;
   min-height: 0;
   background: var(--asmr-bg);
+}
+
+/* Player backdrop: solid colour or a cover image, both fading by opacity. */
+.app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--player-bg-color, transparent);
+  background-image: var(--player-bg-image, none);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  opacity: var(--player-bg-opacity, 1);
 }
 
 .boot-screen {
@@ -3150,4 +3166,20 @@ button {
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--asmr-accent);
+}
+
+.color-input {
+  width: 36px;
+  height: 26px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--asmr-input-border);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Let a custom player backdrop show through opaque chrome. */
+.app.has-custom-bg .player-bar {
+  background: transparent;
 }

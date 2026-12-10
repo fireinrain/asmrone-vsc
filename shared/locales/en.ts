@@ -335,4 +335,11 @@ export const en: Record<string, string> = {
   "清空媒体缓存": "Clear media cache",
 
   "强制使用": "Force use",
+
+  "播放器背景": "Player background",
+  "纯色": "Solid color",
+  "背景颜色": "Background color",
+  "背景图片": "Background image",
+  "背景透明度": "Background opacity",
+  "默认": "Default",
 };

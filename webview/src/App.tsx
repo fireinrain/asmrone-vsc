@@ -7,7 +7,7 @@ import {
   Sparkles,
   UserRound,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type {
   AppSettings,
   AuthState,
@@ -404,6 +404,23 @@ export function App() {
     () => findPendingCue(subtitleCues, livePosition),
     [subtitleCues, livePosition],
   );
+
+  const backgroundStyle = useMemo(() => {
+    const isImage = settings.backgroundType === "image" && settings.backgroundImageUrl;
+    return {
+      "--player-bg-color":
+        settings.backgroundType === "color" ? settings.backgroundColor : "transparent",
+      "--player-bg-image": isImage ? `url("${settings.backgroundImageUrl}")` : "none",
+      "--player-bg-opacity": String(
+        Math.min(100, Math.max(0, settings.backgroundOpacity)) / 100,
+      ),
+    } as CSSProperties;
+  }, [
+    settings.backgroundType,
+    settings.backgroundColor,
+    settings.backgroundImageUrl,
+    settings.backgroundOpacity,
+  ]);
 
   // Overall progress across the whole selected folder, not just this track.
   const overallProgress = useMemo(() => {
@@ -976,7 +993,10 @@ export function App() {
 
   if (!booted) {
     return (
-      <div className="app boot-screen">
+      <div
+        className={`app boot-screen${settings.backgroundType !== "none" ? " has-custom-bg" : ""}`}
+        style={backgroundStyle}
+      >
         <div className="boot-logo">
           <Sparkles size={26} />
         </div>
@@ -1010,7 +1030,10 @@ export function App() {
   const subtitleAvailable = Boolean(player?.current?.subtitle);
 
   return (
-    <div className="app">
+    <div
+      className={`app${settings.backgroundType !== "none" ? " has-custom-bg" : ""}`}
+      style={backgroundStyle}
+    >
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark">♪</span>
@@ -1442,6 +1465,7 @@ export function App() {
           onTest={testSettings}
           onDetectProxy={detectProxy}
           onPickDownloadDir={pickDownloadDir}
+          onPickBackgroundImage={() => rpc<string>("background/pickImage")}
           onClearCache={clearCache}
           onOpenVSCodeSettings={() =>
             void rpc("shell/openSettings").catch((error) =>
