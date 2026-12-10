@@ -93,6 +93,7 @@ export function PlayerBar({
   const [dragging, setDragging] = useState<number | null>(null);
   const [volume, setVolume] = useState(player.volume);
   const [sleepOpen, setSleepOpen] = useState(false);
+  const [customMinutes, setCustomMinutes] = useState("");
 
   useEffect(() => {
     setVolume(player.volume);
@@ -264,6 +265,40 @@ export function PlayerBar({
                   {minutes} 分钟
                 </button>
               ))}
+              <div className="sleep-custom">
+                <input
+                  className="text-input sleep-custom-input"
+                  type="number"
+                  min={1}
+                  max={1440}
+                  placeholder="自定义"
+                  value={customMinutes}
+                  onChange={(event) => setCustomMinutes(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return;
+                    const value = Number(customMinutes);
+                    if (Number.isFinite(value) && value > 0) {
+                      onSetSleepTimer(value);
+                      setSleepOpen(false);
+                      setCustomMinutes("");
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="sleep-option"
+                  disabled={!(Number(customMinutes) > 0)}
+                  onClick={() => {
+                    const value = Number(customMinutes);
+                    if (!(value > 0)) return;
+                    onSetSleepTimer(value);
+                    setSleepOpen(false);
+                    setCustomMinutes("");
+                  }}
+                >
+                  确定
+                </button>
+              </div>
               {sleepRemaining ? (
                 <button
                   type="button"

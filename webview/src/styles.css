@@ -3238,3 +3238,16 @@ input[type="radio"] {
 .sleep-option.danger {
   color: var(--asmr-accent);
 }
+
+.sleep-custom {
+  display: flex;
+  gap: 3px;
+  padding: 2px;
+}
+
+.sleep-custom-input {
+  width: 100%;
+  min-width: 0;
+  padding: 3px 5px;
+  font-size: 10px;
+}
