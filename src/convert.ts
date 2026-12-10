@@ -373,6 +373,25 @@ export function buildWorkTracks(
           ? 101
           : 102;
   const groups = [...groupMap.values()].sort((a, b) => groupRank(a) - groupRank(b));
+
+  // Within one format, collapse same-named files: keep the longest duration,
+  // and on a tie keep the first occurrence (also keeping its position).
+  for (const group of groups) {
+    if (group.kind !== "media") continue;
+    const indexByTitle = new Map<string, number>();
+    const deduped: MediaResource[] = [];
+    for (const resource of group.resources) {
+      const index = indexByTitle.get(resource.title);
+      if (index === undefined) {
+        indexByTitle.set(resource.title, deduped.length);
+        deduped.push(resource);
+      } else if (resource.duration > deduped[index].duration) {
+        deduped[index] = resource;
+      }
+    }
+    group.resources = deduped;
+  }
+
   const selectedGroup =
     groups.find((group) => group.kind === "media" && group.key === preferred)?.key ||
     groups.find((group) => group.kind === "media")?.key ||
