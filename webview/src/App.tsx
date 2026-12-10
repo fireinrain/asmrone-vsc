@@ -158,6 +158,8 @@ export function App() {
   const mainRef = useRef<HTMLElement>(null);
   const tagsTriedRef = useRef(false);
   const loadingMoreRef = useRef(false);
+  const detailHistoryRef = useRef<Array<{ detail: DetailPayload; scrollTop: number }>>([]);
+  const similarCacheRef = useRef(new Map<number, WorkSummary[]>());
   const toastIdRef = useRef(1);
   const appearanceTimerRef = useRef<number>();
   const pendingAppearanceRef = useRef<Partial<AppSettings>>({});
@@ -320,6 +322,7 @@ export function App() {
           } else if (method === "focusSearch") {
             setTab("search");
             setDetail(null);
+            detailHistoryRef.current = [];
             window.setTimeout(() => searchInputRef.current?.focus(), 60);
           } else if (method === "openLogin") {
             setLoginOpen(true);
@@ -331,6 +334,7 @@ export function App() {
             if (isTab(requested)) {
               setTab(requested);
               setDetail(null);
+              detailHistoryRef.current = [];
               setSelectedPlaylist(null);
               setQueueOpen(false);
             }
@@ -796,12 +800,19 @@ export function App() {
   const selectTab = (next: Tab) => {
     setTab(next);
     setDetail(null);
+    detailHistoryRef.current = [];
     setSelectedPlaylist(null);
     setQueueOpen(false);
     mainRef.current?.scrollTo({ top: 0 });
   };
 
   const openDetail = async (workId: number, force = false) => {
+    if (detail && detail.work.id !== workId) {
+      detailHistoryRef.current.push({
+        detail,
+        scrollTop: mainRef.current?.scrollTop || 0,
+      });
+    }
     setDetailLoading(true);
     try {
       const result = await rpc<DetailPayload>("work/detail", { workId, force });
@@ -814,6 +825,16 @@ export function App() {
     } finally {
       setDetailLoading(false);
     }
+  };
+
+  const backDetail = () => {
+    const previous = detailHistoryRef.current.pop();
+    if (!previous) {
+      setDetail(null);
+      return;
+    }
+    setDetail(previous.detail);
+    window.setTimeout(() => mainRef.current?.scrollTo({ top: previous.scrollTop }), 60);
   };
 
   const callPlayer = (method: string, params?: unknown) => {
@@ -1025,6 +1046,7 @@ export function App() {
     setSearchNonce((value) => value + 1);
     if (tab !== "search") setTab("search");
     setDetail(null);
+    detailHistoryRef.current = [];
   };
 
   const resetSearch = () => {
@@ -1034,6 +1056,7 @@ export function App() {
     setSearchNonce((value) => value + 1);
     if (tab !== "search") setTab("search");
     setDetail(null);
+    detailHistoryRef.current = [];
   };
 
   const login = async (name: string, password: string) => {
@@ -1188,7 +1211,7 @@ export function App() {
             key={detail.work.id}
             detail={detail}
             review={detail.review}
-            onBack={() => setDetail(null)}
+            onBack={backDetail}
             onPlayGroup={(group, startIndex) => void playGroup(detail.work.id, group, startIndex)}
             onEnqueueGroup={(group) => void enqueueGroup(detail.work.id, group)}
             onFavorite={() => openFavorite(detail.work)}
@@ -1208,6 +1231,8 @@ export function App() {
               rpc<WorkListResult>("work/similar", { workId: detail.work.id })
             }
             onOpenWork={(workId) => void openDetail(workId)}
+            initialSimilar={similarCacheRef.current.get(detail.work.id)}
+            onSimilarLoaded={(works) => similarCacheRef.current.set(detail.work.id, works)}
             currentTrack={
               player?.current
                 ? {

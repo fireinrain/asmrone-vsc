@@ -43,6 +43,9 @@ interface WorkDetailViewProps {
   onOpenResource: (url: string) => void;
   onLoadSimilar: () => Promise<WorkListResult>;
   onOpenWork: (workId: number) => void;
+  /** Cached similar list for this work, restored when navigating back. */
+  initialSimilar?: WorkSummary[];
+  onSimilarLoaded?: (works: WorkSummary[]) => void;
   /** Currently playing track, used to highlight its row. */
   currentTrack?: {
     workId: number;
@@ -76,6 +79,8 @@ export function WorkDetailView({
   onOpenResource,
   onLoadSimilar,
   onOpenWork,
+  initialSimilar,
+  onSimilarLoaded,
   currentTrack,
 }: WorkDetailViewProps) {
   const { work, tracks } = detail;
@@ -91,10 +96,11 @@ export function WorkDetailView({
     return playing?.key || tracks.selectedGroup || groups[0]?.key || "";
   });
   const [preview, setPreview] = useState<MediaResource | null>(null);
-  const [similarOpen, setSimilarOpen] = useState(false);
+  const [similarOpen, setSimilarOpen] = useState(() => initialSimilar !== undefined);
   const [similarLoading, setSimilarLoading] = useState(false);
   const [similarError, setSimilarError] = useState("");
-  const [similarWorks, setSimilarWorks] = useState<WorkSummary[]>([]);
+  const [similarWorks, setSimilarWorks] = useState<WorkSummary[]>(() => initialSimilar || []);
+  const [similarLoaded, setSimilarLoaded] = useState(() => initialSimilar !== undefined);
   const activeGroup = groups.find((entry) => entry.key === groupKey) || groups[0];
   const resources = activeGroup?.resources || [];
   const mediaResources = resources.filter(isPlayable);
@@ -111,11 +117,15 @@ export function WorkDetailView({
       return;
     }
     setSimilarOpen(true);
+    if (similarLoaded) return;
     setSimilarLoading(true);
     setSimilarError("");
     try {
       const result = await onLoadSimilar();
-      setSimilarWorks(Array.isArray(result.works) ? result.works : []);
+      const list = Array.isArray(result.works) ? result.works : [];
+      setSimilarWorks(list);
+      setSimilarLoaded(true);
+      onSimilarLoaded?.(list);
     } catch (error) {
       setSimilarError(error instanceof Error ? error.message : String(error));
     } finally {
