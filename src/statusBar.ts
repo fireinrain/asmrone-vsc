@@ -161,17 +161,15 @@ export class StatusBar {
   }
 
   private renderSubtitle(): void {
-    const show =
-      this.subtitleEnabled && Boolean(this.state?.current) && Boolean(this.subtitleText);
-    if (!show) {
+    if (!this.subtitleEnabled) {
       this.subtitle.hide();
       return;
     }
-    // With controls on screen the subtitle gets three quarters of the width;
-    // alone it can use the full status bar.
+    // The icon stays visible at all times; only the text after it changes.
     const max = this.controlsVisible ? SUBTITLE_MAX : SUBTITLE_FULL_MAX;
-    this.subtitle.text = `$(comment) ${truncate(this.subtitleText, max)}`;
-    this.subtitle.tooltip = this.subtitleText;
+    const text = this.subtitleText ? ` ${truncate(this.subtitleText, max)}` : "";
+    this.subtitle.text = `$(comment)${text}`;
+    this.subtitle.tooltip = this.subtitleText || t("当前字幕");
     this.subtitle.show();
   }
 
