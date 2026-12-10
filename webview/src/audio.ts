@@ -32,6 +32,8 @@ export class AudioEngine {
   private waitingTimer?: number;
   private videoContainer: HTMLElement | null = null;
   private mediaKind: "audio" | "video" = "audio";
+  private forceAudio = false;
+  private videoProbe?: HTMLVideoElement;
 
   onTime?: (position: number, duration: number) => void;
 
@@ -88,6 +90,7 @@ export class AudioEngine {
   load(request: LoadRequest): void {
     this.lastRequest = request;
     this.retries = 0;
+    this.forceAudio = false;
     this.startLoad(request);
   }
 
@@ -97,9 +100,12 @@ export class AudioEngine {
       postPlayerEvent({ type: "error", message: "音频地址为空，无法播放。" });
       return;
     }
-    this.mediaKind = item.mediaKind === "video" && this.supportsVideo(item.remoteUrl || item.url)
-      ? "video"
-      : "audio";
+    this.mediaKind =
+      item.mediaKind === "video" &&
+      !this.forceAudio &&
+      this.supportsVideo(item.remoteUrl || item.url)
+        ? "video"
+        : "audio";
     this.ensureElement(this.mediaKind);
     this.updateStage();
     this.loading = true;
@@ -138,17 +144,23 @@ export class AudioEngine {
   }
 
   private updateStage(): void {
+    const stage = this.videoContainer?.parentElement as HTMLElement | null;
     if (this.mediaKind === "video" && this.videoContainer) {
+      if (stage) stage.style.display = "block";
       if (this.audio.parentElement !== this.videoContainer) {
         this.videoContainer.appendChild(this.audio);
       }
       return;
     }
     this.audio.parentElement?.removeChild(this.audio);
+    if (stage) stage.style.display = "none";
   }
 
   /** Chromium reports "" for containers it cannot demux. */
   private supportsVideo(source: string): boolean {
+    // Probe with a real <video> element: an <audio> element always reports
+    // "" for video MIME types.
+    this.videoProbe ||= document.createElement("video");
     const ext = (source.split("?")[0].match(/\.([a-z0-9]{2,5})$/i)?.[1] || "").toLowerCase();
     const types: Record<string, string> = {
       mp4: "video/mp4",
@@ -160,7 +172,7 @@ export class AudioEngine {
       mkv: "video/x-matroska",
       avi: "video/x-msvideo",
     };
-    return this.audio.canPlayType(types[ext] || "video/mp4") !== "";
+    return this.videoProbe.canPlayType(types[ext] || "video/mp4") !== "";
   }
 
   handleControl(action: "play" | "pause" | "seek", position?: number): void {
@@ -338,6 +350,16 @@ export class AudioEngine {
     if (code === 2) {
       // Transient network failure: retry with backoff before surfacing it.
       this.scheduleRetry(message);
+      return;
+    }
+    if (code === 4 && this.mediaKind === "video" && !this.forceAudio && this.lastRequest) {
+      // The video container/codec is unsupported: fall back to audio-only.
+      this.forceAudio = true;
+      this.startLoad({
+        ...this.lastRequest,
+        autoplay: true,
+        position: this.lastKnownPosition,
+      });
       return;
     }
     this.lastPlaying = false;

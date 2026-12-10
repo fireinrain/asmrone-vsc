@@ -1447,9 +1447,7 @@ export function App() {
         )}
       </main>
 
-      <div
-        className={`video-stage${player?.current?.mediaKind === "video" ? " has-video" : ""}`}
-      >
+      <div className="video-stage">
         <div className="video-surface" ref={videoStageRef} />
         <button
           type="button"
