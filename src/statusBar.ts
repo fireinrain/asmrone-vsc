@@ -104,7 +104,7 @@ export class StatusBar {
         repeat === "off" ? t("循环：关闭") : repeat === "one" ? t("循环：单曲") : t("循环：列表");
       this.shuffle.text = this.state?.shuffle
         ? "$(arrow-swap)"
-        : "$(arrow-swap)$(circle-slash)";
+        : "$(arrow-swap)\u20E5";
       this.shuffle.tooltip = this.state?.shuffle ? t("随机播放：开启") : t("随机播放：关闭");
       this.favorite.text = this.isFavorite(current.workId) ? "$(heart-filled)" : "$(heart)";
       this.favorite.tooltip = this.isFavorite(current.workId)
