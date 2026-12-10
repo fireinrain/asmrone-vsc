@@ -26,7 +26,6 @@ import type {
   ReviewState,
   SearchParams,
   SortOrder,
-  SubtitleTrack,
   WorkListResult,
   WorkSummary,
 } from "../../shared/protocol";
@@ -190,17 +189,17 @@ export function App() {
     [pushToast],
   );
 
-  const loadSubtitles = useCallback(async (subtitle?: SubtitleTrack) => {
+  const loadSubtitles = useCallback(async (url?: string) => {
     const request = ++subtitleRequestRef.current;
     setSubtitleCues([]);
     setSubtitleError("");
-    if (!subtitle) {
+    if (!url) {
       setSubtitleLoading(false);
       return;
     }
     setSubtitleLoading(true);
     try {
-      const response = await fetch(subtitle.url);
+      const response = await fetch(url);
       if (!response.ok) throw new Error(`字幕载入失败（HTTP ${response.status}）`);
       const text = await response.text();
       if (request !== subtitleRequestRef.current) return;
@@ -457,7 +456,7 @@ export function App() {
   }, [sleepEndsAt, pushToast]);
 
   const currentTrackKey = player?.current?.key || "";
-  const currentSubtitle = player?.current?.subtitle;
+  const currentSubtitleUrl = player?.current?.subtitle?.url || "";
 
   useEffect(() => {
     if (!currentTrackKey) {
@@ -467,8 +466,10 @@ export function App() {
       setSubtitleLoading(false);
       return;
     }
-    void loadSubtitles(currentSubtitle);
-  }, [currentTrackKey, currentSubtitle, loadSubtitles]);
+    // Depend on the URL string: playerState messages recreate the subtitle
+    // object on every play/pause, which used to reload the panel each time.
+    void loadSubtitles(currentSubtitleUrl || undefined);
+  }, [currentTrackKey, currentSubtitleUrl, loadSubtitles]);
 
   const activeCueIndex = useMemo(
     () => findActiveCue(subtitleCues, livePosition),
