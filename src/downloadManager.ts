@@ -153,6 +153,56 @@ export function selectResources(
     .flatMap((group) => group.resources);
 }
 
+/** Prefers real subtitle files over plain text scripts. */
+function subtitleRank(resource: MediaResource): number {
+  if (resource.format === "vtt") return 0;
+  if (resource.format === "srt") return 1;
+  if (resource.format === "txt") return 2;
+  return 3;
+}
+
+/**
+ * Pairs each media resource with at most one subtitle, so a download never
+ * contains more subtitles than the audio it actually includes.
+ */
+export function matchSubtitles(
+  media: MediaResource[],
+  texts: MediaResource[],
+): Map<string, MediaResource> {
+  const result = new Map<string, MediaResource>();
+  const used = new Set<string>();
+  for (const item of media) {
+    const target = item.subtitle?.remoteUrl;
+    if (!target) continue;
+    const exact = texts.find((text) => text.remoteUrl === target && !used.has(text.key));
+    if (exact) {
+      result.set(item.key, exact);
+      used.add(exact.key);
+    }
+  }
+  const ranked = [...texts].sort((a, b) => subtitleRank(a) - subtitleRank(b));
+  for (const item of media) {
+    if (result.has(item.key)) continue;
+    const base = stripExtension(item.title).toLowerCase();
+    if (!base) continue;
+    const match = ranked.find((text) => {
+      if (used.has(text.key)) return false;
+      const textBase = stripExtension(text.title).toLowerCase();
+      return (
+        textBase === base ||
+        textBase.startsWith(`${base}.`) ||
+        textBase.startsWith(`${base} `) ||
+        textBase.startsWith(`${base}_`)
+      );
+    });
+    if (match) {
+      result.set(item.key, match);
+      used.add(match.key);
+    }
+  }
+  return result;
+}
+
 function buildFiles(
   detail: WorkDetail,
   tracks: WorkTracks,
@@ -179,9 +229,26 @@ function buildFiles(
     files.push(file);
   };
 
-  const resources = selectResources(tracks, preference);
-  if (resources.length) {
+  const selected = selectResources(tracks, preference);
+  if (selected.length) {
+    const mediaResources = selected.filter(
+      (resource) => resource.kind === "audio" || resource.kind === "video",
+    );
+    const textResources = selected.filter((resource) => resource.kind === "text");
+    const otherResources = selected.filter(
+      (resource) =>
+        resource.kind !== "audio" && resource.kind !== "video" && resource.kind !== "text",
+    );
+    const subtitles = mediaResources.length
+      ? matchSubtitles(mediaResources, textResources)
+      : new Map<string, MediaResource>();
+    const resources = [
+      ...mediaResources,
+      ...(mediaResources.length ? [...subtitles.values()] : textResources),
+      ...otherResources,
+    ];
     for (const resource of resources) {
+      const subtitle = subtitles.get(resource.key);
       const ext = resource.format
         ? `.${resource.format}`
         : extFromName(resource.title) || extFromUrl(resource.remoteUrl);
@@ -204,9 +271,12 @@ function buildFiles(
         folderTitle: groupTitle,
         trackTitle: resource.title,
         duration: resource.duration,
-        subtitleUrl: resource.subtitle?.remoteUrl,
-        subtitleTitle: resource.subtitle?.title,
-        subtitleFormat: resource.subtitle?.format,
+        subtitleUrl: subtitle?.remoteUrl,
+        subtitleTitle: subtitle?.title,
+        subtitleFormat:
+          subtitle?.format === "vtt" || subtitle?.format === "srt"
+            ? subtitle.format
+            : undefined,
       });
     }
     // Link each downloaded subtitle file to its audio track in the manifest.
