@@ -3316,7 +3316,7 @@ input[type="radio"] {
 }
 
 .subtitle-row.active .subtitle-text {
-  color: var(--subtitle-color, var(--asmr-accent));
+  color: var(--subtitle-highlight-color, var(--asmr-accent));
 }
 
 /* Background cropper ------------------------------------------------------- */
@@ -3358,4 +3358,68 @@ input[type="radio"] {
 
 .crop-zoom {
   margin-top: 4px;
+}
+
+/* In-panel subtitle appearance -------------------------------------------- */
+
+.subtitle-appearance {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--asmr-border);
+}
+
+.subtitle-setting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--asmr-muted);
+  font-size: 9.5px;
+}
+
+.subtitle-setting > span {
+  width: 26px;
+  flex-shrink: 0;
+}
+
+.subtitle-setting .range {
+  flex: 1;
+  min-width: 0;
+}
+
+.subtitle-setting b {
+  width: 36px;
+  flex-shrink: 0;
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.subtitle-appearance .color-input {
+  width: 30px;
+  height: 20px;
+}
+
+.subtitle-appearance-hint {
+  color: var(--asmr-muted);
+  font-size: 8.5px;
+  opacity: 0.8;
+}
+
+/* The progress dot blinks while audio is actually playing. */
+.progress-range.is-playing::-webkit-slider-thumb {
+  animation: asmr-thumb-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes asmr-thumb-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
 }

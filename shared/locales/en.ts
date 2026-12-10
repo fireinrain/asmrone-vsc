@@ -447,4 +447,17 @@ export const en: Record<string, string> = {
   "播放器可视区域": "Player viewport",
   "缩放": "Zoom",
   "拖动图片选择想要的位置,滚轮或滑杆缩放;方框代表播放器整个界面。": "Drag the image to choose the visible part; scroll or use the slider to zoom. The frame is the whole player.",
+
+  "字幕外观": "Subtitle appearance",
+  "颜色": "Color",
+  "大小": "Size",
+  "文字": "Text",
+  "背景": "Background",
+  "恢复默认": "Restore defaults",
+  "字幕弹窗外观": "Subtitle panel appearance",
+
+  "高亮颜色": "Highlight color",
+  "高亮": "Highlight",
+  "跟随主题": "Follow theme",
+  "仅影响字幕弹窗，不影响编辑器底部状态栏的字幕大小。": "Affects only the subtitle panel, not the status-bar subtitle.",
 };

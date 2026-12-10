@@ -97,6 +97,17 @@ export const THEME_NAMES: ThemeName[] = [
   "teal",
 ];
 
+/** Accent hex per theme, mirroring the CSS variables. */
+export const THEME_ACCENTS: Record<ThemeName, string> = {
+  red: "#e5484d",
+  blue: "#4f8cff",
+  green: "#3fb27f",
+  purple: "#a06bff",
+  amber: "#e0a458",
+  pink: "#f06aa8",
+  teal: "#2fb8c0",
+};
+
 export type Language = "zh-cn" | "zh-tw" | "en" | "ja";
 
 export const LANGUAGE_NAMES: Language[] = ["zh-cn", "zh-tw", "en", "ja"];
@@ -136,6 +147,8 @@ export interface AppSettings {
   subtitleStatusBar: boolean;
   /** Subtitle panel appearance. */
   subtitleColor: string;
+  /** Empty follows the current theme accent. */
+  subtitleHighlightColor: string;
   subtitleFontSize: number;
   subtitleTextOpacity: number;
   subtitleBackgroundOpacity: number;
@@ -528,6 +541,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   subtitles: true,
   subtitleStatusBar: true,
   subtitleColor: "#e0e0e0",
+  subtitleHighlightColor: "",
   subtitleFontSize: 11,
   subtitleTextOpacity: 100,
   subtitleBackgroundOpacity: 100,

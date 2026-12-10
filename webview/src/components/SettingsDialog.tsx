@@ -7,6 +7,8 @@ import type {
   ProxyTestResult,
 } from "../../../shared/protocol";
 import { LANGUAGE_NAMES } from "../../../shared/protocol";
+import { DEFAULT_SETTINGS } from "../../../shared/protocol";
+import { THEME_ACCENTS } from "../../../shared/protocol";
 import { LANGUAGE_LABELS } from "../../../shared/i18n";
 import { getErrorMessage } from "../vscode";
 import { BackgroundCropDialog, type CropResult } from "./BackgroundCropDialog";
@@ -180,6 +182,7 @@ export function SettingsDialog({
         showStatusBar: form.showStatusBar,
         subtitleStatusBar: form.subtitleStatusBar,
         subtitleColor: form.subtitleColor,
+        subtitleHighlightColor: form.subtitleHighlightColor,
         subtitleFontSize: form.subtitleFontSize,
         subtitleTextOpacity: form.subtitleTextOpacity,
         subtitleBackgroundOpacity: form.subtitleBackgroundOpacity,
@@ -537,7 +540,7 @@ export function SettingsDialog({
       </div>
 
       <div className="settings-section">
-        <div className="settings-section-title">字幕</div>
+        <div className="settings-section-title">字幕弹窗外观</div>
         <div className="settings-grid">
           <label className="field">
             <span>文字颜色</span>
@@ -568,6 +571,28 @@ export function SettingsDialog({
           </label>
         </div>
         <label className="field">
+          <span>高亮颜色</span>
+          <div className="input-with-button">
+            <input
+              type="color"
+              className="color-input"
+              value={form.subtitleHighlightColor || THEME_ACCENTS[form.theme]}
+              onChange={(event) =>
+                patch({ subtitleHighlightColor: event.target.value })
+              }
+            />
+            <input
+              className="text-input"
+              value={form.subtitleHighlightColor}
+              placeholder="跟随主题"
+              onChange={(event) =>
+                patch({ subtitleHighlightColor: event.target.value })
+              }
+            />
+          </div>
+        </label>
+        <div className="field-hint">仅影响字幕弹窗，不影响编辑器底部状态栏的字幕大小。</div>
+        <label className="field">
           <span>文字透明度：{form.subtitleTextOpacity}%</span>
           <input
             type="range"
@@ -591,6 +616,21 @@ export function SettingsDialog({
             }
           />
         </label>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          onClick={() =>
+            patch({
+              subtitleColor: DEFAULT_SETTINGS.subtitleColor,
+              subtitleHighlightColor: DEFAULT_SETTINGS.subtitleHighlightColor,
+              subtitleFontSize: DEFAULT_SETTINGS.subtitleFontSize,
+              subtitleTextOpacity: DEFAULT_SETTINGS.subtitleTextOpacity,
+              subtitleBackgroundOpacity: DEFAULT_SETTINGS.subtitleBackgroundOpacity,
+            })
+          }
+        >
+          恢复默认
+        </button>
       </div>
 
       <div className="settings-section">

@@ -172,6 +172,8 @@ export function readSettings(): AppSettings {
       DEFAULT_SETTINGS.subtitleStatusBar,
     ),
     subtitleColor: config.get<string>("subtitleColor", DEFAULT_SETTINGS.subtitleColor) || DEFAULT_SETTINGS.subtitleColor,
+    subtitleHighlightColor:
+      config.get<string>("subtitleHighlightColor", DEFAULT_SETTINGS.subtitleHighlightColor) || "",
     subtitleFontSize: clamp(
       config.get<number>("subtitleFontSize", DEFAULT_SETTINGS.subtitleFontSize),
       8,

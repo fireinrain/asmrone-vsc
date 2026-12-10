@@ -199,7 +199,7 @@ export function PlayerBar({
       <div className="player-progress">
         <span className="time">{formatDuration(shownPosition)}</span>
         <input
-          className="range progress-range"
+          className={`range progress-range${player.playing ? " is-playing" : ""}`}
           type="range"
           min={0}
           max={Math.max(1, total)}

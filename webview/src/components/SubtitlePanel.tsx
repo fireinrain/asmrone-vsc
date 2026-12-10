@@ -1,6 +1,16 @@
-import { Captions, Loader2, Sparkle, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { Captions, Loader2, Palette, Sparkle, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { DEFAULT_SETTINGS, type AppSettings } from "../../../shared/protocol";
 import { type SubtitleCue, formatCueTime } from "../subtitles";
+
+type SubtitleAppearance = Pick<
+  AppSettings,
+  | "subtitleColor"
+  | "subtitleHighlightColor"
+  | "subtitleFontSize"
+  | "subtitleTextOpacity"
+  | "subtitleBackgroundOpacity"
+>;
 
 interface SubtitlePanelProps {
   title: string;
@@ -10,6 +20,10 @@ interface SubtitlePanelProps {
   pendingIndex: number;
   loading: boolean;
   error?: string;
+  appearance: SubtitleAppearance;
+  /** Theme accent shown when no explicit highlight colour is set. */
+  themeAccent: string;
+  onAppearanceChange: (patch: Partial<AppSettings>) => void;
   onSeek: (time: number) => void;
   onClose: () => void;
 }
@@ -26,11 +40,15 @@ export function SubtitlePanel({
   pendingIndex,
   loading,
   error,
+  appearance,
+  themeAccent,
+  onAppearanceChange,
   onSeek,
   onClose,
 }: SubtitlePanelProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const focusIndex = activeIndex >= 0 ? activeIndex : pendingIndex;
 
   useEffect(() => {
@@ -58,10 +76,102 @@ export function SubtitlePanel({
           字幕
           {cues.length > 0 && <span className="subtitle-count">{cues.length} 句</span>}
         </div>
+        <button
+          type="button"
+          className={`icon-btn${appearanceOpen ? " active" : ""}`}
+          onClick={() => setAppearanceOpen((value) => !value)}
+          title="字幕外观"
+        >
+          <Palette size={13} />
+        </button>
         <button type="button" className="icon-btn" onClick={onClose} title="关闭字幕">
           <X size={14} />
         </button>
       </div>
+
+      {appearanceOpen && (
+        <div className="subtitle-appearance">
+          <label className="subtitle-setting">
+            <span>颜色</span>
+            <input
+              type="color"
+              className="color-input"
+              value={appearance.subtitleColor}
+              onChange={(event) => onAppearanceChange({ subtitleColor: event.target.value })}
+            />
+          </label>
+          <label className="subtitle-setting">
+            <span>高亮</span>
+            <input
+              type="color"
+              className="color-input"
+              value={appearance.subtitleHighlightColor || themeAccent}
+              onChange={(event) =>
+                onAppearanceChange({ subtitleHighlightColor: event.target.value })
+              }
+            />
+          </label>
+          <label className="subtitle-setting">
+            <span>大小</span>
+            <input
+              type="range"
+              className="range"
+              min={8}
+              max={24}
+              value={appearance.subtitleFontSize}
+              onChange={(event) =>
+                onAppearanceChange({ subtitleFontSize: Number(event.target.value) })
+              }
+            />
+            <b>{appearance.subtitleFontSize}px</b>
+          </label>
+          <label className="subtitle-setting">
+            <span>文字</span>
+            <input
+              type="range"
+              className="range"
+              min={0}
+              max={100}
+              value={appearance.subtitleTextOpacity}
+              onChange={(event) =>
+                onAppearanceChange({ subtitleTextOpacity: Number(event.target.value) })
+              }
+            />
+            <b>{appearance.subtitleTextOpacity}%</b>
+          </label>
+          <label className="subtitle-setting">
+            <span>背景</span>
+            <input
+              type="range"
+              className="range"
+              min={0}
+              max={100}
+              value={appearance.subtitleBackgroundOpacity}
+              onChange={(event) =>
+                onAppearanceChange({ subtitleBackgroundOpacity: Number(event.target.value) })
+              }
+            />
+            <b>{appearance.subtitleBackgroundOpacity}%</b>
+          </label>
+          <div className="subtitle-appearance-hint">仅影响字幕弹窗，不影响状态栏字幕。</div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() =>
+              onAppearanceChange({
+                subtitleColor: DEFAULT_SETTINGS.subtitleColor,
+                subtitleHighlightColor: DEFAULT_SETTINGS.subtitleHighlightColor,
+                subtitleFontSize: DEFAULT_SETTINGS.subtitleFontSize,
+                subtitleTextOpacity: DEFAULT_SETTINGS.subtitleTextOpacity,
+                subtitleBackgroundOpacity: DEFAULT_SETTINGS.subtitleBackgroundOpacity,
+              })
+            }
+          >
+            恢复默认
+          </button>
+        </div>
+      )}
+
       <div className="subtitle-list" ref={listRef}>
         {loading && (
           <div className="subtitle-state">

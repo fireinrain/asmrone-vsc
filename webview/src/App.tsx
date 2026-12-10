@@ -34,6 +34,7 @@ import {
   DEFAULT_SETTINGS,
   REVIEW_PROGRESS_LABELS,
   REVIEW_PROGRESS_VALUES,
+  THEME_ACCENTS,
 } from "../../shared/protocol";
 import { setLanguage } from "../../shared/i18n";
 import { AudioEngine } from "./audio";
@@ -158,6 +159,8 @@ export function App() {
   const tagsTriedRef = useRef(false);
   const loadingMoreRef = useRef(false);
   const toastIdRef = useRef(1);
+  const appearanceTimerRef = useRef<number>();
+  const pendingAppearanceRef = useRef<Partial<AppSettings>>({});
   const loadMoreRef = useRef<() => void>(() => {});
   const openFavoriteRef = useRef<(workId: number) => void>(() => {});
   const subtitleRequestRef = useRef(0);
@@ -421,6 +424,11 @@ export function App() {
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--subtitle-color", settings.subtitleColor);
+    if (settings.subtitleHighlightColor) {
+      root.style.setProperty("--subtitle-highlight-color", settings.subtitleHighlightColor);
+    } else {
+      root.style.removeProperty("--subtitle-highlight-color");
+    }
     root.style.setProperty("--subtitle-font-size", `${settings.subtitleFontSize}px`);
     root.style.setProperty(
       "--subtitle-text-opacity",
@@ -432,6 +440,7 @@ export function App() {
     );
   }, [
     settings.subtitleColor,
+    settings.subtitleHighlightColor,
     settings.subtitleFontSize,
     settings.subtitleTextOpacity,
     settings.subtitleBackgroundOpacity,
@@ -844,6 +853,22 @@ export function App() {
       label ? `已设置定时停止：${label}。` : "已设置定时停止。",
       "success",
     );
+  };
+
+  // Subtitle appearance is previewed immediately and persisted after a pause.
+  const updateSubtitleAppearance = (patch: Partial<AppSettings>) => {
+    pendingAppearanceRef.current = { ...pendingAppearanceRef.current, ...patch };
+    setSettings((previous) => ({ ...previous, ...patch }));
+    if (appearanceTimerRef.current) window.clearTimeout(appearanceTimerRef.current);
+    appearanceTimerRef.current = window.setTimeout(() => {
+      appearanceTimerRef.current = undefined;
+      const pending = pendingAppearanceRef.current;
+      pendingAppearanceRef.current = {};
+      if (!Object.keys(pending).length) return;
+      void rpc<AppSettings>("settings/updateMany", { settings: pending })
+        .then((next) => setSettings(next))
+        .catch((error) => pushToast(getErrorMessage(error), "error"));
+    }, 400);
   };
 
   const playWork = async (workId: number, folder?: string, startIndex = 0) => {
@@ -1401,6 +1426,15 @@ export function App() {
           pendingIndex={pendingCueIndex}
           loading={subtitleLoading}
           error={subtitleError || undefined}
+          appearance={{
+            subtitleColor: settings.subtitleColor,
+            subtitleHighlightColor: settings.subtitleHighlightColor,
+            subtitleFontSize: settings.subtitleFontSize,
+            subtitleTextOpacity: settings.subtitleTextOpacity,
+            subtitleBackgroundOpacity: settings.subtitleBackgroundOpacity,
+          }}
+          themeAccent={THEME_ACCENTS[settings.theme]}
+          onAppearanceChange={updateSubtitleAppearance}
           onSeek={seekTo}
           onClose={() => setSubtitlesOpen(false)}
         />
