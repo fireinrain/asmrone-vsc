@@ -955,7 +955,7 @@ export class Router {
     if (!keys.length) return;
     const names = keys.map((key) => `asmrOne.${key}`).join("、");
     this.ctx.toast(
-      `无法写入 ${names}：当前 VS Code 实例没有注册该配置。已保存到扩展存储并生效，请重新加载窗口后再尝试保存到设置。`,
+      `无法写入 ${names}：当前 VS Code 窗口没有注册这些配置。已保存到扩展存储并生效（重启后仍然有效）。如需写入设置，请执行「开发人员: 重新加载窗口」或完全退出并重启 VS Code。`,
       "error",
     );
   }
