@@ -495,7 +495,20 @@ export class Router {
   }
 
   private statsSnapshot(): ListeningStats {
-    return { ...this.ctx.store.getStats(), favoriteCount: this.favoriteIds.size };
+    const stats = this.ctx.store.getStats();
+    return {
+      ...stats,
+      favoriteCount: this.favoriteIds.size,
+      topWorks: stats.topWorks.map((work) => {
+        const remote = work.coverRemoteUrl || "";
+        const coverUrl = remote.startsWith("local:")
+          ? this.ctx.media.localUrl(remote.slice(6))
+          : remote
+            ? this.ctx.media.imageUrl(remote)
+            : "";
+        return { ...work, coverUrl };
+      }),
+    };
   }
 
   private resetStats(): ListeningStats {

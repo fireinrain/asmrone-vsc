@@ -34,9 +34,12 @@ interface StatsWork {
   title: string;
   circle: string;
   vas: string[];
-  coverUrl: string;
   seconds: number;
   plays: number;
+  /** Upstream cover URL or `local:<path>`; survives media-server restarts. */
+  coverRemote?: string;
+  /** Legacy per-session media URL, only used for migration. */
+  coverUrl?: string;
 }
 
 interface StatsNamed {
@@ -125,6 +128,20 @@ export class Store {
     this.history = Array.isArray(raw.history) ? raw.history : [];
     this.savedPlayer = raw.player;
     this.stats = { ...emptyStats(), ...(raw.stats || {}) };
+    // Older entries stored a per-session media-server URL. Recover the
+    // upstream URL (or local path) so covers survive a restart.
+    for (const entry of Object.values(this.stats.works)) {
+      if (entry.coverRemote || !entry.coverUrl) continue;
+      try {
+        const parsed = new URL(entry.coverUrl);
+        const remote = parsed.searchParams.get("u");
+        const local = parsed.searchParams.get("p");
+        if (remote) entry.coverRemote = remote;
+        else if (local) entry.coverRemote = `local:${local}`;
+      } catch {
+        // Not a media-server URL; leave it empty.
+      }
+    }
   }
 
   get saved(): SavedPlayer | undefined {
@@ -152,7 +169,14 @@ export class Store {
 
   /** Counts a track start and indexes the work / circle / voice actor. */
   recordPlay(
-    work: { id: number; title: string; circleName: string; vas: string[]; coverUrl: string },
+    work: {
+      id: number;
+      title: string;
+      circleName: string;
+      vas: string[];
+      coverUrl: string;
+      coverRemoteUrl?: string;
+    },
     trackTitle: string,
   ): void {
     const stats = this.stats;
@@ -167,14 +191,13 @@ export class Store {
         title: work.title,
         circle: work.circleName,
         vas: work.vas,
-        coverUrl: work.coverUrl,
         seconds: 0,
         plays: 0,
       });
     entry.title = work.title;
     entry.circle = work.circleName;
     entry.vas = work.vas;
-    entry.coverUrl = work.coverUrl;
+    if (work.coverRemoteUrl) entry.coverRemote = work.coverRemoteUrl;
     entry.plays += 1;
 
     if (work.circleName) {
@@ -236,7 +259,8 @@ export class Store {
         workId: Number(id),
         title: entry.title,
         circle: entry.circle,
-        coverUrl: entry.coverUrl,
+        coverUrl: "",
+        coverRemoteUrl: entry.coverRemote || "",
         seconds: entry.seconds,
         plays: entry.plays,
       }))

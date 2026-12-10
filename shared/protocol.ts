@@ -395,6 +395,8 @@ export interface StatsWorkEntry {
   title: string;
   circle: string;
   coverUrl: string;
+  /** Upstream cover URL, or `local:<path>` for downloaded works. */
+  coverRemoteUrl?: string;
   seconds: number;
   plays: number;
 }

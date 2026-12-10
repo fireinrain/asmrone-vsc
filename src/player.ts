@@ -190,6 +190,7 @@ export class PlayerManager {
           circleName: "",
           vas: [],
           coverUrl: item.coverUrl,
+          coverRemoteUrl: item.coverRemoteUrl,
         },
         item.trackTitle,
       );
