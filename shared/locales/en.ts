@@ -314,4 +314,12 @@ export const en: Record<string, string> = {
   "分钟": "min",
   "分": "min",
   "秒": "s",
+
+  "图片": "Images",
+  "其他": "Other",
+  "正在载入…": "Loading…",
+  "暂不支持预览 PDF。": "PDF preview is not supported.",
+  "暂不支持预览此格式。": "Preview is not supported for this format.",
+  "可以使用「在浏览器打开」查看。": "Use \"Open in browser\" to view it.",
+  "这个作品暂时没有可展示的资源。": "No resources to show for this work.",
 };

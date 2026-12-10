@@ -12,6 +12,7 @@ import type {
   PlayerState,
   ProxyResolution,
   ProxyTestResult,
+  QueueItem,
   QueueState,
   ReviewState,
   SearchParams,
@@ -213,6 +214,10 @@ export class Router {
         return this.playWork(p);
       case "work/enqueue":
         return this.enqueueWork(p);
+      case "work/playGroup":
+        return this.playGroup(p);
+      case "work/enqueueGroup":
+        return this.enqueueGroup(p);
       case "work/openExternal":
         return this.openExternal(p);
       case "player/state":
@@ -589,6 +594,50 @@ export class Router {
     const workId = Math.floor(num(p.workId, 0));
     if (!workId) throw new Error("缺少作品 ID。");
     const state = await this.ctx.player.enqueueWork(workId, str(p.folder) || undefined);
+    this.ctx.toast("已加入播放队列。", "success");
+    return state;
+  }
+
+  private async groupItems(
+    p: Params,
+  ): Promise<{ groupKey: string; items: QueueItem[] }> {
+    const workId = Math.floor(num(p.workId, 0));
+    if (!workId) throw new Error("缺少作品 ID。");
+    const groupKey = str(p.group);
+    const work = await this.ctx.library.getDetail(workId);
+    const tracks = await this.ctx.library.getTracks(work);
+    const group =
+      tracks.groups.find((entry) => entry.key === groupKey) ||
+      tracks.groups.find((entry) => entry.kind === "media");
+    if (!group) throw new Error("找不到可播放的资源。");
+    const items: QueueItem[] = group.resources
+      .filter((resource) => resource.kind === "audio" || resource.kind === "video")
+      .map((resource) => ({
+        key: resource.key,
+        workId,
+        workTitle: work.title,
+        trackTitle: resource.title,
+        url: resource.url,
+        remoteUrl: resource.remoteUrl,
+        duration: resource.duration,
+        coverUrl: work.coverUrl,
+        coverRemoteUrl: work.coverRemoteUrl || "",
+        folder: group.key,
+        sourceId: work.sourceId,
+        subtitle: resource.subtitle,
+      }));
+    if (!items.length) throw new Error("这个分组没有可播放的媒体。");
+    return { groupKey: group.key, items };
+  }
+
+  private async playGroup(p: Params): Promise<PlayerState> {
+    const { items } = await this.groupItems(p);
+    return this.ctx.player.playItems(items, Math.max(0, Math.floor(num(p.startIndex, 0))));
+  }
+
+  private async enqueueGroup(p: Params): Promise<QueueState> {
+    const { items } = await this.groupItems(p);
+    const state = this.ctx.player.enqueueItems(items);
     this.ctx.toast("已加入播放队列。", "success");
     return state;
   }

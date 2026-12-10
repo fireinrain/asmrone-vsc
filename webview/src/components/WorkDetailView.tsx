@@ -1,51 +1,70 @@
 import {
   ArrowLeft,
+  Captions,
   Clock,
   Download,
   ExternalLink,
+  Eye,
+  FileQuestion,
+  FileText,
   FolderPlus,
   Heart,
+  Image as ImageIcon,
   ListPlus,
   Play,
   Sparkles,
   Star,
 } from "lucide-react";
 import { useState } from "react";
-import type { ReviewState } from "../../../shared/protocol";
+import type { MediaResource, ReviewState } from "../../../shared/protocol";
 import { REVIEW_PROGRESS_LABELS } from "../../../shared/protocol";
 import type { DetailPayload } from "../types";
 import { formatBytes, formatCount, formatDate, formatDuration, truncate } from "../types";
+import { ResourcePreviewDialog } from "./ResourcePreviewDialog";
 
 interface WorkDetailViewProps {
   detail: DetailPayload;
   review: ReviewState;
   onBack: () => void;
-  onPlay: (folder: string, startIndex: number) => void;
-  onEnqueue: (folder: string) => void;
+  onPlayGroup: (group: string, startIndex: number) => void;
+  onEnqueueGroup: (group: string) => void;
   onFavorite: () => void;
   onAddToPlaylist: () => void;
   onDownload: () => void;
   onOpenExternal: () => void;
+  onOpenResource: (url: string) => void;
+}
+
+function isPlayable(resource: MediaResource): boolean {
+  return resource.kind === "audio" || resource.kind === "video";
+}
+
+function ResourceIcon({ resource }: { resource: MediaResource }) {
+  if (isPlayable(resource)) return <Play size={13} fill="currentColor" />;
+  if (resource.kind === "text") return <FileText size={13} />;
+  if (resource.kind === "image") return <ImageIcon size={13} />;
+  return <FileQuestion size={13} />;
 }
 
 export function WorkDetailView({
   detail,
   review,
   onBack,
-  onPlay,
-  onEnqueue,
+  onPlayGroup,
+  onEnqueueGroup,
   onFavorite,
   onAddToPlaylist,
   onDownload,
   onOpenExternal,
+  onOpenResource,
 }: WorkDetailViewProps) {
   const { work, tracks } = detail;
-  const [folder, setFolder] = useState(
-    () => tracks.selectedFolder || tracks.folders[0]?.key || "",
-  );
-  const activeFolder =
-    tracks.folders.find((entry) => entry.key === folder) || tracks.folders[0];
-  const activeTracks = activeFolder?.tracks || [];
+  const groups = tracks.groups || [];
+  const [groupKey, setGroupKey] = useState(() => tracks.selectedGroup || groups[0]?.key || "");
+  const [preview, setPreview] = useState<MediaResource | null>(null);
+  const activeGroup = groups.find((entry) => entry.key === groupKey) || groups[0];
+  const resources = activeGroup?.resources || [];
+  const mediaResources = resources.filter(isPlayable);
 
   return (
     <div className="detail-view">
@@ -152,20 +171,25 @@ export function WorkDetailView({
         <button
           type="button"
           className="btn btn-primary grow"
-          onClick={() => onPlay(activeFolder?.key || "", 0)}
-          disabled={!activeTracks.length}
+          onClick={() => onPlayGroup(activeGroup?.key || "", 0)}
+          disabled={!mediaResources.length}
         >
           <Play size={14} fill="currentColor" /> 播放全部
         </button>
         <button
           type="button"
           className="btn grow"
-          onClick={() => onEnqueue(activeFolder?.key || "")}
-          disabled={!activeTracks.length}
+          onClick={() => onEnqueueGroup(activeGroup?.key || "")}
+          disabled={!mediaResources.length}
         >
           <ListPlus size={14} /> 加入队列
         </button>
-        <button type="button" className="btn btn-icon" onClick={onDownload} title="打包下载全部媒体文件">
+        <button
+          type="button"
+          className="btn btn-icon"
+          onClick={onDownload}
+          title="打包下载全部媒体文件"
+        >
           <Download size={14} />
         </button>
         <button type="button" className="btn btn-icon" onClick={onOpenExternal} title="在浏览器打开">
@@ -173,58 +197,84 @@ export function WorkDetailView({
         </button>
       </div>
 
-      {tracks.folders.length > 1 && (
-        <div className="folder-tabs">
-          {tracks.folders.map((entry) => (
+      {groups.length > 0 && (
+        <div className="folder-tabs resource-tabs">
+          {groups.map((entry) => (
             <button
               key={entry.key}
               type="button"
-              className={`folder-tab${entry.key === activeFolder?.key ? " active" : ""}`}
-              onClick={() => setFolder(entry.key)}
+              className={`folder-tab${entry.key === activeGroup?.key ? " active" : ""}`}
+              onClick={() => setGroupKey(entry.key)}
             >
               {entry.title}
-              <span className="folder-count">{entry.tracks.length}</span>
+              <span className="folder-count">{entry.resources.length}</span>
             </button>
           ))}
         </div>
       )}
 
       <div className="track-list">
-        {activeTracks.map((track, index) => (
-          <div
-            key={track.key}
-            className="track-row"
-            role="button"
-            tabIndex={0}
-            onClick={() => onPlay(activeFolder?.key || "", index)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") onPlay(activeFolder?.key || "", index);
-            }}
-          >
-            <span className="track-index">{String(index + 1).padStart(2, "0")}</span>
-            <div className="track-main">
-              <div className="track-title">{truncate(track.title, 70)}</div>
-              <div className="track-sub">
-                {track.duration > 0 && (
-                  <span>
-                    <Clock size={10} /> {formatDuration(track.duration)}
-                  </span>
-                )}
-                {track.size > 0 && <span>{formatBytes(track.size)}</span>}
+        {resources.map((resource) => {
+          const playable = isPlayable(resource);
+          const mediaIndex = playable
+            ? mediaResources.findIndex((entry) => entry.key === resource.key)
+            : -1;
+          return (
+            <div
+              key={resource.key}
+              className="track-row"
+              role="button"
+              tabIndex={0}
+              onClick={() =>
+                playable ? onPlayGroup(activeGroup?.key || "", mediaIndex) : setPreview(resource)
+              }
+              onKeyDown={(event) => {
+                if (event.key !== "Enter") return;
+                if (playable) onPlayGroup(activeGroup?.key || "", mediaIndex);
+                else setPreview(resource);
+              }}
+            >
+              <span className="resource-icon">
+                <ResourceIcon resource={resource} />
+              </span>
+              <div className="track-main">
+                <div className="track-title">{truncate(resource.title, 70)}</div>
+                <div className="track-sub">
+                  <span>{resource.format.toUpperCase() || resource.kind}</span>
+                  {resource.duration > 0 && (
+                    <span>
+                      <Clock size={10} /> {formatDuration(resource.duration)}
+                    </span>
+                  )}
+                  {resource.size > 0 && <span>{formatBytes(resource.size)}</span>}
+                  {resource.subtitle && (
+                    <span>
+                      <Captions size={10} /> 字幕
+                    </span>
+                  )}
+                </div>
               </div>
+              <span className="track-play">
+                {playable ? <Play size={13} fill="currentColor" /> : <Eye size={13} />}
+              </span>
             </div>
-            <span className="track-play">
-              <Play size={13} fill="currentColor" />
-            </span>
-          </div>
-        ))}
-        {!activeTracks.length && (
+          );
+        })}
+        {!resources.length && (
           <div className="state-block">
             <Sparkles size={24} />
-            <p>这个音源暂时没有可播放的音轨。</p>
+            <p>这个作品暂时没有可展示的资源。</p>
           </div>
         )}
       </div>
+
+      {preview && (
+        <ResourcePreviewDialog
+          resource={preview}
+          onClose={() => setPreview(null)}
+          onOpenExternal={onOpenResource}
+        />
+      )}
     </div>
   );
 }

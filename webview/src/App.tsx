@@ -746,6 +746,24 @@ export function App() {
     }
   };
 
+  const playGroup = async (workId: number, group: string, startIndex = 0) => {
+    try {
+      const state = await rpc<PlayerState>("work/playGroup", { workId, group, startIndex });
+      setPlayer(state);
+    } catch (error) {
+      pushToast(getErrorMessage(error), "error");
+    }
+  };
+
+  const enqueueGroup = async (workId: number, group: string) => {
+    try {
+      const state = await rpc<QueueState>("work/enqueueGroup", { workId, group });
+      setQueue(state);
+    } catch (error) {
+      pushToast(getErrorMessage(error), "error");
+    }
+  };
+
   const openFavorite = (work: WorkSummary) => {
     if (auth?.user.isGuest) {
       promptLogin();
@@ -1039,13 +1057,18 @@ export function App() {
             detail={detail}
             review={detail.review}
             onBack={() => setDetail(null)}
-            onPlay={(folder, startIndex) => void playWork(detail.work.id, folder, startIndex)}
-            onEnqueue={(folder) => void enqueueWork(detail.work.id, folder)}
+            onPlayGroup={(group, startIndex) => void playGroup(detail.work.id, group, startIndex)}
+            onEnqueueGroup={(group) => void enqueueGroup(detail.work.id, group)}
             onFavorite={() => openFavorite(detail.work)}
             onAddToPlaylist={() => openAddToPlaylist(detail.work)}
             onDownload={() => void startDownload(detail.work.id)}
             onOpenExternal={() =>
               void rpc("shell/openExternal", { url: detail.work.sourceUrl }).catch((error) =>
+                pushToast(getErrorMessage(error), "error"),
+              )
+            }
+            onOpenResource={(url) =>
+              void rpc("shell/openExternal", { url }).catch((error) =>
                 pushToast(getErrorMessage(error), "error"),
               )
             }

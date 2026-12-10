@@ -227,6 +227,20 @@ export class PlayerManager {
     return this.snapshot();
   }
 
+  /** Appends an already-built queue (e.g. a media resource group). */
+  enqueueItems(items: QueueItem[]): QueueState {
+    if (!items.length) throw new Error("没有可播放的音轨。");
+    const wasEmpty = this.queue.length === 0;
+    this.queue.push(...items);
+    if (wasEmpty) {
+      this.index = 0;
+      this.duration = this.queue[0].duration || 0;
+    }
+    this.broadcastQueue();
+    this.persist();
+    return this.queueSnapshot();
+  }
+
   async enqueueWork(workOrId: WorkSummary | number, folderKey?: string): Promise<QueueState> {    const { work, folder } = await this.library.resolvePlayable(workOrId, folderKey);
     const items = folderToQueue(folder, work);
     if (!items.length) throw new Error("这个作品没有可播放的音频。");

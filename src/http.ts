@@ -47,7 +47,7 @@ export function createAxios(proxy: string, timeout: number): AxiosInstance {
     proxy: false as const,
     maxRedirects: 5,
     headers: {
-      "User-Agent": "ASMR.ONE-VSCode/0.1.14",
+      "User-Agent": "ASMR.ONE-VSCode/0.1.15",
       "Accept-Language": "zh-CN,zh;q=0.9,ja;q=0.8,en;q=0.6",
     },
     validateStatus: (status: number) => status >= 200 && status < 400,

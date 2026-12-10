@@ -1,6 +1,10 @@
 import type {
   AudioFolder,
   AudioTrack,
+  MediaGroupKind,
+  MediaResource,
+  MediaResourceGroup,
+  MediaResourceKind,
   PreferredAudio,
   QueueItem,
   ReviewState,
@@ -110,7 +114,6 @@ function flattenTracks(
       flattenTracks(node.children || [], title ? [...path, title] : path, out, counter);
       continue;
     }
-    if (node.type !== "audio" && node.type !== "text") continue;
     const stream = node.mediaStreamUrl || node.mediaDownloadUrl || "";
     if (!stream) continue;
     out.push({
@@ -130,6 +133,27 @@ interface SubtitleMatch {
 
 function stripExtension(value: string): string {
   return value.replace(/\.[a-z0-9]{2,5}$/i, "").trim().toLowerCase();
+}
+
+function extFromName(name: string): string {
+  const match = /\.([a-z0-9]{2,5})$/i.exec(name || "");
+  return match ? match[1].toLowerCase() : "";
+}
+
+function extFromUrl(url: string): string {
+  try {
+    const match = /\.([a-z0-9]{2,5})$/i.exec(new URL(url).pathname);
+    return match ? match[1].toLowerCase() : "";
+  } catch {
+    return "";
+  }
+}
+
+function toResourceKind(type: string): MediaResourceKind {
+  if (type === "audio" || type === "video" || type === "text" || type === "image") {
+    return type;
+  }
+  return "other";
 }
 
 /**
@@ -278,11 +302,90 @@ export function buildWorkTracks(
   // Folders are already ranked by sound-effect and audio-type preference.
   const selected = folders[0]?.key || "";
 
+  // Every returned file, not just audio: used by the detail tabs.
+  const resources: MediaResource[] = [];
+  flat.forEach((item, index) => {
+    const stream = item.track.mediaStreamUrl || item.track.mediaDownloadUrl || "";
+    if (!stream) return;
+    const title = item.track.title || "未命名";
+    const kind = toResourceKind(item.track.type);
+    const format = extFromName(title) || extFromUrl(stream);
+    const matched = kind === "audio" ? findSubtitle(flat, item) : undefined;
+    resources.push({
+      key: `${work.id}:${item.track.hash || stream || index}`,
+      kind,
+      title,
+      format,
+      size: item.track.size || 0,
+      duration: item.track.duration || 0,
+      url: media.streamUrl(stream),
+      remoteUrl: stream,
+      folder: item.folder,
+      workId: work.id,
+      workTitle: work.title,
+      subtitle: matched
+        ? {
+            title: matched.title,
+            url: media.streamUrl(matched.stream),
+            remoteUrl: matched.stream,
+            format: matched.format,
+          }
+        : undefined,
+    });
+  });
+
+  const groupMap = new Map<string, MediaResourceGroup>();
+  for (const resource of resources) {
+    let key: string;
+    let title: string;
+    let kind: MediaGroupKind;
+    if (resource.kind === "audio" || resource.kind === "video") {
+      key = resource.format || resource.kind;
+      title = key.toUpperCase();
+      kind = "media";
+    } else if (resource.kind === "text") {
+      key = "subtitle";
+      title = "字幕";
+      kind = "subtitle";
+    } else if (resource.kind === "image") {
+      key = "image";
+      title = "图片";
+      kind = "image";
+    } else {
+      key = "other";
+      title = "其他";
+      kind = "other";
+    }
+    const group = groupMap.get(key) || { key, title, kind, resources: [] };
+    group.resources.push(resource);
+    groupMap.set(key, group);
+  }
+  const mediaRank = (key: string): number => {
+    const index = preferredOrder.indexOf(key as PreferredAudio);
+    return index < 0 ? AUDIO_TYPE_ORDER.length : index;
+  };
+  const groupRank = (group: MediaResourceGroup): number =>
+    group.kind === "media"
+      ? mediaRank(group.key)
+      : group.kind === "subtitle"
+        ? 100
+        : group.kind === "image"
+          ? 101
+          : 102;
+  const groups = [...groupMap.values()].sort((a, b) => groupRank(a) - groupRank(b));
+  const selectedGroup =
+    groups.find((group) => group.kind === "media" && group.key === preferred)?.key ||
+    groups.find((group) => group.kind === "media")?.key ||
+    groups[0]?.key ||
+    "";
+
   return {
     workId: work.id,
     workTitle: work.title,
     folders,
     selectedFolder: selected,
+    groups,
+    selectedGroup,
   };
 }
 

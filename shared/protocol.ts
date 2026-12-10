@@ -229,11 +229,42 @@ export interface AudioFolder {
   tracks: AudioTrack[];
 }
 
+export type MediaResourceKind = "audio" | "video" | "text" | "image" | "other";
+
+/** One file returned by the tracks API (audio, video, subtitle, image, pdf…). */
+export interface MediaResource {
+  key: string;
+  kind: MediaResourceKind;
+  title: string;
+  /** Lower-case extension without the dot, e.g. "mp3", "vtt", "pdf". */
+  format: string;
+  size: number;
+  duration: number;
+  url: string;
+  remoteUrl: string;
+  folder: string;
+  workId: number;
+  workTitle: string;
+  subtitle?: SubtitleTrack;
+}
+
+export type MediaGroupKind = "media" | "subtitle" | "image" | "other";
+
+export interface MediaResourceGroup {
+  key: string;
+  title: string;
+  kind: MediaGroupKind;
+  resources: MediaResource[];
+}
+
 export interface WorkTracks {
   workId: number;
   workTitle: string;
   folders: AudioFolder[];
   selectedFolder: string;
+  /** Every returned file, grouped by media format or by subtitle/image/other. */
+  groups: MediaResourceGroup[];
+  selectedGroup: string;
 }
 
 export interface WorkListResult {
