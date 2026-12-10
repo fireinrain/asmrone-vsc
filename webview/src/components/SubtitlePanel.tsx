@@ -76,17 +76,19 @@ export function SubtitlePanel({
           字幕
           {cues.length > 0 && <span className="subtitle-count">{cues.length} 句</span>}
         </div>
-        <button
-          type="button"
-          className={`icon-btn${appearanceOpen ? " active" : ""}`}
-          onClick={() => setAppearanceOpen((value) => !value)}
-          title="字幕外观"
-        >
-          <Palette size={13} />
-        </button>
-        <button type="button" className="icon-btn" onClick={onClose} title="关闭字幕">
-          <X size={14} />
-        </button>
+        <div className="subtitle-header-actions">
+          <button
+            type="button"
+            className={`icon-btn${appearanceOpen ? " active" : ""}`}
+            onClick={() => setAppearanceOpen((value) => !value)}
+            title="字幕外观"
+          >
+            <Palette size={13} />
+          </button>
+          <button type="button" className="icon-btn" onClick={onClose} title="关闭字幕">
+            <X size={14} />
+          </button>
+        </div>
       </div>
 
       {appearanceOpen && (
