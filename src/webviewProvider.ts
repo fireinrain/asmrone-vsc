@@ -99,6 +99,15 @@ export class WebviewProvider {
     });
   }
 
+  /** Shows the sidebar player, or hides the sidebar when it is already visible. */
+  toggle(): void {
+    if (this.view?.visible) {
+      void vscode.commands.executeCommand("workbench.action.toggleSidebarVisibility");
+    } else {
+      this.reveal();
+    }
+  }
+
   reload(): void {
     if (!this.view) return;
     this.ready = false;

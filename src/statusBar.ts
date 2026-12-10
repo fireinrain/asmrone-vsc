@@ -4,6 +4,7 @@ import { t } from "../shared/i18n";
 import { formatDuration } from "./convert";
 
 export class StatusBar {
+  private readonly brand = this.create(-120);
   private readonly previous = this.create(-128);
   private readonly play = this.create(-129);
   private readonly next = this.create(-130);
@@ -32,8 +33,7 @@ export class StatusBar {
     private readonly isFavorite: (workId: number) => boolean,
     private readonly openPlayer: () => void,
   ) {
-    this.previous.text = "$(chevron-left)";
-    this.previous.tooltip = t("上一首");
+    this.previous.text = "$(chevron-left)";    this.previous.tooltip = t("上一首");
     this.previous.command = "asmrOne.previous";
     this.play.text = "$(play)";
     this.play.tooltip = t("播放 / 暂停");
@@ -61,6 +61,10 @@ export class StatusBar {
     this.title.command = "asmrOne.openPlayer";
     this.subtitle.tooltip = t("当前字幕");
     this.subtitle.command = "asmrOne.openPlayer";
+    this.brand.text = "$(music) ASMR.ONE";
+    this.brand.tooltip = "显示 / 隐藏 ASMR.ONE 播放器";
+    this.brand.command = "asmrOne.togglePlayer";
+    this.brand.show();
     this.title.show();
   }
 
@@ -84,11 +88,6 @@ export class StatusBar {
     if (!current) {
       this.hideControls();
       this.subtitle.hide();
-      if (this.controlsVisible) {
-        this.title.text = "$(music) ASMR.ONE";
-        this.title.tooltip = t("打开 ASMR.ONE 播放器");
-        this.title.show();
-      }
       return;
     }
 
@@ -103,6 +102,9 @@ export class StatusBar {
         repeat === "off" ? "$(sync-ignored)" : repeat === "one" ? "$(sync)" : "$(sync)";
       this.repeat.tooltip =
         repeat === "off" ? t("循环：关闭") : repeat === "one" ? t("循环：单曲") : t("循环：列表");
+      this.shuffle.text = this.state?.shuffle
+        ? "$(arrow-swap)"
+        : "$(arrow-swap)$(circle-slash)";
       this.shuffle.tooltip = this.state?.shuffle ? t("随机播放：开启") : t("随机播放：关闭");
       this.favorite.text = this.isFavorite(current.workId) ? "$(heart-filled)" : "$(heart)";
       this.favorite.tooltip = this.isFavorite(current.workId)
@@ -168,7 +170,7 @@ export class StatusBar {
     // The icon stays visible at all times; only the text after it changes.
     const max = this.controlsVisible ? SUBTITLE_MAX : SUBTITLE_FULL_MAX;
     const text = this.subtitleText ? ` ${truncate(this.subtitleText, max)}` : "";
-    this.subtitle.text = `$(comment)${text}`;
+    this.subtitle.text = `$(comment-discussion)${text}`;
     this.subtitle.tooltip = this.subtitleText || t("当前字幕");
     this.subtitle.show();
   }
@@ -207,6 +209,7 @@ export class StatusBar {
 
   dispose(): void {
     for (const item of [
+      this.brand,
       this.previous,
       this.play,
       this.next,

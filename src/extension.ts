@@ -337,6 +337,7 @@ class ExtensionController {
   private registerCommands(): void {
     const commands: Array<[string, (...args: unknown[]) => unknown]> = [
       ["asmrOne.openPlayer", () => this.openPlayer()],
+      ["asmrOne.togglePlayer", () => this.provider.toggle()],
       [
         "asmrOne.search",
         () => {
