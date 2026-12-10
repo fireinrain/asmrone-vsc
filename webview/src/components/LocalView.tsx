@@ -2,6 +2,7 @@ import { FolderOpen, HardDrive, Play, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { LocalWork } from "../../../shared/protocol";
 import { formatBytes, formatDate, truncate } from "../types";
+import { SourceIdBadge } from "./SourceIdBadge";
 
 interface LocalViewProps {
   works: LocalWork[];
@@ -69,6 +70,7 @@ export function LocalView({ works, loading, onPlay, onReveal, onDelete }: LocalV
                 <div className="local-sub">
                   {work.circleName || "未知社团"} · {work.trackCount} 音轨
                 </div>
+                <SourceIdBadge id={work.sourceId} />
                 <div className="local-meta">
                   {formatBytes(work.bytes)}
                   {work.downloadedAt

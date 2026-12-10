@@ -94,6 +94,7 @@ interface LocalManifest {
   workId: number;
   title: string;
   circleName: string;
+  sourceId?: string;
   cover: string;
   sourceUrl: string;
   folders: LocalFolderRecord[];
@@ -371,6 +372,7 @@ function buildManifest(detail: WorkDetail, files: DownloadFile[], bytes: number)
     workId: detail.id,
     title: detail.title,
     circleName: detail.circleName,
+    sourceId: detail.sourceId,
     cover,
     sourceUrl: detail.sourceUrl,
     folders: [...folderMap.values()],
@@ -865,6 +867,7 @@ export class DownloadManager {
           workId: manifest.workId,
           title: manifest.title,
           circleName: manifest.circleName || "",
+          sourceId: manifest.sourceId || "",
           coverUrl: manifest.cover ? this.media.localUrl(path.join(dir, manifest.cover)) : "",
           directory: dir,
           trackCount,

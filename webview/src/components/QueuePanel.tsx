@@ -1,6 +1,7 @@
 import { Play, Trash2, X } from "lucide-react";
 import type { QueueState } from "../../../shared/protocol";
 import { formatDuration, truncate } from "../types";
+import { SourceIdBadge } from "./SourceIdBadge";
 
 interface QueuePanelProps {
   queue: QueueState;
@@ -52,7 +53,10 @@ export function QueuePanel({ queue, onClose, onJump, onRemove, onClear }: QueueP
             </span>
             <div className="queue-main">
               <div className="queue-track">{truncate(item.trackTitle, 60)}</div>
-              <div className="queue-work">{truncate(item.workTitle, 60)}</div>
+              <div className="queue-work">
+                {truncate(item.workTitle, 60)}
+                <SourceIdBadge id={item.sourceId} />
+              </div>
             </div>
             <span className="queue-duration">{formatDuration(item.duration)}</span>
             <button

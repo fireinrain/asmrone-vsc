@@ -29,6 +29,7 @@ import { REVIEW_PROGRESS_LABELS } from "../../../shared/protocol";
 import type { DetailPayload } from "../types";
 import { formatBytes, formatCount, formatDate, formatDuration, truncate } from "../types";
 import { ResourcePreviewDialog } from "./ResourcePreviewDialog";
+import { SourceIdBadge } from "./SourceIdBadge";
 
 interface WorkDetailViewProps {
   detail: DetailPayload;
@@ -177,6 +178,7 @@ export function WorkDetailView({
             {work.nsfw && <span className="chip chip-r18">R18</span>}
           </div>
           <div className="detail-stats">
+            <SourceIdBadge id={work.sourceId} />
             {work.rating > 0 && (
               <span>
                 <Star size={11} /> {work.rating.toFixed(1)}

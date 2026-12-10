@@ -425,6 +425,8 @@ export interface LocalWork {
   workId: number;
   title: string;
   circleName: string;
+  /** RJ / VJ / BJ code when the manifest has one. */
+  sourceId?: string;
   coverUrl: string;
   directory: string;
   trackCount: number;

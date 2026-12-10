@@ -1,6 +1,7 @@
 import { Download, FolderPlus, Heart, Music, Play, Star, Trash2 } from "lucide-react";
 import type { WorkSummary } from "../../../shared/protocol";
 import { formatCount, formatDuration } from "../types";
+import { SourceIdBadge } from "./SourceIdBadge";
 
 interface WorkCardProps {
   work: WorkSummary;
@@ -86,6 +87,7 @@ export function WorkCard({
           ))}
         </div>
         <div className="work-meta">
+          <SourceIdBadge id={work.sourceId} />
           {work.rating > 0 && (
             <span>
               <Star size={10} /> {work.rating.toFixed(1)}

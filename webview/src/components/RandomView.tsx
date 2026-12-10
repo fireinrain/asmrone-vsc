@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { WorkSummary } from "../../../shared/protocol";
 import { formatCount, formatDuration } from "../types";
+import { SourceIdBadge } from "./SourceIdBadge";
 
 interface RandomViewProps {
   work: WorkSummary | null;
@@ -111,6 +112,7 @@ export function RandomView({
           </div>
 
           <div className="random-meta">
+            <SourceIdBadge id={work.sourceId} />
             {work.nsfw && <span className="chip chip-r18">R18</span>}
             {work.tags.slice(0, 3).map((tag) => (
               <span key={tag} className="chip">

@@ -3568,3 +3568,38 @@ input[type="radio"] {
 .subtitle-row.active .subtitle-text {
   font-size: calc(var(--subtitle-font-size, 11px) * 1.2);
 }
+
+/* RJ / VJ / BJ code badge ---------------------------------------------- */
+
+.source-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 0 4px;
+  border: 1px solid var(--asmr-border);
+  border-radius: 3px;
+  background: rgba(128, 128, 128, 0.08);
+  color: var(--asmr-muted);
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 9px;
+  line-height: 15px;
+  cursor: pointer;
+}
+
+.source-id:hover {
+  border-color: var(--asmr-accent);
+  color: var(--asmr-accent);
+}
+
+.source-id.copied {
+  border-color: rgba(78, 201, 141, 0.5);
+  color: #4ec98d;
+}
+
+.source-id span {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

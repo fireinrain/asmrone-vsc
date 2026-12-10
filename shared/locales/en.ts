@@ -471,4 +471,6 @@ export const en: Record<string, string> = {
   "正在获取相似推荐…": "Loading similar works…",
   "当前作品无相似推荐。": "No similar works for this title.",
   "登录并积累一些收听记录后再试试。": "Log in and listen to a few works to improve recommendations.",
+
+  "已复制": "Copied",
 };
