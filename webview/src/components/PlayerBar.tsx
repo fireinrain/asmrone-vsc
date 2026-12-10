@@ -20,9 +20,19 @@ import { formatDuration, truncate } from "../types";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const SLEEP_PRESETS = [15, 30, 45, 60, 90, 120];
+const SLEEP_UNITS: Array<{ factor: number; label: string }> = [
+  { factor: 1000, label: "秒" },
+  { factor: 60_000, label: "分" },
+  { factor: 3_600_000, label: "时" },
+  { factor: 86_400_000, label: "天" },
+  { factor: 2_592_000_000, label: "月" },
+  { factor: 31_536_000_000, label: "年" },
+];
 
 function formatSleep(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));
+  const days = Math.floor(total / 86400);
+  if (days > 0) return `${days}d`;
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const rest = total % 60;
@@ -38,7 +48,7 @@ interface PlayerBarProps {
   favorite: boolean;
   /** Seconds left on the sleep timer, or null when inactive. */
   sleepRemaining: number | null;
-  onSetSleepTimer: (minutes: number | null) => void;
+  onSetSleepTimer: (milliseconds: number | null, label?: string) => void;
   queueOpen: boolean;
   subtitleAvailable: boolean;
   subtitlesOpen: boolean;
@@ -94,6 +104,7 @@ export function PlayerBar({
   const [volume, setVolume] = useState(player.volume);
   const [sleepOpen, setSleepOpen] = useState(false);
   const [customMinutes, setCustomMinutes] = useState("");
+  const [sleepUnit, setSleepUnit] = useState(SLEEP_UNITS[1].factor);
 
   useEffect(() => {
     setVolume(player.volume);
@@ -106,6 +117,15 @@ export function PlayerBar({
     total > 0 ? Math.min(100, Math.max(0, (shownPosition / total) * 100)) : 0;
   const nextSpeed = SPEEDS[(SPEEDS.findIndex((value) => value >= player.speed - 0.001) + 1) % SPEEDS.length];
   const RepeatIcon = player.repeat === "one" ? Repeat1 : Repeat;
+
+  const submitCustomSleep = () => {
+    const value = Number(customMinutes);
+    if (!(value > 0)) return;
+    const unit = SLEEP_UNITS.find((entry) => entry.factor === sleepUnit) || SLEEP_UNITS[1];
+    onSetSleepTimer(value * unit.factor, `${value} ${unit.label}`);
+    setSleepOpen(false);
+    setCustomMinutes("");
+  };
 
   return (
     <div className={`player-bar${player.error ? " has-error" : ""}`}>
@@ -258,7 +278,7 @@ export function PlayerBar({
                   type="button"
                   className="sleep-option"
                   onClick={() => {
-                    onSetSleepTimer(minutes);
+                    onSetSleepTimer(minutes * 60_000, `${minutes} 分钟`);
                     setSleepOpen(false);
                   }}
                 >
@@ -270,31 +290,30 @@ export function PlayerBar({
                   className="text-input sleep-custom-input"
                   type="number"
                   min={1}
-                  max={1440}
                   placeholder="自定义"
                   value={customMinutes}
                   onChange={(event) => setCustomMinutes(event.target.value)}
                   onKeyDown={(event) => {
-                    if (event.key !== "Enter") return;
-                    const value = Number(customMinutes);
-                    if (Number.isFinite(value) && value > 0) {
-                      onSetSleepTimer(value);
-                      setSleepOpen(false);
-                      setCustomMinutes("");
-                    }
+                    if (event.key === "Enter") submitCustomSleep();
                   }}
                 />
+                <select
+                  className="select-input sleep-unit"
+                  value={sleepUnit}
+                  onChange={(event) => setSleepUnit(Number(event.target.value))}
+                  title="单位"
+                >
+                  {SLEEP_UNITS.map((unit) => (
+                    <option key={unit.factor} value={unit.factor}>
+                      {unit.label}
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   className="sleep-option"
                   disabled={!(Number(customMinutes) > 0)}
-                  onClick={() => {
-                    const value = Number(customMinutes);
-                    if (!(value > 0)) return;
-                    onSetSleepTimer(value);
-                    setSleepOpen(false);
-                    setCustomMinutes("");
-                  }}
+                  onClick={submitCustomSleep}
                 >
                   确定
                 </button>

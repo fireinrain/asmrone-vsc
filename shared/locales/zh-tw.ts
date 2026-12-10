@@ -424,4 +424,9 @@ export const zhTw: Record<string, string> = {
   "列表加载失败：{error}": "列表載入失敗：{error}",
   "本地作品加载失败：{error}": "本機作品載入失敗：{error}",
   "统计加载失败：{error}": "統計載入失敗：{error}",
+
+  "时": "時",
+  "月": "月",
+  "年": "年",
+  "单位": "單位",
 };

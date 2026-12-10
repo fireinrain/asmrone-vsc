@@ -3251,3 +3251,23 @@ input[type="radio"] {
   padding: 3px 5px;
   font-size: 10px;
 }
+
+.sleep-menu {
+  min-width: 160px;
+}
+
+.sleep-unit {
+  width: 54px;
+  flex-shrink: 0;
+  padding: 2px 4px;
+  font-size: 10px;
+}
+
+.sleep-custom .sleep-option {
+  flex-shrink: 0;
+}
+
+.sleep-custom-input {
+  flex: 1;
+  width: auto;
+}

@@ -789,15 +789,18 @@ export function App() {
     callPlayer("player/seek", { position });
   };
 
-  const setSleepTimer = (minutes: number | null) => {
-    if (!minutes || minutes <= 0) {
+  const setSleepTimer = (milliseconds: number | null, label?: string) => {
+    if (!milliseconds || milliseconds <= 0) {
       setSleepEndsAt(null);
       setSleepRemaining(null);
       return;
     }
-    setSleepEndsAt(Date.now() + minutes * 60_000);
-    setSleepRemaining(minutes * 60);
-    pushToast(`已设置 ${minutes} 分钟后停止播放。`, "success");
+    setSleepEndsAt(Date.now() + milliseconds);
+    setSleepRemaining(Math.round(milliseconds / 1000));
+    pushToast(
+      label ? `已设置定时停止：${label}。` : "已设置定时停止。",
+      "success",
+    );
   };
 
   const playWork = async (workId: number, folder?: string, startIndex = 0) => {

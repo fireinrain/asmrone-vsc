@@ -425,4 +425,9 @@ export const en: Record<string, string> = {
   "列表加载失败：{error}": "Failed to load lists: {error}",
   "本地作品加载失败：{error}": "Failed to load local works: {error}",
   "统计加载失败：{error}": "Failed to load statistics: {error}",
+
+  "时": "hr",
+  "月": "mo",
+  "年": "yr",
+  "单位": "Unit",
 };
