@@ -16,7 +16,7 @@ import type {
   WorkSummary,
   WorkTracks,
 } from "../shared/protocol";
-import { createAxios } from "./http";
+import { BROWSER_USER_AGENT, createAxios } from "./http";
 import type { Library } from "./library";
 import { log, logError } from "./logger";
 import type { MediaServer } from "./mediaServer";
@@ -26,9 +26,6 @@ import { formatSize, parseSize } from "./size";
 const STORAGE_KEY = "asmrOne.downloads.v1";
 const FALLBACK_DIR_KEY = "asmrOne.downloadDir.fallback";
 const MAX_ACTIVE = 2;
-const BROWSER_UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
-  "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
 class CancelledError extends Error {
   constructor() {
@@ -714,7 +711,7 @@ export class DownloadManager {
     const settings = this.getSettings();
     const client = createAxios(this.getProxy(), Math.max(settings.requestTimeout, 60000));
     const headers: Record<string, string> = {
-      "User-Agent": BROWSER_UA,
+      "User-Agent": BROWSER_USER_AGENT,
       Referer: "https://asmr.one/",
       Accept: "*/*",
       "Accept-Encoding": "identity",

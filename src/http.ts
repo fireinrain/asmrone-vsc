@@ -13,6 +13,18 @@ export interface ProxyAgentPair {
 
 const agentCache = new Map<string, ProxyAgentPair>();
 
+/** A realistic desktop Chrome User-Agent for the current platform. */
+export const BROWSER_USER_AGENT = (() => {
+  const chrome = "Chrome/134.0.0.0";
+  if (process.platform === "win32") {
+    return `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) ${chrome} Safari/537.36`;
+  }
+  if (process.platform === "linux") {
+    return `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) ${chrome} Safari/537.36`;
+  }
+  return `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) ${chrome} Safari/537.36`;
+})();
+
 function isSocksProxy(proxy: URL): boolean {
   return proxy.protocol === "socks:" || proxy.protocol === "socks4:" ||
     proxy.protocol === "socks4a:" || proxy.protocol === "socks5:" ||
@@ -47,7 +59,7 @@ export function createAxios(proxy: string, timeout: number): AxiosInstance {
     proxy: false as const,
     maxRedirects: 5,
     headers: {
-      "User-Agent": "ASMR.ONE-VSCode/0.1.22",
+      "User-Agent": BROWSER_USER_AGENT,
       "Accept-Language": "zh-CN,zh;q=0.9,ja;q=0.8,en;q=0.6",
     },
     validateStatus: (status: number) => status >= 200 && status < 400,

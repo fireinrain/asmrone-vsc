@@ -7,13 +7,10 @@ import path from "node:path";
 import type { Readable } from "node:stream";
 import type { AxiosResponse } from "axios";
 import type { AppSettings } from "../shared/protocol";
-import { createAxios, isSafeRemoteUrl, requestBuffer } from "./http";
+import { BROWSER_USER_AGENT, createAxios, isSafeRemoteUrl, requestBuffer } from "./http";
 import { log, logError } from "./logger";
 import type { MediaCache } from "./mediaCache";
 
-const BROWSER_UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
-  "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 const MEDIA_HOST_SUFFIXES = [
   "asmr.one",
   "asmr-200.com",
@@ -304,7 +301,7 @@ export class MediaServer {
     const settings = this.getSettings();
     const client = createAxios(this.proxy(), Math.min(settings.requestTimeout, 20000));
     const headers: Record<string, string> = {
-      "User-Agent": BROWSER_UA,
+      "User-Agent": BROWSER_USER_AGENT,
       Referer: "https://asmr.one/",
       Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
     };
@@ -355,7 +352,7 @@ export class MediaServer {
       if (cachePart) void fsp.rm(cachePart, { force: true });
     });
     const forwarded: Record<string, string> = {
-      "User-Agent": BROWSER_UA,
+      "User-Agent": BROWSER_USER_AGENT,
       Referer: "https://asmr.one/",
       Accept: "*/*",
       "Accept-Encoding": "identity",

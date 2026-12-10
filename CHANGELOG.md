@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.23
+
+- 请求头统一使用真实的桌面 Chrome User-Agent（按运行平台生成），不再暴露 `ASMR.ONE-VSCode/x.y.z`，降低被拦截的概率。
+
 ## 0.1.22
 
 - 复选框 / 单选框使用主题强调色（`accent-color`），不再显示为浏览器默认的蓝色。
