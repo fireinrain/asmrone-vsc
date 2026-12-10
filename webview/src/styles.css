@@ -475,8 +475,8 @@ body.has-custom-bg::before {
 
 .playing-dot {
   flex-shrink: 0;
-  width: 6px;
-  height: 6px;
+  width: 7.2px;
+  height: 7.2px;
   border-radius: 50%;
   background: var(--asmr-accent);
   animation: asmr-pulse 1.4s ease-in-out infinite;
