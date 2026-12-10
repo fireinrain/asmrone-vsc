@@ -114,6 +114,21 @@ export function readSettings(): AppSettings {
     100,
     DEFAULT_SETTINGS.backgroundOpacity,
   );
+  const rawFit = config.get<string>("backgroundFit", DEFAULT_SETTINGS.backgroundFit);
+  const backgroundFit =
+    rawFit === "contain" || rawFit === "stretch" ? rawFit : "cover";
+  const backgroundPositionX = clamp(
+    config.get<number>("backgroundPositionX", DEFAULT_SETTINGS.backgroundPositionX),
+    0,
+    100,
+    DEFAULT_SETTINGS.backgroundPositionX,
+  );
+  const backgroundPositionY = clamp(
+    config.get<number>("backgroundPositionY", DEFAULT_SETTINGS.backgroundPositionY),
+    0,
+    100,
+    DEFAULT_SETTINGS.backgroundPositionY,
+  );
   return {
     proxy: normalizeProxy(config.get<string>("proxy", DEFAULT_SETTINGS.proxy)),
     proxyMode: normalizeProxyMode(
@@ -159,6 +174,9 @@ export function readSettings(): AppSettings {
     backgroundColor: config.get<string>("backgroundColor", DEFAULT_SETTINGS.backgroundColor) || DEFAULT_SETTINGS.backgroundColor,
     backgroundImage: config.get<string>("backgroundImage", DEFAULT_SETTINGS.backgroundImage) || "",
     backgroundOpacity,
+    backgroundFit,
+    backgroundPositionX,
+    backgroundPositionY,
     requestTimeout,
   };
 }

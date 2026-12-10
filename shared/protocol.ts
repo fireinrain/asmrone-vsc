@@ -103,6 +103,8 @@ export const LANGUAGE_NAMES: Language[] = ["zh-cn", "zh-tw", "en", "ja"];
 
 export type BackgroundType = "none" | "color" | "image";
 
+export type BackgroundFit = "cover" | "contain" | "stretch";
+
 export type SortOrder =
   | "release"
   | "create_date"
@@ -151,6 +153,11 @@ export interface AppSettings {
   backgroundImage: string;
   /** Backdrop opacity, 0-100. */
   backgroundOpacity: number;
+  /** How the image fills the viewport. */
+  backgroundFit: BackgroundFit;
+  /** Image focal point, 0-100 (like CSS background-position). */
+  backgroundPositionX: number;
+  backgroundPositionY: number;
   /** Transient: current media-server URL for `backgroundImage`. */
   backgroundImageUrl?: string;
   requestTimeout: number;
@@ -523,5 +530,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   backgroundColor: "#1e1e1e",
   backgroundImage: "",
   backgroundOpacity: 40,
+  backgroundFit: "cover",
+  backgroundPositionX: 50,
+  backgroundPositionY: 50,
   requestTimeout: 30000,
 };

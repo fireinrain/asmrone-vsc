@@ -102,18 +102,31 @@ button {
   background: var(--asmr-bg);
 }
 
-/* Player backdrop: solid colour or a cover image, both fading by opacity. */
-.app::before {
+/* Player backdrop: a fixed layer behind the whole webview (colour or image). */
+.app.has-custom-bg {
+  background: transparent;
+}
+
+body.has-custom-bg {
+  background: transparent;
+}
+
+body.has-custom-bg #root {
+  position: relative;
+  z-index: 1;
+}
+
+body.has-custom-bg::before {
   content: "";
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   background-color: var(--player-bg-color, transparent);
   background-image: var(--player-bg-image, none);
-  background-position: center;
+  background-position: var(--player-bg-position, center);
   background-repeat: no-repeat;
-  background-size: cover;
+  background-size: var(--player-bg-size, cover);
   opacity: var(--player-bg-opacity, 1);
 }
 

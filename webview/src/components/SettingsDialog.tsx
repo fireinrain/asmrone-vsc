@@ -175,6 +175,9 @@ export function SettingsDialog({
         backgroundColor: form.backgroundColor,
         backgroundImage: form.backgroundImage,
         backgroundOpacity: form.backgroundOpacity,
+        backgroundFit: form.backgroundFit,
+        backgroundPositionX: form.backgroundPositionX,
+        backgroundPositionY: form.backgroundPositionY,
         requestTimeout: form.requestTimeout,
       });
       onClose();
@@ -357,6 +360,48 @@ export function SettingsDialog({
             {form.backgroundImage && (
               <small className="field-hint">{form.backgroundImage}</small>
             )}
+            <label className="field">
+              <span>填充方式</span>
+              <select
+                className="select-input"
+                value={form.backgroundFit}
+                onChange={(event) =>
+                  patch({
+                    backgroundFit: event.target.value as AppSettings["backgroundFit"],
+                  })
+                }
+              >
+                <option value="cover">铺满并裁剪</option>
+                <option value="contain">完整显示</option>
+                <option value="stretch">拉伸铺满</option>
+              </select>
+            </label>
+            <label className="field">
+              <span>水平焦点：{form.backgroundPositionX}%</span>
+              <input
+                type="range"
+                className="range"
+                min={0}
+                max={100}
+                value={form.backgroundPositionX}
+                onChange={(event) =>
+                  patch({ backgroundPositionX: Number(event.target.value) })
+                }
+              />
+            </label>
+            <label className="field">
+              <span>垂直焦点：{form.backgroundPositionY}%</span>
+              <input
+                type="range"
+                className="range"
+                min={0}
+                max={100}
+                value={form.backgroundPositionY}
+                onChange={(event) =>
+                  patch({ backgroundPositionY: Number(event.target.value) })
+                }
+              />
+            </label>
           </div>
         )}
         {form.backgroundType !== "none" && (

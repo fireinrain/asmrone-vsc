@@ -430,4 +430,11 @@ export const en: Record<string, string> = {
   "月": "mo",
   "年": "yr",
   "单位": "Unit",
+
+  "填充方式": "Fill mode",
+  "铺满并裁剪": "Cover (crop)",
+  "完整显示": "Contain",
+  "拉伸铺满": "Stretch",
+  "水平焦点": "Horizontal focus",
+  "垂直焦点": "Vertical focus",
 };

@@ -7,7 +7,7 @@ import {
   Sparkles,
   UserRound,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AppSettings,
   AuthState,
@@ -378,6 +378,45 @@ export function App() {
   }, [settings.theme]);
 
   useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty(
+      "--player-bg-color",
+      settings.backgroundType === "color" ? settings.backgroundColor : "transparent",
+    );
+    root.style.setProperty(
+      "--player-bg-image",
+      settings.backgroundType === "image" && settings.backgroundImageUrl
+        ? `url("${settings.backgroundImageUrl}")`
+        : "none",
+    );
+    root.style.setProperty(
+      "--player-bg-opacity",
+      String(Math.min(100, Math.max(0, settings.backgroundOpacity)) / 100),
+    );
+    root.style.setProperty(
+      "--player-bg-size",
+      settings.backgroundFit === "contain"
+        ? "contain"
+        : settings.backgroundFit === "stretch"
+          ? "100% 100%"
+          : "cover",
+    );
+    root.style.setProperty(
+      "--player-bg-position",
+      `${settings.backgroundPositionX}% ${settings.backgroundPositionY}%`,
+    );
+    document.body.classList.toggle("has-custom-bg", settings.backgroundType !== "none");
+  }, [
+    settings.backgroundType,
+    settings.backgroundColor,
+    settings.backgroundImageUrl,
+    settings.backgroundOpacity,
+    settings.backgroundFit,
+    settings.backgroundPositionX,
+    settings.backgroundPositionY,
+  ]);
+
+  useEffect(() => {
     setLanguage(settings.language);
     return installDomI18n(document.body, settings.language);
   }, [settings.language]);
@@ -426,23 +465,6 @@ export function App() {
     () => findPendingCue(subtitleCues, livePosition),
     [subtitleCues, livePosition],
   );
-
-  const backgroundStyle = useMemo(() => {
-    const isImage = settings.backgroundType === "image" && settings.backgroundImageUrl;
-    return {
-      "--player-bg-color":
-        settings.backgroundType === "color" ? settings.backgroundColor : "transparent",
-      "--player-bg-image": isImage ? `url("${settings.backgroundImageUrl}")` : "none",
-      "--player-bg-opacity": String(
-        Math.min(100, Math.max(0, settings.backgroundOpacity)) / 100,
-      ),
-    } as CSSProperties;
-  }, [
-    settings.backgroundType,
-    settings.backgroundColor,
-    settings.backgroundImageUrl,
-    settings.backgroundOpacity,
-  ]);
 
   // Overall progress across the whole selected folder, not just this track.
   const overallProgress = useMemo(() => {
@@ -1029,10 +1051,7 @@ export function App() {
 
   if (!booted) {
     return (
-      <div
-        className={`app boot-screen${settings.backgroundType !== "none" ? " has-custom-bg" : ""}`}
-        style={backgroundStyle}
-      >
+      <div className={`app boot-screen${settings.backgroundType !== "none" ? " has-custom-bg" : ""}`}>
         <div className="boot-logo">
           <Sparkles size={26} />
         </div>
@@ -1066,10 +1085,7 @@ export function App() {
   const subtitleAvailable = Boolean(player?.current?.subtitle);
 
   return (
-    <div
-      className={`app${settings.backgroundType !== "none" ? " has-custom-bg" : ""}`}
-      style={backgroundStyle}
-    >
+    <div className={`app${settings.backgroundType !== "none" ? " has-custom-bg" : ""}`}>
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark">♪</span>
