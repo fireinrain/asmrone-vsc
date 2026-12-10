@@ -259,6 +259,9 @@ export class DownloadManager {
   async setDownloadDir(dir: string): Promise<boolean> {
     try {
       await this.saveSetting("downloadDir", dir);
+      if (this.getSettings().downloadDir !== dir) {
+        throw new Error("asmrOne.downloadDir 未被实际写入");
+      }
       this.fallbackDir = "";
       await this.globalState.update(FALLBACK_DIR_KEY, undefined);
       return true;

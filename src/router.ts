@@ -23,6 +23,7 @@ import type {
   WorkSummary,
 } from "../shared/protocol";
 import {
+  DEFAULT_SETTINGS,
   isReviewProgress,
   normalizeProxyMode,
 } from "../shared/protocol";
@@ -62,6 +63,9 @@ export interface RouterContext {
   onAuthChanged: (state: AuthState) => void;
   /** Mirrors the active subtitle line into the editor status bar. */
   onSubtitleActive: (text: string) => void;
+  /** Settings kept in extension storage because VS Code did not register them. */
+  settingOverrides: Partial<AppSettings>;
+  saveSettingOverrides: (overrides: Partial<AppSettings>) => Promise<void>;
   toast: (message: string, kind?: ToastKind) => void;
 }
 
@@ -137,7 +141,14 @@ export class Router {
   /** Values that could not be persisted because the setting is unregistered. */
   private settingOverrides: Partial<AppSettings> = {};
 
-  constructor(private readonly ctx: RouterContext) {}
+  constructor(private readonly ctx: RouterContext) {
+    this.settingOverrides = { ...ctx.settingOverrides };
+  }
+
+  /** The effective settings, including values kept in extension storage. */
+  settingsSnapshot(): AppSettings {
+    return this.effectiveSettings();
+  }
 
   isFavorite(workId: number): boolean {
     return this.favoriteIds.has(workId);
@@ -341,7 +352,20 @@ export class Router {
   }
 
   private effectiveSettings(): AppSettings {
-    const merged: AppSettings = { ...this.ctx.getSettings(), ...this.settingOverrides };
+    const base = this.ctx.getSettings();
+    const merged: AppSettings = { ...base };
+    for (const key of Object.keys(this.settingOverrides) as Array<keyof AppSettings>) {
+      const raw = base[key];
+      // A value explicitly written to settings.json wins over a stored fallback.
+      const isDefault =
+        raw === undefined ||
+        raw === null ||
+        raw === "" ||
+        raw === DEFAULT_SETTINGS[key];
+      if (isDefault) {
+        (merged as unknown as Record<string, unknown>)[key] = this.settingOverrides[key];
+      }
+    }
     const downloadDir = this.ctx.downloads.downloadDir;
     if (downloadDir !== merged.downloadDir) merged.downloadDir = downloadDir;
     return merged;
@@ -786,12 +810,21 @@ export class Router {
       return this.ctx.downloads.setDownloadDir(value.trim());
     }
     try {
-      await this.ctx.updateSetting(key, value);
-      delete this.settingOverrides[key];
+      const updated = await this.ctx.updateSetting(key, value);
+      // Some VS Code builds resolve update() without actually persisting an
+      // unregistered setting; verify before trusting it.
+      if (updated[key] !== value) {
+        throw new Error(`asmrOne.${key} 未被实际写入`);
+      }
+      if (key in this.settingOverrides) {
+        delete this.settingOverrides[key];
+        await this.ctx.saveSettingOverrides(this.settingOverrides);
+      }
       return true;
     } catch (error) {
       logError(`写入设置失败：asmrOne.${key}`, error);
       (this.settingOverrides as Record<string, unknown>)[key] = value;
+      await this.ctx.saveSettingOverrides(this.settingOverrides);
       return false;
     }
   }
@@ -800,7 +833,7 @@ export class Router {
     if (!keys.length) return;
     const names = keys.map((key) => `asmrOne.${key}`).join("、");
     this.ctx.toast(
-      `无法写入 ${names}：当前 VS Code 实例没有注册该配置。已在本次会话中生效，请重新加载窗口后再保存。`,
+      `无法写入 ${names}：当前 VS Code 实例没有注册该配置。已保存到扩展存储并生效，请重新加载窗口后再尝试保存到设置。`,
       "error",
     );
   }

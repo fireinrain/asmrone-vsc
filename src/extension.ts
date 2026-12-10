@@ -68,6 +68,9 @@ class ExtensionController {
       (context.extension?.packageJSON as { version?: string } | undefined)?.version || "0.1.0",
     );
     const getSettings = () => readSettings();
+    const SETTINGS_OVERRIDES_KEY = "asmrOne.settings.overrides";
+    const settingOverrides =
+      context.globalState.get<Partial<AppSettings>>(SETTINGS_OVERRIDES_KEY) || {};
 
     this.store = new Store(context);
     this.store.load();
@@ -143,12 +146,16 @@ class ExtensionController {
       onHistoryChanged: () => this.handleHistoryChanged(),
       onAuthChanged: (state) => this.handleAuthChanged(state),
       onSubtitleActive: (text) => this.statusBar.setSubtitleText(text),
+      settingOverrides,
+      saveSettingOverrides: async (overrides) => {
+        await context.globalState.update(SETTINGS_OVERRIDES_KEY, overrides);
+      },
       toast: (message, kind) => this.provider.sendToast(message, kind),
     });
   }
 
   async start(): Promise<void> {
-    const settings = readSettings();
+    const settings = this.router.settingsSnapshot();
     setLanguage(settings.language);
     log(`ASMR.ONE 扩展启动，版本 ${this.version}`);
     log(`API 地址：${settings.apiBaseUrl}`);
@@ -238,7 +245,7 @@ class ExtensionController {
     this.disposables.push(
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (!event.affectsConfiguration("asmrOne")) return;
-        const settings = readSettings();
+        const settings = this.router.settingsSnapshot();
         const proxyRelated =
           event.affectsConfiguration("asmrOne.apiBaseUrl") ||
           event.affectsConfiguration("asmrOne.proxy") ||
@@ -435,7 +442,7 @@ class ExtensionController {
     });
     if (value === undefined) return;
     const updated = await updateSetting("proxy", value.trim());
-    this.handleSettingsChanged(updated);
+    this.handleSettingsChanged(this.router.settingsSnapshot());
     this.library.invalidate();
     const resolution = await this.refreshProxy(true);
     const test = (await this.router.handle("settings/test", {
