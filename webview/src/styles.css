@@ -3199,7 +3199,7 @@ input[type="radio"] {
 
 .sleep-menu {
   position: absolute;
-  right: 0;
+  left: 0;
   bottom: calc(100% + 6px);
   z-index: 40;
   display: flex;
