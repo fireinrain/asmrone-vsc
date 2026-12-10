@@ -194,7 +194,7 @@ export function decodeText(buffer: ArrayBuffer): string {
     // Not UTF-8; score the legacy encodings below.
   }
 
-  let best: { text: string; score: number } | undefined;
+  const scored: Array<{ label: string; text: string; score: number; analysis: Analysis }> = [];
   for (const label of CANDIDATES) {
     let text: string;
     try {
@@ -224,7 +224,26 @@ export function decodeText(buffer: ArrayBuffer): string {
     if (analysis.commonHanzi >= 3) score += 15;
     const asian = analysis.cjk + analysis.kana + analysis.hangul;
     if (label !== "windows-1252" && asian <= 1 && text.length < 200) score -= 8;
-    if (!best || score > best.score) best = { text, score };
+    scored.push({ label, text, score, analysis });
   }
-  return best?.text ?? new TextDecoder("windows-1252").decode(bytes);
+  scored.sort((a, b) => b.score - a.score);
+  const best = scored[0];
+  if (!best) return new TextDecoder("windows-1252").decode(bytes);
+
+  // Single-byte code pages can turn CJK bytes into huge runs of plausible
+  // Thai/Cyrillic/etc. When a CJK codec also decodes cleanly with real CJK
+  // evidence, trust it unless the other candidate is far ahead.
+  const cjkLabels = new Set(["shift_jis", "euc-jp", "euc-kr", "big5", "gb18030"]);
+  const bestCjk = scored.find((entry) => cjkLabels.has(entry.label));
+  const bestOther = scored.find((entry) => !cjkLabels.has(entry.label));
+  if (bestCjk && bestOther) {
+    const analysis = bestCjk.analysis;
+    const hanziRatio = analysis.cjk ? analysis.commonHanzi / analysis.cjk : 0;
+    const strongCjk =
+      analysis.kana >= 2 ||
+      analysis.hangul >= 2 ||
+      (analysis.commonHanzi >= 3 && hanziRatio >= 0.25);
+    if (strongCjk && bestCjk.score >= bestOther.score * 0.5) return bestCjk.text;
+  }
+  return best.text;
 }

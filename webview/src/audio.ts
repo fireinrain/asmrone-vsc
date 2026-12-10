@@ -18,7 +18,7 @@ const MAX_RETRIES = 3;
 const STALL_TIMEOUT = 15_000;
 
 export class AudioEngine {
-  private readonly audio: HTMLVideoElement = document.createElement("video");
+  private audio: HTMLMediaElement = new Audio();
   private pending?: { position: number; autoplay: boolean };
   private loading = false;
   private loadedMetadata = false;
@@ -36,18 +36,53 @@ export class AudioEngine {
   onTime?: (position: number, duration: number) => void;
 
   constructor() {
-    this.audio.preload = "auto";
-    this.audio.controls = false;
-    this.audio.setAttribute("playsinline", "");
-    this.audio.addEventListener("loadedmetadata", this.handleLoadedMetadata);
-    this.audio.addEventListener("durationchange", this.handleDurationChange);
-    this.audio.addEventListener("timeupdate", this.handleTimeUpdate);
-    this.audio.addEventListener("play", this.handlePlay);
-    this.audio.addEventListener("playing", this.handlePlay);
-    this.audio.addEventListener("pause", this.handlePause);
-    this.audio.addEventListener("ended", this.handleEnded);
-    this.audio.addEventListener("error", this.handleError);
-    this.audio.addEventListener("waiting", this.handleWaiting);
+    this.bindEvents(this.audio);
+  }
+
+  private bindEvents(element: HTMLMediaElement): void {
+    element.preload = "auto";
+    element.addEventListener("loadedmetadata", this.handleLoadedMetadata);
+    element.addEventListener("durationchange", this.handleDurationChange);
+    element.addEventListener("timeupdate", this.handleTimeUpdate);
+    element.addEventListener("play", this.handlePlay);
+    element.addEventListener("playing", this.handlePlay);
+    element.addEventListener("pause", this.handlePause);
+    element.addEventListener("ended", this.handleEnded);
+    element.addEventListener("error", this.handleError);
+    element.addEventListener("waiting", this.handleWaiting);
+  }
+
+  /**
+   * Audio keeps the lightweight <audio> element; a <video> element is only
+   * created for video resources (and replaces the old one).
+   */
+  private ensureElement(kind: "audio" | "video"): void {
+    const isVideo = this.audio instanceof HTMLVideoElement;
+    if ((kind === "video") === isVideo) return;
+    const volume = this.audio.volume;
+    const speed = this.audio.playbackRate;
+    try {
+      this.audio.pause();
+    } catch {
+      // ignore
+    }
+    this.audio.parentElement?.removeChild(this.audio);
+    this.audio.removeAttribute("src");
+    try {
+      this.audio.load();
+    } catch {
+      // ignore
+    }
+    const next: HTMLMediaElement =
+      kind === "video" ? document.createElement("video") : new Audio();
+    if (next instanceof HTMLVideoElement) {
+      next.controls = false;
+      next.setAttribute("playsinline", "");
+    }
+    next.volume = volume;
+    next.playbackRate = speed;
+    this.audio = next;
+    this.bindEvents(next);
   }
 
   load(request: LoadRequest): void {
@@ -65,6 +100,7 @@ export class AudioEngine {
     this.mediaKind = item.mediaKind === "video" && this.supportsVideo(item.remoteUrl || item.url)
       ? "video"
       : "audio";
+    this.ensureElement(this.mediaKind);
     this.updateStage();
     this.loading = true;
     this.loadedMetadata = false;
@@ -96,7 +132,7 @@ export class AudioEngine {
   }
 
   requestFullscreen(): void {
-    if (this.mediaKind !== "video") return;
+    if (this.mediaKind !== "video" || !(this.audio instanceof HTMLVideoElement)) return;
     const request = this.audio.requestFullscreen?.();
     if (request) void request.catch(() => {});
   }
