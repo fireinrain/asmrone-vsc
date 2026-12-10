@@ -3467,3 +3467,99 @@ input[type="radio"] {
 .builtin-thumb.active {
   border-color: var(--asmr-accent);
 }
+
+/* Similar works ----------------------------------------------------------- */
+
+.similar-tab {
+  margin-left: auto;
+}
+
+.similar-panel {
+  padding-bottom: 8px;
+}
+
+.similar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.similar-card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 5px;
+  border: 1px solid var(--asmr-border);
+  border-radius: 5px;
+  background: rgba(128, 128, 128, 0.05);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.similar-card:hover {
+  background: var(--asmr-hover);
+}
+
+.similar-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.12);
+  color: var(--asmr-muted);
+}
+
+.similar-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.similar-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.similar-title {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.similar-sub {
+  overflow: hidden;
+  color: var(--asmr-muted);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.similar-arrow {
+  flex-shrink: 0;
+  color: var(--asmr-muted);
+}
+
+/* Currently playing resource row ------------------------------------------ */
+
+.track-row.is-playing {
+  background: var(--asmr-accent-soft);
+}
+
+.track-row.is-playing .track-title {
+  color: var(--asmr-accent);
+  font-weight: 600;
+}
+
+.playing-label {
+  color: var(--asmr-accent);
+}

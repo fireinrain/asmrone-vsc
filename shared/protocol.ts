@@ -322,7 +322,7 @@ export interface WorkListResult {
   page: number;
   pageSize: number;
   total: number;
-  mode: WorksMode | "search" | "favorites" | "history" | "playlist";
+  mode: WorksMode | "search" | "favorites" | "history" | "playlist" | "similar";
 }
 
 export interface SearchParams {

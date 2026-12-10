@@ -355,6 +355,18 @@ export class AsmrApi {
     });
   }
 
+  /** Works similar to `itemId` (numeric work id). May be empty for guests. */
+  async similarWorks(itemId: number): Promise<RawWorkList> {
+    return this.request<RawWorkList>("POST", "recommender/item-neighbors", {
+      data: {
+        keyword: "",
+        itemId,
+        localSubtitledWorks: [],
+        withPlaylistStatus: [],
+      },
+    });
+  }
+
   async search(
     params: SearchParams,
     page: number,

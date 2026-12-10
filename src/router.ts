@@ -223,6 +223,8 @@ export class Router {
         return this.playGroup(p);
       case "work/enqueueGroup":
         return this.enqueueGroup(p);
+      case "work/similar":
+        return this.similarWorks(p);
       case "work/openExternal":
         return this.openExternal(p);
       case "player/state":
@@ -673,6 +675,15 @@ export class Router {
     const state = this.ctx.player.enqueueItems(items);
     this.ctx.toast("已加入播放队列。", "success");
     return state;
+  }
+
+  private async similarWorks(p: Params): Promise<WorkListResult> {
+    const workId = Math.floor(num(p.workId, 0));
+    if (!workId) throw new Error("缺少作品 ID。");
+    const settings = this.ctx.getSettings();
+    const pageSize = Math.max(1, Math.min(50, Math.floor(num(p.pageSize, settings.pageSize))));
+    const result = await this.ctx.api.similarWorks(workId);
+    return this.toListResult(result, 1, pageSize, "similar");
   }
 
   private requireAccount(): void {

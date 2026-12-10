@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Captions,
+  ChevronRight,
   Clock,
   Download,
   ExternalLink,
@@ -11,12 +12,19 @@ import {
   Heart,
   Image as ImageIcon,
   ListPlus,
+  Loader2,
+  Music,
   Play,
   Sparkles,
   Star,
 } from "lucide-react";
-import { useState } from "react";
-import type { MediaResource, ReviewState } from "../../../shared/protocol";
+import { useEffect, useRef, useState } from "react";
+import type {
+  MediaResource,
+  ReviewState,
+  WorkListResult,
+  WorkSummary,
+} from "../../../shared/protocol";
 import { REVIEW_PROGRESS_LABELS } from "../../../shared/protocol";
 import type { DetailPayload } from "../types";
 import { formatBytes, formatCount, formatDate, formatDuration, truncate } from "../types";
@@ -33,6 +41,15 @@ interface WorkDetailViewProps {
   onDownload: () => void;
   onOpenExternal: () => void;
   onOpenResource: (url: string) => void;
+  onLoadSimilar: () => Promise<WorkListResult>;
+  onOpenWork: (workId: number) => void;
+  /** Currently playing track, used to highlight its row. */
+  currentTrack?: {
+    workId: number;
+    title: string;
+    remoteUrl: string;
+    key: string;
+  } | null;
 }
 
 function isPlayable(resource: MediaResource): boolean {
@@ -57,14 +74,54 @@ export function WorkDetailView({
   onDownload,
   onOpenExternal,
   onOpenResource,
+  onLoadSimilar,
+  onOpenWork,
+  currentTrack,
 }: WorkDetailViewProps) {
   const { work, tracks } = detail;
   const groups = tracks.groups || [];
-  const [groupKey, setGroupKey] = useState(() => tracks.selectedGroup || groups[0]?.key || "");
+  const isCurrent = (resource: MediaResource): boolean =>
+    Boolean(currentTrack) &&
+    currentTrack!.workId === work.id &&
+    (resource.remoteUrl === currentTrack!.remoteUrl ||
+      resource.key === currentTrack!.key ||
+      resource.title === currentTrack!.title);
+  const [groupKey, setGroupKey] = useState(() => {
+    const playing = groups.find((entry) => entry.resources.some(isCurrent));
+    return playing?.key || tracks.selectedGroup || groups[0]?.key || "";
+  });
   const [preview, setPreview] = useState<MediaResource | null>(null);
+  const [similarOpen, setSimilarOpen] = useState(false);
+  const [similarLoading, setSimilarLoading] = useState(false);
+  const [similarError, setSimilarError] = useState("");
+  const [similarWorks, setSimilarWorks] = useState<WorkSummary[]>([]);
   const activeGroup = groups.find((entry) => entry.key === groupKey) || groups[0];
   const resources = activeGroup?.resources || [];
   const mediaResources = resources.filter(isPlayable);
+  const playingRef = useRef<HTMLDivElement>(null);
+
+  // Keep the currently playing row in view when the detail opens.
+  useEffect(() => {
+    playingRef.current?.scrollIntoView({ block: "center" });
+  }, []);
+
+  const toggleSimilar = async () => {
+    if (similarOpen) {
+      setSimilarOpen(false);
+      return;
+    }
+    setSimilarOpen(true);
+    setSimilarLoading(true);
+    setSimilarError("");
+    try {
+      const result = await onLoadSimilar();
+      setSimilarWorks(Array.isArray(result.works) ? result.works : []);
+    } catch (error) {
+      setSimilarError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSimilarLoading(false);
+    }
+  };
 
   return (
     <div className="detail-view">
@@ -210,19 +267,83 @@ export function WorkDetailView({
               <span className="folder-count">{entry.resources.length}</span>
             </button>
           ))}
+          <button
+            type="button"
+            className={`folder-tab similar-tab${similarOpen ? " active" : ""}`}
+            onClick={() => void toggleSimilar()}
+            title="相似作品推荐"
+          >
+            <Sparkles size={12} /> 相似推荐
+          </button>
         </div>
       )}
 
+      {similarOpen ? (
+        <div className="similar-panel">
+          {similarLoading ? (
+            <div className="state-block">
+              <Loader2 size={20} className="spin" />
+              <p>正在获取相似推荐…</p>
+            </div>
+          ) : similarError ? (
+            <div className="state-block error-state">
+              <p>{similarError}</p>
+            </div>
+          ) : similarWorks.length ? (
+            <div className="similar-list">
+              {similarWorks.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  className="similar-card"
+                  onClick={() => onOpenWork(entry.id)}
+                >
+                  <span className="similar-cover">
+                    {entry.coverUrl ? (
+                      <img
+                        src={entry.coverUrl}
+                        alt=""
+                        loading="lazy"
+                        onError={(event) => {
+                          event.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : (
+                      <Music size={16} />
+                    )}
+                  </span>
+                  <span className="similar-main">
+                    <span className="similar-title">{entry.title}</span>
+                    <span className="similar-sub">
+                      {entry.circleName || entry.vas[0] || "未知社团"}
+                      {entry.tags.length ? ` · ${entry.tags.slice(0, 2).join(" / ")}` : ""}
+                    </span>
+                  </span>
+                  <ChevronRight size={13} className="similar-arrow" />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="state-block">
+              <Sparkles size={24} />
+              <p>当前作品无相似推荐。</p>
+              <span className="state-hint">登录并积累一些收听记录后再试试。</span>
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="track-list">
         {resources.map((resource) => {
           const playable = isPlayable(resource);
+          const playing = isCurrent(resource);
           const mediaIndex = playable
             ? mediaResources.findIndex((entry) => entry.key === resource.key)
             : -1;
           return (
             <div
               key={resource.key}
-              className="track-row"
+              ref={playing ? playingRef : undefined}
+              className={`track-row${playing ? " is-playing" : ""}`}
               role="button"
               tabIndex={0}
               onClick={() =>
@@ -252,10 +373,17 @@ export function WorkDetailView({
                       <Captions size={10} /> 字幕
                     </span>
                   )}
+                  {playing && <span className="playing-label">正在播放</span>}
                 </div>
               </div>
               <span className="track-play">
-                {playable ? <Play size={13} fill="currentColor" /> : <Eye size={13} />}
+                {playing ? (
+                  <span className="playing-dot" />
+                ) : playable ? (
+                  <Play size={13} fill="currentColor" />
+                ) : (
+                  <Eye size={13} />
+                )}
               </span>
             </div>
           );
@@ -267,6 +395,7 @@ export function WorkDetailView({
           </div>
         )}
       </div>
+      )}
 
       {preview && (
         <ResourcePreviewDialog

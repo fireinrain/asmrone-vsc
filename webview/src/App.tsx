@@ -1203,6 +1203,20 @@ export function App() {
                 pushToast(getErrorMessage(error), "error"),
               )
             }
+            onLoadSimilar={() =>
+              rpc<WorkListResult>("work/similar", { workId: detail.work.id })
+            }
+            onOpenWork={(workId) => void openDetail(workId)}
+            currentTrack={
+              player?.current
+                ? {
+                    workId: player.current.workId,
+                    title: player.current.trackTitle,
+                    remoteUrl: player.current.remoteUrl,
+                    key: player.current.key,
+                  }
+                : null
+            }
           />
         )}
 
