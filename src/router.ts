@@ -868,7 +868,7 @@ export class Router {
     const file = picked?.[0]?.fsPath;
     if (!file) return null;
     const ok = await this.applySetting("backgroundImage", file);
-    if (!ok) this.warnUnregistered(["backgroundImage"]);
+    if (!ok) this.noteUnregistered(["backgroundImage"]);
     const settings = this.effectiveSettings();
     this.ctx.onSettingsChanged(settings);
     return { file, url: settings.backgroundImageUrl || "" };
@@ -952,13 +952,10 @@ export class Router {
     }
   }
 
-  private warnUnregistered(keys: string[]): void {
-    if (!keys.length) return;
-    const names = keys.map((key) => `asmrOne.${key}`).join("、");
-    this.ctx.toast(
-      `无法写入 ${names}：当前 VS Code 窗口没有注册这些配置。已保存到扩展存储并生效（重启后仍然有效）。如需写入设置，请执行「开发人员: 重新加载窗口」或完全退出并重启 VS Code。`,
-      "error",
-    );
+  private noteUnregistered(keys: string[]): void {
+    for (const key of keys) {
+      logError(`配置未注册，已保存到扩展存储：asmrOne.${key}`);
+    }
   }
 
   private async register(p: Params): Promise<AuthState> {
@@ -981,7 +978,7 @@ export class Router {
     if (!key || !(key in this.ctx.getSettings())) throw new Error("未知设置项。");
     const value = p.value as AppSettings[keyof AppSettings];
     const ok = await this.applySetting(key, value);
-    if (!ok) this.warnUnregistered([key]);
+    if (!ok) this.noteUnregistered([key]);
     const settings = this.effectiveSettings();
     this.ctx.onSettingsChanged(settings);
     return settings;
@@ -999,7 +996,7 @@ export class Router {
       );
       if (!ok) failed.push(key);
     }
-    this.warnUnregistered(failed);
+    this.noteUnregistered(failed);
     const settings = this.effectiveSettings();
     this.ctx.onSettingsChanged(settings);
     return settings;

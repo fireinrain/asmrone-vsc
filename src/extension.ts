@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import path from "node:path";
 import type { AuthState, AppSettings, ProxyResolution } from "../shared/protocol";
+import { DEFAULT_SETTINGS } from "../shared/protocol";
 import { setLanguage } from "../shared/i18n";
 import { AsmrApi } from "./api";
 import { AuthService } from "./auth";
@@ -201,6 +202,7 @@ class ExtensionController {
 
     this.registerCommands();
     this.registerConfigListener();
+    this.notifyUnregisteredSettings();
 
     await this.refreshProxy(true);
     void this.initializeAuth();
@@ -254,8 +256,21 @@ class ExtensionController {
     }
   }
 
-  private registerConfigListener(): void {
-    this.disposables.push(
+  /** Tells the user once when this window runs an older extension manifest. */
+  private notifyUnregisteredSettings(): void {
+    const config = vscode.workspace.getConfiguration("asmrOne");
+    const missing = Object.keys(DEFAULT_SETTINGS).filter(
+      (key) => config.inspect(key) === undefined,
+    );
+    if (!missing.length) return;
+    log(`未注册的配置项：${missing.join(", ")}`);
+    this.provider.sendToast(
+      "ASMR.ONE 扩展清单未更新：部分设置会保存在扩展存储中（重启后仍有效）。请完全重启 VS Code，或运行「ASMR.ONE: 重新加载窗口」。",
+      "info",
+    );
+  }
+
+  private registerConfigListener(): void {    this.disposables.push(
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (!event.affectsConfiguration("asmrOne")) return;
         const settings = this.router.settingsSnapshot();
@@ -352,6 +367,10 @@ class ExtensionController {
       ["asmrOne.setProxy", () => this.setProxy()],
       ["asmrOne.detectProxy", () => this.detectProxy()],
       ["asmrOne.openSettings", () => openSettings()],
+      [
+        "asmrOne.reloadWindow",
+        () => vscode.commands.executeCommand("workbench.action.reloadWindow"),
+      ],
       [
         "asmrOne.showHistory",
         () => {
