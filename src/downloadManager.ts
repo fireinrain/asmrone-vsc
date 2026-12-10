@@ -921,6 +921,7 @@ export class DownloadManager {
         coverRemoteUrl: cover ? `local:${cover}` : "",
         folder: folder.key,
         sourceId: "",
+        mediaKind: "audio",
         subtitle: track.subtitle
           ? {
               title: track.subtitle.title || track.subtitle.file,

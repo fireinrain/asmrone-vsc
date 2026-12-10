@@ -429,6 +429,7 @@ export function folderToQueue(folder: AudioFolder, work: WorkSummary): QueueItem
     coverRemoteUrl: work.coverRemoteUrl || "",
     folder: folder.key,
     sourceId: work.sourceId,
+    mediaKind: "audio",
     subtitle: track.subtitle,
   }));
 }

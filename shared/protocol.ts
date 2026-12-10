@@ -350,6 +350,8 @@ export interface QueueItem {
   coverRemoteUrl: string;
   folder: string;
   sourceId: string;
+  /** Audio by default; video resources are rendered in the video stage. */
+  mediaKind?: "audio" | "video";
   subtitle?: SubtitleTrack;
 }
 

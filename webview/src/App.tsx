@@ -2,6 +2,7 @@ import {
   Globe2,
   Loader2,
   LogIn,
+  Maximize,
   RefreshCw,
   Settings as SettingsIcon,
   Sparkles,
@@ -155,6 +156,7 @@ export function App() {
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
 
   const engineRef = useRef<AudioEngine | null>(null);
+  const videoStageRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const tagsTriedRef = useRef(false);
@@ -354,6 +356,7 @@ export function App() {
   useEffect(() => {
     const engine = new AudioEngine();
     engineRef.current = engine;
+    engine.setVideoContainer(videoStageRef.current);
     engine.onTime = (position, duration) => {
       setLivePosition(position);
       if (Number.isFinite(duration) && duration > 0) setLiveDuration(duration);
@@ -1443,6 +1446,20 @@ export function App() {
           </>
         )}
       </main>
+
+      <div
+        className={`video-stage${player?.current?.mediaKind === "video" ? " has-video" : ""}`}
+      >
+        <div className="video-surface" ref={videoStageRef} />
+        <button
+          type="button"
+          className="video-fullscreen icon-btn"
+          title="全屏"
+          onClick={() => engineRef.current?.requestFullscreen()}
+        >
+          <Maximize size={14} />
+        </button>
+      </div>
 
       {player?.current?.subtitle && subtitlesOpen && (
         <SubtitlePanel

@@ -659,6 +659,7 @@ export class Router {
         coverRemoteUrl: work.coverRemoteUrl || "",
         folder: group.key,
         sourceId: work.sourceId,
+        mediaKind: resource.kind === "video" ? "video" : "audio",
         subtitle: resource.subtitle,
       }));
     if (!items.length) throw new Error("这个分组没有可播放的媒体。");

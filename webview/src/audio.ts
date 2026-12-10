@@ -18,7 +18,7 @@ const MAX_RETRIES = 3;
 const STALL_TIMEOUT = 15_000;
 
 export class AudioEngine {
-  private readonly audio = new Audio();
+  private readonly audio: HTMLVideoElement = document.createElement("video");
   private pending?: { position: number; autoplay: boolean };
   private loading = false;
   private loadedMetadata = false;
@@ -30,11 +30,15 @@ export class AudioEngine {
   private retries = 0;
   private retryTimer?: number;
   private waitingTimer?: number;
+  private videoContainer: HTMLElement | null = null;
+  private mediaKind: "audio" | "video" = "audio";
 
   onTime?: (position: number, duration: number) => void;
 
   constructor() {
     this.audio.preload = "auto";
+    this.audio.controls = false;
+    this.audio.setAttribute("playsinline", "");
     this.audio.addEventListener("loadedmetadata", this.handleLoadedMetadata);
     this.audio.addEventListener("durationchange", this.handleDurationChange);
     this.audio.addEventListener("timeupdate", this.handleTimeUpdate);
@@ -58,6 +62,10 @@ export class AudioEngine {
       postPlayerEvent({ type: "error", message: "音频地址为空，无法播放。" });
       return;
     }
+    this.mediaKind = item.mediaKind === "video" && this.supportsVideo(item.remoteUrl || item.url)
+      ? "video"
+      : "audio";
+    this.updateStage();
     this.loading = true;
     this.loadedMetadata = false;
     this.pending = { position: Math.max(0, request.position || 0), autoplay: request.autoplay };
@@ -79,6 +87,44 @@ export class AudioEngine {
     } catch {
       postPlayerEvent({ type: "error", message: "无法加载音频，请检查网络代理设置。" });
     }
+  }
+
+  /** Container the <video> element is mounted into while playing video. */
+  setVideoContainer(container: HTMLElement | null): void {
+    this.videoContainer = container;
+    this.updateStage();
+  }
+
+  requestFullscreen(): void {
+    if (this.mediaKind !== "video") return;
+    const request = this.audio.requestFullscreen?.();
+    if (request) void request.catch(() => {});
+  }
+
+  private updateStage(): void {
+    if (this.mediaKind === "video" && this.videoContainer) {
+      if (this.audio.parentElement !== this.videoContainer) {
+        this.videoContainer.appendChild(this.audio);
+      }
+      return;
+    }
+    this.audio.parentElement?.removeChild(this.audio);
+  }
+
+  /** Chromium reports "" for containers it cannot demux. */
+  private supportsVideo(source: string): boolean {
+    const ext = (source.split("?")[0].match(/\.([a-z0-9]{2,5})$/i)?.[1] || "").toLowerCase();
+    const types: Record<string, string> = {
+      mp4: "video/mp4",
+      m4v: "video/mp4",
+      webm: "video/webm",
+      ogv: "video/ogg",
+      ogg: "video/ogg",
+      mov: "video/quicktime",
+      mkv: "video/x-matroska",
+      avi: "video/x-msvideo",
+    };
+    return this.audio.canPlayType(types[ext] || "video/mp4") !== "";
   }
 
   handleControl(action: "play" | "pause" | "seek", position?: number): void {
@@ -138,6 +184,7 @@ export class AudioEngine {
   dispose(): void {
     if (this.retryTimer) window.clearTimeout(this.retryTimer);
     this.clearWaiting();
+    this.audio.parentElement?.removeChild(this.audio);
     this.audio.pause();
     this.audio.removeAttribute("src");
     this.audio.load();
