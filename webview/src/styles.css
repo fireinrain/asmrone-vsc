@@ -3442,3 +3442,28 @@ input[type="radio"] {
 .subtitle-sync input {
   margin: 0;
 }
+
+.builtin-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.builtin-thumb {
+  width: 54px;
+  height: 34px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background-size: cover;
+  background-position: center;
+  cursor: pointer;
+}
+
+.builtin-thumb:hover {
+  border-color: var(--asmr-muted);
+}
+
+.builtin-thumb.active {
+  border-color: var(--asmr-accent);
+}

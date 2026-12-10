@@ -1591,6 +1591,9 @@ export function App() {
           onPickBackgroundImage={() =>
             rpc<{ file: string; url: string } | null>("background/pickImage")
           }
+          onListBuiltins={() =>
+            rpc<Array<{ name: string; url: string }>>("background/builtins")
+          }
           onClearCache={clearCache}
           onOpenVSCodeSettings={() =>
             void rpc("shell/openSettings").catch((error) =>

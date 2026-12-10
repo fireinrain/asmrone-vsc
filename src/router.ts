@@ -31,7 +31,8 @@ import {
 } from "../shared/protocol";
 import type { AsmrApi, RawPlaylist, RawWork, RawWorkList } from "./api";
 import { ApiError } from "./api";
-import type { AuthService } from "./auth";
+import { AuthService } from "./auth";
+import { listBuiltinBackgrounds } from "./backgrounds";
 import { toReviewState, toWorkSummary } from "./convert";
 import type { DownloadManager } from "./downloadManager";
 import type { Library } from "./library";
@@ -55,6 +56,7 @@ export interface RouterContext {
   media: MediaServer;
   downloads: DownloadManager;
   cache: MediaCache;
+  builtinBackgroundsDir: string;
   proxy: ProxyResolver;
   getSettings: () => AppSettings;
   updateSetting: <K extends keyof AppSettings>(
@@ -352,6 +354,8 @@ export class Router {
         return this.pickDownloadDir();
       case "background/pickImage":
         return this.pickBackgroundImage();
+      case "background/builtins":
+        return this.builtinBackgrounds();
       case "cache/info":
         return this.ctx.cache.info();
       case "cache/clear":
@@ -855,6 +859,11 @@ export class Router {
       );
     }
     return dir;
+  }
+
+  private async builtinBackgrounds(): Promise<Array<{ name: string; url: string }>> {
+    const names = await listBuiltinBackgrounds(this.ctx.builtinBackgroundsDir);
+    return names.map((name) => ({ name, url: this.ctx.media.backgroundUrl(name) }));
   }
 
   private async pickBackgroundImage(): Promise<{ file: string; url: string } | null> {

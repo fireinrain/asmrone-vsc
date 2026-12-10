@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS } from "../shared/protocol";
 import { setLanguage } from "../shared/i18n";
 import { AsmrApi } from "./api";
 import { AuthService } from "./auth";
+import { resolveBackgroundPath } from "./backgrounds";
 import { DownloadManager } from "./downloadManager";
 import { Library } from "./library";
 import { log, logError, openSettings, readSettings, updateSetting } from "./logger";
@@ -73,6 +74,11 @@ class ExtensionController {
       (context.extension?.packageJSON as { version?: string } | undefined)?.version || "0.1.0",
     );
     const getSettings = () => readSettings();
+    const builtinBackgroundsDir = path.join(
+      context.extensionUri.fsPath,
+      "media",
+      "backgrounds",
+    );
     const SETTINGS_OVERRIDES_KEY = "asmrOne.settings.overrides";
     const settingOverrides =
       context.globalState.get<Partial<AppSettings>>(SETTINGS_OVERRIDES_KEY) || {};
@@ -102,7 +108,12 @@ class ExtensionController {
       () => this.proxyResolver.effectiveProxy,
       () => this.downloads?.downloadDir || getSettings().downloadDir,
       this.cache,
-      () => this.router?.settingsSnapshot().backgroundImage || getSettings().backgroundImage,
+      () =>
+        resolveBackgroundPath(
+          this.router?.settingsSnapshot().backgroundImage || getSettings().backgroundImage,
+          builtinBackgroundsDir,
+        ),
+      () => builtinBackgroundsDir,
     );
     this.auth = new AuthService(context, this.api, () => getSettings().apiBaseUrl);
     auth = this.auth;
@@ -145,6 +156,7 @@ class ExtensionController {
       media: this.media,
       downloads: this.downloads,
       cache: this.cache,
+      builtinBackgroundsDir,
       proxy: this.proxyResolver,
       getSettings,
       updateSetting: (key, value) => updateSetting(key, value),

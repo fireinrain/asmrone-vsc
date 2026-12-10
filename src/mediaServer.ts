@@ -59,6 +59,7 @@ export class MediaServer {
     private readonly getDownloadDir?: () => string,
     private readonly cache?: MediaCache,
     private readonly getBackgroundImage?: () => string,
+    private readonly getBuiltinDir?: () => string,
   ) {}
 
   private proxy(): string {
@@ -120,8 +121,9 @@ export class MediaServer {
   }
 
   /** URL of the configured player background image (no arbitrary path). */
-  backgroundUrl(): string {
-    return `${this.baseUrl}/background?token=${this.token}`;
+  backgroundUrl(name?: string): string {
+    const suffix = name ? `&name=${encodeURIComponent(name)}` : "";
+    return `${this.baseUrl}/background?token=${this.token}${suffix}`;
   }
 
   private trustedHost(url: URL): boolean {
@@ -171,6 +173,18 @@ export class MediaServer {
       return;
     }
     if (url.pathname === "/background") {
+      const name = url.searchParams.get("name");
+      if (name) {
+        const dir = this.getBuiltinDir?.() || "";
+        const safe = path.basename(name);
+        if (!dir || safe !== name) {
+          response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+          response.end("forbidden path");
+          return;
+        }
+        await this.serveFile(request, response, path.join(dir, safe));
+        return;
+      }
       const file = this.getBackgroundImage?.() || "";
       if (!file) {
         response.writeHead(404);

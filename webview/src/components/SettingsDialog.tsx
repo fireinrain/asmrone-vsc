@@ -27,6 +27,7 @@ interface SettingsDialogProps {
   onDetectProxy: () => Promise<ProxyResolution>;
   onPickDownloadDir: () => Promise<string>;
   onPickBackgroundImage: () => Promise<{ file: string; url: string } | null>;
+  onListBuiltins: () => Promise<Array<{ name: string; url: string }>>;
   onClearCache: () => Promise<void>;
   onOpenVSCodeSettings: () => void;
 }
@@ -87,6 +88,7 @@ export function SettingsDialog({
   onDetectProxy,
   onPickDownloadDir,
   onPickBackgroundImage,
+  onListBuiltins,
   onClearCache,
   onOpenVSCodeSettings,
 }: SettingsDialogProps) {
@@ -98,6 +100,16 @@ export function SettingsDialog({
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [error, setError] = useState("");
   const [crop, setCrop] = useState<{ url: string } | null>(null);
+  const [builtins, setBuiltins] = useState<Array<{ name: string; url: string }>>([]);
+  const [builtinsLoaded, setBuiltinsLoaded] = useState(false);
+
+  useEffect(() => {
+    if (form.backgroundType !== "image" || builtinsLoaded) return;
+    setBuiltinsLoaded(true);
+    onListBuiltins()
+      .then((list) => setBuiltins(Array.isArray(list) ? list : []))
+      .catch(() => setBuiltins([]));
+  }, [form.backgroundType, builtinsLoaded, onListBuiltins]);
 
   useEffect(() => {
     setResolution(proxyResolution);
@@ -383,6 +395,30 @@ export function SettingsDialog({
             </div>
             {form.backgroundImage && (
               <small className="field-hint">{form.backgroundImage}</small>
+            )}
+            {builtins.length > 0 && (
+              <div className="field">
+                <span>内置背景</span>
+                <div className="builtin-grid">
+                  {builtins.map((item) => (
+                    <button
+                      key={item.name}
+                      type="button"
+                      className={`builtin-thumb${
+                        form.backgroundImage === `builtin:${item.name}` ? " active" : ""
+                      }`}
+                      style={{ backgroundImage: `url("${item.url}")` }}
+                      title={item.name}
+                      onClick={() =>
+                        patch({
+                          backgroundImage: `builtin:${item.name}`,
+                          backgroundImageUrl: item.url,
+                        })
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
             )}
             <label className="field">
               <span>填充方式</span>

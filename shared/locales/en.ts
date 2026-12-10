@@ -464,4 +464,6 @@ export const en: Record<string, string> = {
   "同步全局": "Sync global",
   "同步全局背景透明度": "Sync with global background opacity",
   "背景透明度同步全局": "Background opacity follows global",
+
+  "内置背景": "Built-in backgrounds",
 };
