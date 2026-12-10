@@ -33,6 +33,7 @@ export class PlayerManager {
   private shuffle = false;
   private error?: string;
   private shuffleHistory: number[] = [];
+  private lastPositionEvent = 0;
   private savePositionTimer?: NodeJS.Timeout;
   private sender: Sender = () => {};
 
@@ -148,6 +149,7 @@ export class PlayerManager {
     this.hasLoaded = false;
     this.loading = true;
     this.playing = false;
+    this.lastPositionEvent = 0;
     this.position = clamp(position, 0, item.duration || Number.MAX_SAFE_INTEGER);
     this.duration = item.duration || 0;
     this.error = undefined;
@@ -172,13 +174,25 @@ export class PlayerManager {
     const work = this.library.cachedWorkList.find((entry) => entry.id === item.workId);
     if (work) {
       this.store.addHistory(work, item.trackTitle);
+      this.store.recordPlay(work, item.trackTitle);
       return;
     }
     try {
       const detail = await this.library.getDetail(item.workId);
       this.store.addHistory(detail, item.trackTitle);
+      this.store.recordPlay(detail, item.trackTitle);
     } catch {
-      // History is best-effort.
+      // Offline or local-only work: statistics can still use the queue item.
+      this.store.recordPlay(
+        {
+          id: item.workId,
+          title: item.workTitle,
+          circleName: "",
+          vas: [],
+          coverUrl: item.coverUrl,
+        },
+        item.trackTitle,
+      );
     }
   }
 
@@ -423,7 +437,14 @@ export class PlayerManager {
         break;
       }
       case "position": {
-        this.position = Number.isFinite(event.position) ? Math.max(0, event.position) : 0;
+        const next = Number.isFinite(event.position) ? Math.max(0, event.position) : 0;
+        const previous = this.lastPositionEvent;
+        const item = this.current();
+        if (this.playing && item && next > previous && next - previous <= 5) {
+          this.store.addListening(next - previous, item.workId, item.trackTitle);
+        }
+        this.lastPositionEvent = next;
+        this.position = next;
         if (Number.isFinite(event.duration) && event.duration > 0) {
           this.duration = event.duration;
         }

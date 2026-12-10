@@ -15,6 +15,7 @@ import type {
   CatalogResult,
   DownloadTask,
   HistoryEntry,
+  ListeningStats,
   LocalWork,
   PlaylistSummary,
   PlayerState,
@@ -49,6 +50,7 @@ import { QueuePanel } from "./components/QueuePanel";
 import { RandomView } from "./components/RandomView";
 import { SearchPanel } from "./components/SearchPanel";
 import { SettingsDialog } from "./components/SettingsDialog";
+import { StatsView } from "./components/StatsView";
 import { SubtitlePanel } from "./components/SubtitlePanel";
 import { Toasts } from "./components/Toasts";
 import { WorkDetailView } from "./components/WorkDetailView";
@@ -117,6 +119,9 @@ export function App() {
   const [localWorks, setLocalWorks] = useState<LocalWork[]>([]);
   const [localLoading, setLocalLoading] = useState(false);
   const [confirmDeleteLocal, setConfirmDeleteLocal] = useState<LocalWork | null>(null);
+  const [stats, setStats] = useState<ListeningStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [confirmResetStats, setConfirmResetStats] = useState(false);
   const [subtitleCues, setSubtitleCues] = useState<SubtitleCue[]>([]);
   const [subtitleLoading, setSubtitleLoading] = useState(false);
   const [subtitleError, setSubtitleError] = useState("");
@@ -463,7 +468,7 @@ export function App() {
 
   useEffect(() => {
     if (!booted) return;
-    if (tab === "playlists" || tab === "local" || tab === "downloads") return;
+    if (tab === "playlists" || tab === "local" || tab === "downloads" || tab === "stats") return;
     let cancelled = false;
     setListLoading(true);
     setListError("");
@@ -527,6 +532,34 @@ export function App() {
     if (!booted || tab !== "local") return;
     void refreshLocal();
   }, [booted, tab, reloadKey, refreshLocal]);
+
+  const refreshStats = useCallback(async () => {
+    setStatsLoading(true);
+    try {
+      const result = await rpc<ListeningStats>("stats/get");
+      setStats(result);
+    } catch (error) {
+      pushToast(`统计加载失败：${getErrorMessage(error)}`, "error");
+    } finally {
+      setStatsLoading(false);
+    }
+  }, [pushToast]);
+
+  useEffect(() => {
+    if (!booted || tab !== "stats") return;
+    void refreshStats();
+  }, [booted, tab, reloadKey, refreshStats]);
+
+  const resetStats = async () => {
+    try {
+      const result = await rpc<ListeningStats>("stats/reset");
+      setStats(result);
+    } catch (error) {
+      pushToast(getErrorMessage(error), "error");
+    } finally {
+      setConfirmResetStats(false);
+    }
+  };
 
   const startDownload = async (workId: number) => {
     try {
@@ -610,7 +643,7 @@ export function App() {
   };
 
   const loadMore = useCallback(async () => {
-    if (tab === "random" || tab === "local" || tab === "downloads") return;
+    if (tab === "random" || tab === "local" || tab === "downloads" || tab === "stats") return;
     if (tab === "playlists") {
       if (!selectedPlaylist || playlistLoading) return;
       if (playlistWorks.length >= playlistTotal) return;
@@ -1089,6 +1122,12 @@ export function App() {
                 onReveal={(work) => revealLocal(work.workId)}
                 onDelete={(work) => setConfirmDeleteLocal(work)}
               />
+            ) : tab === "stats" ? (
+              <StatsView
+                stats={stats}
+                loading={statsLoading}
+                onReset={() => setConfirmResetStats(true)}
+              />
             ) : tab === "random" ? (
               <RandomView
                 work={works[0] ?? null}
@@ -1319,6 +1358,17 @@ export function App() {
           danger
           onClose={() => setConfirmDeleteLocal(null)}
           onConfirm={deleteLocal}
+        />
+      )}
+
+      {confirmResetStats && (
+        <ConfirmDialog
+          title="重置统计"
+          message="确定清空所有收听统计吗？时长、播放次数和排行都会被删除，且无法恢复。"
+          confirmLabel="重置"
+          danger
+          onClose={() => setConfirmResetStats(false)}
+          onConfirm={resetStats}
         />
       )}
 

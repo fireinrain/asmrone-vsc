@@ -7,6 +7,7 @@ import type {
   CatalogResult,
   DownloadTask,
   HistoryEntry,
+  ListeningStats,
   PlaylistSummary,
   PlayerState,
   ProxyResolution,
@@ -266,12 +267,15 @@ export class Router {
       case "favorites/remove":
         return this.removeFavorite(p);
       case "history/list":
-        return this.history(p);
-      case "history/clear":
+        return this.history(p);      case "history/clear":
         this.ctx.store.clearHistory();
         this.ctx.onHistoryChanged();
         this.ctx.toast("已清空播放历史。", "success");
         return [] as HistoryEntry[];
+      case "stats/get":
+        return this.statsSnapshot();
+      case "stats/reset":
+        return this.resetStats();
       case "auth/state":
         return this.ctx.auth.authState;
       case "auth/login":
@@ -474,8 +478,17 @@ export class Router {
     return this.toListResult(result, page, pageSize, "favorites");
   }
 
-  private history(p: Params): WorkListResult {
-    const settings = this.ctx.getSettings();
+  private statsSnapshot(): ListeningStats {
+    return { ...this.ctx.store.getStats(), favoriteCount: this.favoriteIds.size };
+  }
+
+  private resetStats(): ListeningStats {
+    this.ctx.store.resetStats();
+    this.ctx.toast("已重置统计。", "success");
+    return this.statsSnapshot();
+  }
+
+  private history(p: Params): WorkListResult {    const settings = this.ctx.getSettings();
     const pageSize = Math.max(1, Math.min(50, Math.floor(num(p.pageSize, settings.pageSize))));
     const all = this.filterNsfw(
       this.ctx.store.listHistory(this.ctx.media).map((entry) => entry.work),

@@ -17,7 +17,8 @@ export type Tab =
   | "history"
   | "playlists"
   | "local"
-  | "downloads";
+  | "downloads"
+  | "stats";
 
 export interface DetailPayload {
   work: WorkDetail;
@@ -54,6 +55,7 @@ export const TAB_LABELS: Array<{ id: Tab; label: string }> = [
   { id: "history", label: "历史" },
   { id: "local", label: "本地" },
   { id: "downloads", label: "下载" },
+  { id: "stats", label: "统计" },
 ];
 
 /** Rebuilds the review/favourite state from a work summary sent by the API. */

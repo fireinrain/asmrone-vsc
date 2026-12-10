@@ -340,6 +340,41 @@ export interface LocalWork {
   downloadedAt: number;
 }
 
+export interface StatsWorkEntry {
+  workId: number;
+  title: string;
+  circle: string;
+  coverUrl: string;
+  seconds: number;
+  plays: number;
+}
+
+export interface StatsNamedEntry {
+  name: string;
+  seconds: number;
+  plays: number;
+}
+
+/** Aggregated listening statistics shown in the 「统计」 tab. */
+export interface ListeningStats {
+  totalSeconds: number;
+  totalPlays: number;
+  workCount: number;
+  trackCount: number;
+  circleCount: number;
+  vaCount: number;
+  activeDays: number;
+  streak: number;
+  favoriteCount: number;
+  firstPlayedAt?: number;
+  updatedAt: number;
+  /** Recent days, oldest first, only days with listening time. */
+  days: Array<{ day: string; seconds: number }>;
+  topWorks: StatsWorkEntry[];
+  topCircles: StatsNamedEntry[];
+  topVas: StatsNamedEntry[];
+}
+
 export interface AuthState {
   user: UserInfo;
   apiBaseUrl: string;
