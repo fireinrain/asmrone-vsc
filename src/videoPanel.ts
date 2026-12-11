@@ -1,16 +1,18 @@
-import crypto from "node:crypto";
 import * as vscode from "vscode";
 import type { MediaServer } from "./mediaServer";
 
 /**
- * A standalone webview panel for video resources. It has its own <video>
- * element and native controls, independent from the sidebar audio player.
+ * A standalone webview panel for video resources. It uses Plyr for the
+ * controls and has its own media element, independent from the sidebar audio
+ * player.
  */
 export class VideoPanel {
   private panel?: vscode.WebviewPanel;
-  private currentRemoteUrl = "";
 
-  constructor(private readonly media: MediaServer) {}
+  constructor(
+    private readonly media: MediaServer,
+    private readonly extensionUri: vscode.Uri,
+  ) {}
 
   private ensurePanel(): vscode.WebviewPanel {
     if (this.panel) return this.panel;
@@ -18,14 +20,12 @@ export class VideoPanel {
       "asmrOne.video",
       "ASMR.ONE 视频",
       vscode.ViewColumn.Active,
-      { enableScripts: true, retainContextWhenHidden: true },
+      {
+        enableScripts: true,
+        retainContextWhenHidden: true,
+        localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, "dist")],
+      },
     );
-    panel.webview.onDidReceiveMessage((message: unknown) => {
-      const type = (message as { type?: string } | undefined)?.type;
-      if (type === "openExternal" && this.currentRemoteUrl) {
-        void vscode.env.openExternal(vscode.Uri.parse(this.currentRemoteUrl));
-      }
-    });
     panel.onDidDispose(() => {
       this.panel = undefined;
     });
@@ -35,14 +35,31 @@ export class VideoPanel {
 
   open(remoteUrl: string, title: string): void {
     const panel = this.ensurePanel();
-    this.currentRemoteUrl = remoteUrl;
     panel.title = title ? `视频 · ${title}` : "ASMR.ONE 视频";
-    panel.webview.html = this.html(this.media.streamUrl(remoteUrl), title);
+    const webview = panel.webview;
+    const scriptUri = webview.asWebviewUri(
+      vscode.Uri.joinPath(this.extensionUri, "dist", "videoPanel.js"),
+    );
+    const styleUri = webview.asWebviewUri(
+      vscode.Uri.joinPath(this.extensionUri, "dist", "videoPanel.css"),
+    );
+    panel.webview.html = this.html(
+      this.media.streamUrl(remoteUrl),
+      title,
+      scriptUri.toString(),
+      styleUri.toString(),
+      webview.cspSource,
+    );
     panel.reveal(vscode.ViewColumn.Active, false);
   }
 
-  private html(url: string, title: string): string {
-    const nonce = crypto.randomBytes(16).toString("hex");
+  private html(
+    url: string,
+    title: string,
+    scriptUri: string,
+    styleUri: string,
+    cspSource: string,
+  ): string {
     const safeUrl = url
       .replace(/&/g, "&amp;")
       .replace(/"/g, "&quot;")
@@ -55,70 +72,29 @@ export class VideoPanel {
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src http://127.0.0.1:*; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src http://127.0.0.1:*; style-src ${cspSource} 'unsafe-inline'; script-src ${cspSource}; img-src ${cspSource} data:; font-src ${cspSource} data:;" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="${styleUri}" />
 <style>
   html, body { height: 100%; margin: 0; background: #111; color: #ddd; font-family: var(--vscode-font-family, sans-serif); }
   body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; box-sizing: border-box; }
   .title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
-  video { max-width: 100%; max-height: 76vh; border-radius: 6px; background: #000; }
-  audio { width: min(640px, 100%); }
-  .hint, .error { text-align: center; font-size: 11px; }
+  .stage { width: min(1100px, 100%); }
+  video { width: 100%; max-height: 76vh; border-radius: 6px; background: #000; }
+  .hint, .error { min-height: 14px; text-align: center; font-size: 11px; }
   .hint { color: #888; }
   .error { color: #ff8a8a; }
-  .actions { display: flex; gap: 8px; }
-  button { padding: 4px 10px; border: 1px solid #444; border-radius: 4px; background: #1e1e1e; color: #ccc; font-size: 11px; cursor: pointer; }
-  button:hover { border-color: #888; color: #fff; }
+  .plyr { border-radius: 6px; }
 </style>
 </head>
 <body>
   <div class="title">${safeTitle}</div>
-  <video src="${safeUrl}" controls playsinline></video>
+  <div class="stage">
+    <video id="player" src="${safeUrl}" playsinline></video>
+  </div>
   <div class="hint" id="hint"></div>
   <div class="error" id="error"></div>
-  <div class="actions">
-    <button id="open" type="button">在浏览器中打开</button>
-  </div>
-  <script nonce="${nonce}">
-    const vscode = acquireVsCodeApi();
-    const video = document.querySelector("video");
-    const hint = document.getElementById("hint");
-    const error = document.getElementById("error");
-    video.volume = 1;
-    video.muted = false;
-
-    document.getElementById("open").addEventListener("click", () => {
-      vscode.postMessage({ type: "openExternal" });
-    });
-
-    video.play().catch(() => {
-      hint.textContent = "浏览器阻止了自动播放，请点击播放按钮。";
-    });
-
-    video.addEventListener("loadedmetadata", () => {
-      if (video.videoWidth > 0) return;
-      // Audio-only MP4: swap in a proper audio player.
-      const audio = document.createElement("audio");
-      audio.src = video.currentSrc || video.src;
-      audio.controls = true;
-      audio.volume = 1;
-      video.replaceWith(audio);
-      hint.textContent = "此文件仅包含音频。";
-      void audio.play().catch(() => {});
-    });
-
-    video.addEventListener("error", () => {
-      const code = video.error ? video.error.code : "?";
-      error.textContent = "无法播放此媒体（错误码 " + code + "），可尝试在浏览器中打开。";
-    });
-
-    // Chromium exposes decoded audio bytes; 0 while playing means no audio
-    // track was decoded (unsupported codec or silent file).
-    setTimeout(() => {
-      if (!video.paused && video.webkitAudioDecodedByteCount === 0) {
-        hint.textContent = "正在播放，但没有解码到音频数据（可能是不支持的音频编码）。";
-      }
-    }, 5000);
-  </script>
+  <script src="${scriptUri}"></script>
 </body>
 </html>`;
   }
