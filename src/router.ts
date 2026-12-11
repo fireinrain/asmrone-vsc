@@ -70,6 +70,8 @@ export interface RouterContext {
   onAuthChanged: (state: AuthState) => void;
   /** Mirrors the active subtitle line into the editor status bar. */
   onSubtitleActive: (text: string) => void;
+  /** Opens a video resource in its own webview panel. */
+  openVideo: (url: string, title: string) => void;
   /** Settings kept in extension storage because VS Code did not register them. */
   settingOverrides: Partial<AppSettings>;
   saveSettingOverrides: (overrides: Partial<AppSettings>) => Promise<void>;
@@ -270,6 +272,8 @@ export class Router {
       case "subtitle/active":
         this.ctx.onSubtitleActive(str(p.text));
         return { ok: true };
+      case "video/open":
+        return this.openVideo(p);
       case "favorites/list":
         return this.favorites(p);
       case "favorites/ids":
@@ -913,6 +917,13 @@ export class Router {
     const dir = await this.ctx.downloads.localDirectory(workId);
     if (!dir) throw new Error("本地作品不存在或已被删除。");
     await vscode.env.openExternal(vscode.Uri.file(dir));
+    return { ok: true };
+  }
+
+  private openVideo(p: Params): { ok: boolean } {
+    const url = str(p.url);
+    if (!/^https?:\/\//i.test(url)) throw new Error("只能播放 http(s) 媒体。");
+    this.ctx.openVideo(url, str(p.title, "视频"));
     return { ok: true };
   }
 

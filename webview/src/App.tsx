@@ -1231,6 +1231,12 @@ export function App() {
                 pushToast(getErrorMessage(error), "error"),
               )
             }
+            onOpenVideo={(resource) =>
+              void rpc("video/open", {
+                url: resource.remoteUrl,
+                title: resource.title,
+              }).catch((error) => pushToast(getErrorMessage(error), "error"))
+            }
             onLoadSimilar={() =>
               rpc<WorkListResult>("work/similar", { workId: detail.work.id })
             }

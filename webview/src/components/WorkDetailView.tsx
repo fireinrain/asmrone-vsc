@@ -8,6 +8,7 @@ import {
   Eye,
   FileQuestion,
   FileText,
+  Film,
   FolderPlus,
   Heart,
   Image as ImageIcon,
@@ -42,6 +43,7 @@ interface WorkDetailViewProps {
   onDownload: () => void;
   onOpenExternal: () => void;
   onOpenResource: (url: string) => void;
+  onOpenVideo: (resource: MediaResource) => void;
   onLoadSimilar: () => Promise<WorkListResult>;
   onOpenWork: (workId: number) => void;
   /** Cached similar list for this work, restored when navigating back. */
@@ -60,7 +62,14 @@ function isPlayable(resource: MediaResource): boolean {
   return resource.kind === "audio" || resource.kind === "video";
 }
 
+/** MP4/WebM files may be typed as audio but still belong in the video panel. */
+function isVideoResource(resource: MediaResource): boolean {
+  if (resource.kind === "video") return true;
+  return /\.(mp4|m4v|webm|ogv|mov|mkv)$/i.test(resource.title || resource.remoteUrl);
+}
+
 function ResourceIcon({ resource }: { resource: MediaResource }) {
+  if (isVideoResource(resource)) return <Film size={13} />;
   if (isPlayable(resource)) return <Play size={13} fill="currentColor" />;
   if (resource.kind === "text") return <FileText size={13} />;
   if (resource.kind === "image") return <ImageIcon size={13} />;
@@ -78,6 +87,7 @@ export function WorkDetailView({
   onDownload,
   onOpenExternal,
   onOpenResource,
+  onOpenVideo,
   onLoadSimilar,
   onOpenWork,
   initialSimilar,
@@ -347,6 +357,7 @@ export function WorkDetailView({
       <div className="track-list">
         {resources.map((resource) => {
           const playable = isPlayable(resource);
+          const video = isVideoResource(resource);
           const playing = isCurrent(resource);
           const mediaIndex = playable
             ? mediaResources.findIndex((entry) => entry.key === resource.key)
@@ -358,12 +369,15 @@ export function WorkDetailView({
               className={`track-row${playing ? " is-playing" : ""}`}
               role="button"
               tabIndex={0}
-              onClick={() =>
-                playable ? onPlayGroup(activeGroup?.key || "", mediaIndex) : setPreview(resource)
-              }
+              onClick={() => {
+                if (video) onOpenVideo(resource);
+                else if (playable) onPlayGroup(activeGroup?.key || "", mediaIndex);
+                else setPreview(resource);
+              }}
               onKeyDown={(event) => {
                 if (event.key !== "Enter") return;
-                if (playable) onPlayGroup(activeGroup?.key || "", mediaIndex);
+                if (video) onOpenVideo(resource);
+                else if (playable) onPlayGroup(activeGroup?.key || "", mediaIndex);
                 else setPreview(resource);
               }}
             >

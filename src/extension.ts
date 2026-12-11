@@ -17,6 +17,7 @@ import { Router } from "./router";
 import { parseSize } from "./size";
 import { StatusBar } from "./statusBar";
 import { Store } from "./store";
+import { VideoPanel } from "./videoPanel";
 import { WebviewProvider } from "./webviewProvider";
 
 let controller: ExtensionController | undefined;
@@ -58,6 +59,7 @@ class ExtensionController {
   private readonly cache: MediaCache;
   private readonly player: PlayerManager;
   private readonly downloads: DownloadManager;
+  private readonly videoPanel: VideoPanel;
   private readonly statusBar: StatusBar;
   private readonly provider: WebviewProvider;
   private readonly router: Router;
@@ -139,6 +141,8 @@ class ExtensionController {
       },
     );
 
+    this.videoPanel = new VideoPanel(this.media);
+
     this.statusBar = new StatusBar(
       (workId) => this.router.isFavorite(workId),
       () => {
@@ -171,6 +175,7 @@ class ExtensionController {
       onHistoryChanged: () => this.handleHistoryChanged(),
       onAuthChanged: (state) => this.handleAuthChanged(state),
       onSubtitleActive: (text) => this.statusBar.setSubtitleText(text),
+      openVideo: (url, title) => this.videoPanel.open(url, title),
       settingOverrides,
       saveSettingOverrides: async (overrides) => {
         await context.globalState.update(SETTINGS_OVERRIDES_KEY, overrides);
