@@ -141,7 +141,7 @@ class ExtensionController {
       },
     );
 
-    this.videoPanel = new VideoPanel(this.media, context.extensionUri);
+    this.videoPanel = new VideoPanel(this.media);
 
     this.statusBar = new StatusBar(
       (workId) => this.router.isFavorite(workId),
