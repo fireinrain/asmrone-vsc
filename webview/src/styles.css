@@ -3888,8 +3888,8 @@ input[type="radio"] {
   flex: none;
 }
 
-/* VS Code injects `body { padding: 0 20px }` into every webview. Halve it so
-   the player uses more of the sidebar width (the outer frame is VS Code's). */
+/* VS Code injects `body { padding: 0 20px }` into every webview. Use a small
+   inset so the player fills the sidebar (the outer frame is VS Code's). */
 body {
-  padding: 0 10px;
+  padding: 0 5px;
 }

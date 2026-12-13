@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.13
+
+- webview 左右内边距进一步缩小到 5px。
+
 ## 0.2.12
 
 - 覆盖 VS Code 注入的 webview 默认 `body { padding: 0 20px }`，改为左右各 10px，减少播放器与界面边缘的空白。
