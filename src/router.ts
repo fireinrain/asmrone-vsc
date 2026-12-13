@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import type {
+  ApiMirrorProbe,
   AppSettings,
   AuthState,
   Bootstrap,
@@ -35,6 +36,7 @@ import { ApiError } from "./api";
 import { AuthService } from "./auth";
 import { listBuiltinBackgrounds } from "./backgrounds";
 import { toReviewState, toWorkSummary } from "./convert";
+import { probeApiMirrors } from "./apiMirrorProbe";
 import { translationLanguage } from "./dlsite";
 import type { DlsiteService } from "./dlsite";
 import type { DownloadManager } from "./downloadManager";
@@ -324,6 +326,8 @@ export class Router {
         return this.updateSettingsMany(p);
       case "settings/test":
         return this.testSettings(p);
+      case "settings/probeApiMirrors":
+        return this.probeMirrors();
       case "proxy/state":
         return this.ctx.proxy.resolution();
       case "proxy/detect":
@@ -1059,6 +1063,12 @@ export class Router {
     const settings = this.effectiveSettings();
     this.ctx.onSettingsChanged(settings);
     return settings;
+  }
+
+  private async probeMirrors(): Promise<ApiMirrorProbe[]> {
+    const results = await probeApiMirrors(this.ctx.proxy.effectiveProxy, 5000);
+    this.ctx.onSettingsChanged(this.effectiveSettings());
+    return results;
   }
 
   private async testSettings(p: Params): Promise<ProxyTestResult> {

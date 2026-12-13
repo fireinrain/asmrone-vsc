@@ -114,6 +114,34 @@ export const LANGUAGE_NAMES: Language[] = ["zh-cn", "zh-tw", "en", "ja"];
 
 export type BackgroundType = "none" | "color" | "image";
 
+export type ApiMirrorId =
+  | "auto"
+  | "original"
+  | "mirror100"
+  | "mirror200"
+  | "mirror300"
+  | "custom";
+
+export interface ApiMirror {
+  id: Exclude<ApiMirrorId, "auto" | "custom">;
+  label: string;
+  url: string;
+}
+
+/** Built-in asmr.one API endpoints. */
+export const API_MIRRORS: ApiMirror[] = [
+  { id: "original", label: "Original", url: "https://api.asmr.one/api/" },
+  { id: "mirror100", label: "Mirror 100", url: "https://api.asmr-100.com/api/" },
+  { id: "mirror200", label: "Mirror 200", url: "https://api.asmr-200.com/api/" },
+  { id: "mirror300", label: "Mirror 300", url: "https://api.asmr-300.com/api/" },
+];
+
+export interface ApiMirrorProbe extends ApiMirror {
+  ok: boolean;
+  latency: number;
+  error?: string;
+}
+
 export type BackgroundFit = "cover" | "contain" | "stretch";
 
 export type SortOrder =
@@ -132,6 +160,9 @@ export interface AppSettings {
   proxyMode: ProxyMode;
   /** Ignore system/environment proxies and always use `proxy` when set. */
   forceCustomProxy: boolean;
+  /** Which API endpoint to use; `auto` picks the fastest built-in one. */
+  apiMirror: ApiMirrorId;
+  /** Effective API base URL (custom URL when `apiMirror` is `custom`). */
   apiBaseUrl: string;
   pageSize: number;
   preferredAudio: PreferredAudio;
@@ -564,6 +595,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   proxy: "",
   proxyMode: "auto",
   forceCustomProxy: false,
+  apiMirror: "auto",
   apiBaseUrl: "https://api.asmr-200.com/api/",
   pageSize: 20,
   preferredAudio: "auto",

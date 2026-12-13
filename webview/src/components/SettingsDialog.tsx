@@ -2,11 +2,12 @@ import { CheckCircle2, ExternalLink, Loader2, RefreshCw, XCircle } from "lucide-
 import { useEffect, useState } from "react";
 import type {
   AppSettings,
+  ApiMirrorProbe,
   ProxyResolution,
   ProxySource,
   ProxyTestResult,
 } from "../../../shared/protocol";
-import { LANGUAGE_NAMES } from "../../../shared/protocol";
+import { API_MIRRORS, LANGUAGE_NAMES } from "../../../shared/protocol";
 import { DEFAULT_SETTINGS } from "../../../shared/protocol";
 import { THEME_ACCENTS } from "../../../shared/protocol";
 import { LANGUAGE_LABELS } from "../../../shared/i18n";
@@ -28,6 +29,7 @@ interface SettingsDialogProps {
   onDetectProxy: () => Promise<ProxyResolution>;
   onPickDownloadDir: () => Promise<string>;
   onPickBackgroundImage: () => Promise<{ file: string; url: string } | null>;
+  onProbeMirrors: () => Promise<ApiMirrorProbe[]>;
   onListBuiltins: () => Promise<Array<{ name: string; url: string }>>;
   onClearCache: () => Promise<void>;
   onOpenVSCodeSettings: () => void;
@@ -89,6 +91,7 @@ export function SettingsDialog({
   onDetectProxy,
   onPickDownloadDir,
   onPickBackgroundImage,
+  onProbeMirrors,
   onListBuiltins,
   onClearCache,
   onOpenVSCodeSettings,
@@ -101,6 +104,8 @@ export function SettingsDialog({
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [error, setError] = useState("");
   const [crop, setCrop] = useState<{ url: string } | null>(null);
+  const [mirrorProbes, setMirrorProbes] = useState<ApiMirrorProbe[] | null>(null);
+  const [probing, setProbing] = useState(false);
   const [builtins, setBuiltins] = useState<Array<{ name: string; url: string }>>([]);
   const [builtinsLoaded, setBuiltinsLoaded] = useState(false);
 
@@ -202,6 +207,7 @@ export function SettingsDialog({
         proxy: form.proxy.trim(),
         forceCustomProxy: form.forceCustomProxy,
         proxyMode: form.proxyMode,
+        apiMirror: form.apiMirror,
         apiBaseUrl: form.apiBaseUrl.trim(),
         pageSize: form.pageSize,
         preferredAudio: form.preferredAudio,
@@ -309,13 +315,67 @@ export function SettingsDialog({
           </small>
         </div>
         <label className="field">
+          <span>API 节点</span>
+          <select
+            className="select-input"
+            value={form.apiMirror}
+            onChange={(event) => {
+              const apiMirror = event.target.value as AppSettings["apiMirror"];
+              const mirror = API_MIRRORS.find((entry) => entry.id === apiMirror);
+              patch({ apiMirror, apiBaseUrl: mirror ? mirror.url : form.apiBaseUrl });
+            }}
+          >
+            <option value="auto">自动（延迟最低）</option>
+            {API_MIRRORS.map((mirror) => (
+              <option key={mirror.id} value={mirror.id}>
+                {mirror.label} · {mirror.url}
+              </option>
+            ))}
+            <option value="custom">自定义</option>
+          </select>
+        </label>
+        <label className="field">
           <span>API 地址</span>
           <input
             className="text-input"
             value={form.apiBaseUrl}
+            readOnly={form.apiMirror !== "custom"}
             onChange={(event) => patch({ apiBaseUrl: event.target.value })}
           />
+          {form.apiMirror !== "custom" && (
+            <small className="field-hint">由上方节点决定；选择「自定义」后可编辑。</small>
+          )}
         </label>
+        <div className="test-row">
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={probing}
+            onClick={() => {
+              setProbing(true);
+              setError("");
+              onProbeMirrors()
+                .then((results) => setMirrorProbes(results))
+                .catch((probeError) => setError(getErrorMessage(probeError)))
+                .finally(() => setProbing(false));
+            }}
+          >
+            {probing ? <Loader2 size={13} className="spin" /> : null} 检测节点延迟
+          </button>
+          {mirrorProbes && (
+            <div className="mirror-probes">
+              {mirrorProbes.map((probe) => (
+                <span
+                  key={probe.id}
+                  className={`mirror-probe${probe.ok ? " ok" : " bad"}`}
+                  title={probe.error || probe.url}
+                >
+                  {probe.label}: {probe.ok ? `${probe.latency} ms` : "不可用"}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="test-row">
           <button type="button" className="btn btn-sm" onClick={test} disabled={testing}>
             {testing ? <Loader2 size={13} className="spin" /> : null} 测试连接

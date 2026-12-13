@@ -489,4 +489,10 @@ export const en: Record<string, string> = {
   "暂无评论。": "No reviews yet.",
   "DLsite 评论": "DLsite reviews",
   "评论数加载失败": "Failed to load review counts",
+
+  "API 节点": "API endpoint",
+  "自动（延迟最低）": "Auto (lowest latency)",
+  "检测节点延迟": "Check endpoint latency",
+  "由上方节点决定；选择「自定义」后可编辑。": "Determined by the endpoint above; choose Custom to edit.",
+  "镜像": "Mirror",
 };

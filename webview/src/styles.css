@@ -3893,3 +3893,29 @@ input[type="radio"] {
 body {
   padding: 0 5px;
 }
+
+/* API mirror probes */
+.mirror-probes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mirror-probe {
+  padding: 0 5px;
+  border: 1px solid var(--asmr-border);
+  border-radius: 3px;
+  color: var(--asmr-muted);
+  font-size: 9px;
+  line-height: 15px;
+}
+
+.mirror-probe.ok {
+  border-color: rgba(78, 201, 141, 0.4);
+  color: #4ec98d;
+}
+
+.mirror-probe.bad {
+  border-color: rgba(255, 138, 138, 0.4);
+  color: #ff8a8a;
+}

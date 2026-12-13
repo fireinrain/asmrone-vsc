@@ -11,6 +11,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AppSettings,
+  ApiMirrorProbe,
   AuthState,
   Bootstrap,
   CatalogResult,
@@ -1681,6 +1682,7 @@ export function App() {
           onPickBackgroundImage={() =>
             rpc<{ file: string; url: string } | null>("background/pickImage")
           }
+          onProbeMirrors={() => rpc<ApiMirrorProbe[]>("settings/probeApiMirrors")}
           onListBuiltins={() =>
             rpc<Array<{ name: string; url: string }>>("background/builtins")
           }

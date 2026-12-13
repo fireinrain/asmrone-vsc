@@ -4,6 +4,8 @@ import type { AuthState, AppSettings, ProxyResolution } from "../shared/protocol
 import { DEFAULT_SETTINGS } from "../shared/protocol";
 import { setLanguage } from "../shared/i18n";
 import { AsmrApi } from "./api";
+import { bestApiMirror } from "./apiMirrors";
+import { probeApiMirrors } from "./apiMirrorProbe";
 import { AuthService } from "./auth";
 import { resolveBackgroundPath } from "./backgrounds";
 import { DlsiteService } from "./dlsite";
@@ -233,10 +235,27 @@ class ExtensionController {
 
     await this.refreshProxy(true);
     void this.initializeAuth();
+    void this.refreshApiMirror();
   }
 
   private async refreshProxy(forceDetection: boolean): Promise<ProxyResolution> {
     return this.proxyResolver.refresh(forceDetection);
+  }
+
+  /** Probes the built-in endpoints and keeps the fastest one for `auto`. */
+  private async refreshApiMirror(): Promise<void> {
+    if (readSettings().apiMirror !== "auto") return;
+    const before = bestApiMirror().id;
+    try {
+      await probeApiMirrors(this.proxyResolver.effectiveProxy, 5000);
+    } catch (error) {
+      logError("API 节点探测失败", error);
+      return;
+    }
+    if (bestApiMirror().id !== before) {
+      this.library.invalidate();
+      this.handleSettingsChanged(this.router.settingsSnapshot());
+    }
   }
 
   private handleProxyChanged(resolution: ProxyResolution): void {
@@ -308,6 +327,10 @@ class ExtensionController {
         if (proxyRelated) {
           this.library.invalidate();
           void this.refreshProxy(true);
+        }
+        if (event.affectsConfiguration("asmrOne.apiMirror") || event.affectsConfiguration("asmrOne.apiBaseUrl")) {
+          this.library.invalidate();
+          void this.refreshApiMirror();
         }
         this.handleSettingsChanged(settings);
       }),

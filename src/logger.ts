@@ -1,9 +1,11 @@
 import * as vscode from "vscode";
+import { resolveApiBase } from "./apiMirrors";
 import {
   AppSettings,
   DEFAULT_SETTINGS,
   LANGUAGE_NAMES,
   THEME_NAMES,
+  type ApiMirrorId,
   normalizeProxyMode,
   type Language,
   type ThemeName,
@@ -129,6 +131,17 @@ export function readSettings(): AppSettings {
     100,
     DEFAULT_SETTINGS.backgroundPositionY,
   );
+  const rawMirror = config.get<string>("apiMirror", DEFAULT_SETTINGS.apiMirror);
+  const apiMirror: ApiMirrorId =
+    rawMirror === "original" ||
+    rawMirror === "mirror100" ||
+    rawMirror === "mirror200" ||
+    rawMirror === "mirror300" ||
+    rawMirror === "custom" ||
+    rawMirror === "auto"
+      ? rawMirror
+      : "auto";
+  const customApiBase = config.get<string>("apiBaseUrl", DEFAULT_SETTINGS.apiBaseUrl);
   const backgroundZoom = clamp(
     config.get<number>("backgroundZoom", DEFAULT_SETTINGS.backgroundZoom),
     1,
@@ -145,9 +158,8 @@ export function readSettings(): AppSettings {
       "forceCustomProxy",
       DEFAULT_SETTINGS.forceCustomProxy,
     ),
-    apiBaseUrl: normalizeBaseUrl(
-      config.get<string>("apiBaseUrl", DEFAULT_SETTINGS.apiBaseUrl),
-    ),
+    apiMirror,
+    apiBaseUrl: resolveApiBase(apiMirror, customApiBase),
     pageSize,
     preferredAudio:
       config.get<AppSettings["preferredAudio"]>("preferredAudio", DEFAULT_SETTINGS.preferredAudio) ||
