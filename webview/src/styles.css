@@ -3872,3 +3872,18 @@ input[type="radio"] {
   flex: 1;
   max-height: none;
 }
+
+/* Resource preview: let the dialog height follow the content. */
+.modal.resource-modal {
+  height: auto;
+  max-height: 86vh;
+}
+
+.resource-modal .modal-body {
+  flex: 0 1 auto;
+  overflow-y: auto;
+}
+
+.resource-modal .resource-text {
+  flex: none;
+}
