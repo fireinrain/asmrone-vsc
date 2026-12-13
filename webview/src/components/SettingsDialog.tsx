@@ -480,7 +480,10 @@ export function SettingsDialog({
             )}
             {builtins.length > 0 && (
               <div className="field">
-                <span>内置背景</span>
+                <span>
+                  内置背景
+                  <span className="field-note">（切换内置需再次点击调整图片位置生效）</span>
+                </span>
                 <div className="builtin-grid">
                   {builtins.map((item) => (
                     <button

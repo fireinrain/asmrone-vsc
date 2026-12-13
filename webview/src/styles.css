@@ -3919,3 +3919,9 @@ body {
   border-color: rgba(255, 138, 138, 0.4);
   color: #ff8a8a;
 }
+
+.field-note {
+  margin-left: 4px;
+  color: var(--asmr-muted);
+  font-size: 9px;
+}
