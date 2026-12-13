@@ -266,6 +266,11 @@ webview/src/            React + lucide-react 播放器界面
 webview/src/i18nDom.ts  跟随 React 更新的运行时界面翻译
 webview/src/subtitles.ts VTT / SRT 字幕解析与当前时间轴定位
 ```
+## TODO
+
+1. 获取dslite 评论
+2. 支持评论翻译
+
 
 ## 说明
 
