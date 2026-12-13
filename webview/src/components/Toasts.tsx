@@ -28,9 +28,10 @@ interface ModalProps {
   onClose: () => void;
   footer?: ReactNode;
   wide?: boolean;
+  className?: string;
 }
 
-export function Modal({ title, children, onClose, footer, wide }: ModalProps) {
+export function Modal({ title, children, onClose, footer, wide, className }: ModalProps) {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -43,7 +44,11 @@ export function Modal({ title, children, onClose, footer, wide }: ModalProps) {
     <div className="modal-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
     }}>
-      <div className={`modal${wide ? " modal-wide" : ""}`} role="dialog" aria-modal="true">
+      <div
+        className={`modal${wide ? " modal-wide" : ""}${className ? ` ${className}` : ""}`}
+        role="dialog"
+        aria-modal="true"
+      >
         <div className="modal-header">
           <span>{title}</span>
           <button type="button" className="icon-btn" onClick={onClose} title="关闭">

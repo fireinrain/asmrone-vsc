@@ -120,8 +120,9 @@ export function DlsiteReviewsDialog({
 
   return (
     <Modal
-      title={`DLsite 评论 · ${truncate(work.title, 30)}`}
+      title={`DLsite 评论 · ${truncate(work.title, 24)} · ${formatCount(total)}`}
       wide
+      className="dlsite-modal"
       onClose={onClose}
       footer={
         <div className="modal-footer-row">
@@ -163,13 +164,6 @@ export function DlsiteReviewsDialog({
         </div>
       }
     >
-      <div className="dlsite-summary">
-        <span className="dlsite-product">{data?.productName || work.title}</span>
-        <span className="dlsite-total">
-          <MessageSquare size={11} /> {formatCount(total)}
-        </span>
-      </div>
-
       {error && <div className="form-error">{error}</div>}
 
       {loading ? (

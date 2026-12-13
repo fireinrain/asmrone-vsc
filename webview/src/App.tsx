@@ -1481,6 +1481,8 @@ export function App() {
                 onAddToPlaylist={openAddToPlaylist}
                 onLoadMore={() => void loadMore()}
                 onRetry={() => setReloadKey((value) => value + 1)}
+                reviewCounts={dlsiteCounts}
+                onOpenReviews={(work) => setReviewTarget(work)}
               />
             )}
               </>

@@ -3754,3 +3754,27 @@ input[type="radio"] {
   gap: 4px;
   margin-top: 4px;
 }
+
+/* Review dialog: full sidebar width and a tall list. */
+.modal-backdrop:has(.dlsite-modal) {
+  padding: 6px;
+}
+
+.modal.dlsite-modal {
+  max-width: none;
+  width: 100%;
+  height: 86vh;
+  max-height: 86vh;
+}
+
+.dlsite-modal .modal-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dlsite-modal .dlsite-list {
+  flex: 1;
+  max-height: none;
+}
