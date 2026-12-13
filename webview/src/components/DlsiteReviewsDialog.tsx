@@ -192,6 +192,21 @@ export function DlsiteReviewsDialog({
                     </span>
                   )}
                   {review.spoiler && <span className="chip">剧透</span>}
+                  <span className="dlsite-head-spacer" />
+                  {translateEnabled && (
+                    <button
+                      type="button"
+                      className="review-toggle"
+                      onClick={() => {
+                        if (!showOriginal) toggleOriginal(review.id);
+                        else if (translation) toggleOriginal(review.id);
+                        else void translateReviews([review]);
+                      }}
+                      disabled={translating}
+                    >
+                      {showOriginal ? "翻译" : "原文"}
+                    </button>
+                  )}
                   <span className="dlsite-date">{review.date.slice(0, 10)}</span>
                 </div>
                 <div className="dlsite-review-title">
@@ -200,27 +215,6 @@ export function DlsiteReviewsDialog({
                 <div className="dlsite-review-text">
                   {showOriginal ? review.text : translation.text}
                 </div>
-                {translateEnabled && (
-                  <div className="dlsite-review-actions">
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => void translateReviews([review])}
-                      disabled={translating}
-                    >
-                      <Languages size={12} /> 翻译
-                    </button>
-                    {translation && (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => toggleOriginal(review.id)}
-                      >
-                        {showOriginal ? "显示译文" : "显示原文"}
-                      </button>
-                    )}
-                  </div>
-                )}
               </div>
             );
           })}

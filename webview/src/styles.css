@@ -3784,3 +3784,33 @@ input[type="radio"] {
   align-items: center;
   gap: 2px;
 }
+
+.dlsite-head-spacer {
+  flex: 1 1 auto;
+}
+
+.dlsite-review-head .dlsite-date {
+  margin-left: 0;
+}
+
+.review-toggle {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border: 1px solid var(--asmr-border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--asmr-muted);
+  font-size: 9px;
+  line-height: 15px;
+  cursor: pointer;
+}
+
+.review-toggle:hover:not(:disabled) {
+  border-color: var(--asmr-accent);
+  color: var(--asmr-accent);
+}
+
+.review-toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
