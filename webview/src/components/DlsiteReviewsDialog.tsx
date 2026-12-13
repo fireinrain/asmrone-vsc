@@ -47,11 +47,40 @@ export function DlsiteReviewsDialog({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [translations, setTranslations] = useState<Record<string, Translation>>({});
-  const [originalIds, setOriginalIds] = useState<Set<string>>(new Set());
+  /** Explicit view mode per review; defaults to the original text. */
+  const [views, setViews] = useState<Record<string, "original" | "translated">>({});
   const [translating, setTranslating] = useState(false);
 
   const total = data?.total || initialCount || 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const reviews = data?.reviews || [];
+  const allTranslated =
+    reviews.length > 0 &&
+    reviews.every(
+      (review) =>
+        translations[review.id] && (views[review.id] || "original") === "translated",
+    );
+
+  const onPageAction = () => {
+    if (!reviews.length) return;
+    if (allTranslated) {
+      setViews((previous) => {
+        const next = { ...previous };
+        for (const review of reviews) next[review.id] = "original";
+        return next;
+      });
+      return;
+    }
+    if (reviews.every((review) => translations[review.id])) {
+      setViews((previous) => {
+        const next = { ...previous };
+        for (const review of reviews) next[review.id] = "translated";
+        return next;
+      });
+      return;
+    }
+    void translateReviews(reviews);
+  };
 
   const translateReviews = async (reviews: DlsiteReview[]) => {
     if (!translateEnabled || !reviews.length) return;
@@ -73,9 +102,9 @@ export function DlsiteReviewsDialog({
         });
         return next;
       });
-      setOriginalIds((previous) => {
-        const next = new Set(previous);
-        for (const review of reviews) next.delete(review.id);
+      setViews((previous) => {
+        const next = { ...previous };
+        for (const review of reviews) next[review.id] = "translated";
         return next;
       });
     } catch (caught) {
@@ -109,13 +138,11 @@ export function DlsiteReviewsDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, onLoadPage]);
 
-  const toggleOriginal = (id: string) => {
-    setOriginalIds((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const toggleView = (id: string) => {
+    setViews((previous) => ({
+      ...previous,
+      [id]: (previous[id] || "original") === "original" ? "translated" : "original",
+    }));
   };
 
   return (
@@ -129,16 +156,16 @@ export function DlsiteReviewsDialog({
           <button
             type="button"
             className="btn btn-ghost btn-sm"
-            onClick={() => data && void translateReviews(data.reviews)}
-            disabled={translating || loading || !data?.reviews.length}
-            title="翻译当前页的所有评论"
+            onClick={onPageAction}
+            disabled={translating || loading || !reviews.length}
+            title={allTranslated ? "显示本页原文" : "翻译当前页的所有评论"}
           >
             {translating ? (
               <Loader2 size={13} className="spin" />
             ) : (
               <Languages size={13} />
             )}
-            翻译本页
+            {allTranslated ? "显示原文" : "翻译本页"}
           </button>
         ) : undefined
       }
@@ -177,7 +204,8 @@ export function DlsiteReviewsDialog({
         <div className="dlsite-list">
           {data.reviews.map((review) => {
             const translation = translations[review.id];
-            const showOriginal = !translation || originalIds.has(review.id);
+            const mode = views[review.id] || "original";
+            const showOriginal = mode === "original" || !translation;
             return (
               <div key={review.id} className="dlsite-review">
                 <div className="dlsite-review-head">
@@ -200,8 +228,7 @@ export function DlsiteReviewsDialog({
                       type="button"
                       className="review-toggle"
                       onClick={() => {
-                        if (!showOriginal) toggleOriginal(review.id);
-                        else if (translation) toggleOriginal(review.id);
+                        if (translation) toggleView(review.id);
                         else void translateReviews([review]);
                       }}
                       disabled={translating}

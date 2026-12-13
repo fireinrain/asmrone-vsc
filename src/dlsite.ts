@@ -50,10 +50,10 @@ export function translationLanguage(language: Language): string {
   return "zh-CN";
 }
 
-function toReview(raw: RawDlsiteReview): DlsiteReview {
+function toReview(raw: RawDlsiteReview, index: number): DlsiteReview {
   const rating = Number(raw.rate);
   return {
-    id: raw.member_review_id || "",
+    id: raw.member_review_id || `review-${index}`,
     author: raw.nick_name || "匿名",
     title: raw.review_title || "",
     text: raw.review_text || "",
@@ -135,7 +135,7 @@ export class DlsiteService {
     return {
       sourceId: id,
       productName: raw.product_name || "",
-      reviews: list.map(toReview),
+      reviews: list.map((raw, index) => toReview(raw, (page - 1) * pageSize + index)),
       page,
       pageSize,
       total,
