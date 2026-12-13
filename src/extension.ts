@@ -146,7 +146,9 @@ class ExtensionController {
     this.videoPanel = new VideoPanel(this.media);
     this.dlsite = new DlsiteService(
       context.globalState,
-      getSettings,
+      // Use the effective settings so fallback values for unregistered
+      // configurations (stored by the router) are honoured.
+      () => this.router?.settingsSnapshot() ?? getSettings(),
       () => this.proxyResolver.effectiveProxy,
     );
 

@@ -943,7 +943,7 @@ export class Router {
     const texts = Array.isArray(p.texts)
       ? p.texts.filter((value): value is string => typeof value === "string").slice(0, 80)
       : [];
-    const target = translationLanguage(this.ctx.getSettings().language);
+    const target = translationLanguage(this.effectiveSettings().language);
     return this.ctx.dlsite.translate(texts, target);
   }
 
