@@ -66,6 +66,7 @@ export function ResourcePreviewDialog({
   return (
     <Modal
       title={resource.title}
+      className="resource-modal"
       onClose={onClose}
       footer={
         <div className="modal-footer-row">

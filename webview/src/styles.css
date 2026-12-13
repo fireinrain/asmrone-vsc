@@ -3844,3 +3844,31 @@ input[type="radio"] {
   backdrop-filter: blur(12px) saturate(1.05);
   -webkit-backdrop-filter: blur(12px) saturate(1.05);
 }
+
+/* Resource preview: same width as the subtitle panel, 1.3x the old height. */
+.modal-backdrop:has(.resource-modal) {
+  padding: 6px;
+}
+
+.modal.resource-modal {
+  width: 100%;
+  max-width: none;
+  height: 86vh;
+  max-height: 86vh;
+}
+
+.resource-modal .modal-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.resource-modal .resource-image {
+  max-height: 78vh;
+}
+
+.resource-modal .resource-text {
+  flex: 1;
+  max-height: none;
+}
