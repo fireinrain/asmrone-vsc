@@ -166,6 +166,12 @@ export interface AppSettings {
   theme: ThemeName;
   /** UI language; defaults to Simplified Chinese. */
   language: Language;
+  /** Enable DLsite review fetching. */
+  dlsiteReviews: boolean;
+  /** Enable translation of DLsite reviews. */
+  dlsiteTranslate: boolean;
+  /** Auto-translate a page when it is opened, or only on demand. */
+  dlsiteTranslateMode: "auto" | "manual";
   /** Player backdrop: none (theme), solid colour or an image. */
   backgroundType: BackgroundType;
   backgroundColor: string;
@@ -447,6 +453,27 @@ export interface StatsWorkEntry {
   plays: number;
 }
 
+export interface DlsiteReview {
+  id: string;
+  author: string;
+  title: string;
+  text: string;
+  rating: number | null;
+  date: string;
+  spoiler: boolean;
+  recommend: boolean;
+}
+
+export interface DlsiteReviewPage {
+  sourceId: string;
+  productName: string;
+  reviews: DlsiteReview[];
+  page: number;
+  pageSize: number;
+  total: number;
+  hasMore: boolean;
+}
+
 export interface StatsNamedEntry {
   name: string;
   seconds: number;
@@ -560,6 +587,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   cacheLimit: "2GB",
   theme: "red",
   language: "zh-cn",
+  dlsiteReviews: false,
+  dlsiteTranslate: false,
+  dlsiteTranslateMode: "manual",
   backgroundType: "none",
   backgroundColor: "#1e1e1e",
   backgroundImage: "",

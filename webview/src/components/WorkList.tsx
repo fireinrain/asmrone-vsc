@@ -1,4 +1,4 @@
-import { Download, FolderPlus, Heart, Music, Play, Star, Trash2 } from "lucide-react";
+import { Download, FolderPlus, Heart, MessageSquare, Music, Play, Star, Trash2 } from "lucide-react";
 import type { WorkSummary } from "../../../shared/protocol";
 import { formatCount, formatDuration } from "../types";
 import { SourceIdBadge } from "./SourceIdBadge";
@@ -12,6 +12,8 @@ interface WorkCardProps {
   onFavorite: (work: WorkSummary) => void;
   onAddToPlaylist: (work: WorkSummary) => void;
   onRemove?: (work: WorkSummary) => void;
+  reviewCount?: number;
+  onOpenReviews?: (work: WorkSummary) => void;
 }
 
 export function WorkCard({
@@ -23,6 +25,8 @@ export function WorkCard({
   onFavorite,
   onAddToPlaylist,
   onRemove,
+  reviewCount,
+  onOpenReviews,
 }: WorkCardProps) {
   const rating = typeof work.userRating === "number" ? work.userRating : 0;
   return (
@@ -153,6 +157,8 @@ interface WorkListProps {
   onFavorite: (work: WorkSummary) => void;
   onAddToPlaylist: (work: WorkSummary) => void;
   onRemove?: (work: WorkSummary) => void;
+  reviewCounts?: Record<string, number>;
+  onOpenReviews?: (work: WorkSummary) => void;
   onLoadMore: () => void;
   onRetry: () => void;
 }
@@ -169,6 +175,8 @@ export function WorkList({
   onFavorite,
   onAddToPlaylist,
   onRemove,
+  reviewCounts,
+  onOpenReviews,
   onLoadMore,
   onRetry,
 }: WorkListProps) {
@@ -223,6 +231,8 @@ export function WorkList({
           onFavorite={onFavorite}
           onAddToPlaylist={onAddToPlaylist}
           onRemove={onRemove}
+          reviewCount={reviewCounts?.[work.sourceId]}
+          onOpenReviews={onOpenReviews}
         />
       ))}
       <div className="list-footer">

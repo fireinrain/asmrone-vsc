@@ -204,6 +204,12 @@ export function readSettings(): AppSettings {
     cacheLimit: config.get<string>("cacheLimit", DEFAULT_SETTINGS.cacheLimit) || DEFAULT_SETTINGS.cacheLimit,
     theme,
     language,
+    dlsiteReviews: config.get<boolean>("dlsiteReviews", DEFAULT_SETTINGS.dlsiteReviews),
+    dlsiteTranslate: config.get<boolean>("dlsiteTranslate", DEFAULT_SETTINGS.dlsiteTranslate),
+    dlsiteTranslateMode:
+      config.get<string>("dlsiteTranslateMode", DEFAULT_SETTINGS.dlsiteTranslateMode) === "auto"
+        ? "auto"
+        : "manual",
     backgroundType,
     backgroundColor: config.get<string>("backgroundColor", DEFAULT_SETTINGS.backgroundColor) || DEFAULT_SETTINGS.backgroundColor,
     backgroundImage: config.get<string>("backgroundImage", DEFAULT_SETTINGS.backgroundImage) || "",

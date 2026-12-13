@@ -7,6 +7,7 @@ import type {
   CatalogResult,
   DownloadTask,
   HistoryEntry,
+  DlsiteReviewPage,
   ListeningStats,
   PlaylistSummary,
   PlayerState,
@@ -34,6 +35,8 @@ import { ApiError } from "./api";
 import { AuthService } from "./auth";
 import { listBuiltinBackgrounds } from "./backgrounds";
 import { toReviewState, toWorkSummary } from "./convert";
+import { translationLanguage } from "./dlsite";
+import type { DlsiteService } from "./dlsite";
 import type { DownloadManager } from "./downloadManager";
 import type { Library } from "./library";
 import type { MediaCache } from "./mediaCache";
@@ -55,6 +58,7 @@ export interface RouterContext {
   player: PlayerManager;
   media: MediaServer;
   downloads: DownloadManager;
+  dlsite: DlsiteService;
   cache: MediaCache;
   builtinBackgroundsDir: string;
   proxy: ProxyResolver;
@@ -274,6 +278,10 @@ export class Router {
         return { ok: true };
       case "video/open":
         return this.openVideo(p);
+      case "dlsite/reviews":
+        return this.dlsiteReviews(p);
+      case "dlsite/translate":
+        return this.dlsiteTranslate(p);
       case "favorites/list":
         return this.favorites(p);
       case "favorites/ids":
@@ -918,6 +926,25 @@ export class Router {
     if (!dir) throw new Error("本地作品不存在或已被删除。");
     await vscode.env.openExternal(vscode.Uri.file(dir));
     return { ok: true };
+  }
+
+  private async dlsiteReviews(p: Params): Promise<DlsiteReviewPage> {
+    const page = Math.max(1, Math.floor(num(p.page, 1)));
+    const pageSize = Math.max(1, Math.min(50, Math.floor(num(p.pageSize, 20))));
+    return this.ctx.dlsite.getReviews(
+      str(p.sourceId),
+      page,
+      pageSize,
+      Math.max(0, Math.floor(num(p.total, 0))),
+    );
+  }
+
+  private async dlsiteTranslate(p: Params): Promise<string[]> {
+    const texts = Array.isArray(p.texts)
+      ? p.texts.filter((value): value is string => typeof value === "string").slice(0, 80)
+      : [];
+    const target = translationLanguage(this.ctx.getSettings().language);
+    return this.ctx.dlsite.translate(texts, target);
   }
 
   private openVideo(p: Params): { ok: boolean } {

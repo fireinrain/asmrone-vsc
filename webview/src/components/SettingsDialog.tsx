@@ -224,6 +224,9 @@ export function SettingsDialog({
         cacheLimit: form.cacheLimit.trim(),
         theme: form.theme,
         language: form.language,
+        dlsiteReviews: form.dlsiteReviews,
+        dlsiteTranslate: form.dlsiteTranslate,
+        dlsiteTranslateMode: form.dlsiteTranslateMode,
         backgroundType: form.backgroundType,
         backgroundColor: form.backgroundColor,
         backgroundImage: form.backgroundImage,
@@ -702,6 +705,43 @@ export function SettingsDialog({
         >
           恢复默认
         </button>
+      </div>
+
+      <div className="settings-section">
+        <div className="settings-section-title">DLsite 评论</div>
+        <label className="check-field">
+          <input
+            type="checkbox"
+            checked={form.dlsiteReviews}
+            onChange={(event) => patch({ dlsiteReviews: event.target.checked })}
+          />
+          <span>开启 DLsite 评论获取</span>
+        </label>
+        <label className="check-field">
+          <input
+            type="checkbox"
+            checked={form.dlsiteTranslate}
+            disabled={!form.dlsiteReviews}
+            onChange={(event) => patch({ dlsiteTranslate: event.target.checked })}
+          />
+          <span>开启评论翻译</span>
+        </label>
+        <label className="field">
+          <span>翻译模式</span>
+          <select
+            className="select-input"
+            value={form.dlsiteTranslateMode}
+            disabled={!form.dlsiteReviews || !form.dlsiteTranslate}
+            onChange={(event) =>
+              patch({
+                dlsiteTranslateMode: event.target.value as AppSettings["dlsiteTranslateMode"],
+              })
+            }
+          >
+            <option value="auto">自动（使用界面语言）</option>
+            <option value="manual">手动</option>
+          </select>
+        </label>
       </div>
 
       <div className="settings-section">

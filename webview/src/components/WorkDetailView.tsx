@@ -14,6 +14,7 @@ import {
   Image as ImageIcon,
   ListPlus,
   Loader2,
+  MessageSquare,
   Music,
   Play,
   Sparkles,
@@ -44,6 +45,8 @@ interface WorkDetailViewProps {
   onOpenExternal: () => void;
   onOpenResource: (url: string) => void;
   onOpenVideo: (resource: MediaResource) => void;
+  reviewCount?: number;
+  onOpenReviews?: () => void;
   onLoadSimilar: () => Promise<WorkListResult>;
   onOpenWork: (workId: number) => void;
   /** Cached similar list for this work, restored when navigating back. */
@@ -88,6 +91,8 @@ export function WorkDetailView({
   onOpenExternal,
   onOpenResource,
   onOpenVideo,
+  reviewCount,
+  onOpenReviews,
   onLoadSimilar,
   onOpenWork,
   initialSimilar,
@@ -189,6 +194,16 @@ export function WorkDetailView({
           </div>
           <div className="detail-stats">
             <SourceIdBadge id={work.sourceId} />
+            {onOpenReviews && (
+              <button
+                type="button"
+                className="review-count"
+                title="查看 DLsite 评论"
+                onClick={onOpenReviews}
+              >
+                <MessageSquare size={10} /> {reviewCount ?? 0}
+              </button>
+            )}
             {work.rating > 0 && (
               <span>
                 <Star size={11} /> {work.rating.toFixed(1)}

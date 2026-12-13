@@ -473,4 +473,20 @@ export const en: Record<string, string> = {
   "登录并积累一些收听记录后再试试。": "Log in and listen to a few works to improve recommendations.",
 
   "已复制": "Copied",
+
+  "开启 DLsite 评论获取": "Enable DLsite reviews",
+  "开启评论翻译": "Enable review translation",
+  "翻译模式": "Translation mode",
+  "自动（使用界面语言）": "Automatic (UI language)",
+  "手动": "Manual",
+  "翻译本页": "Translate page",
+  "上一页": "Previous",
+  "下一页": "Next",
+  "翻译": "Translate",
+  "显示译文": "Show translation",
+  "显示原文": "Show original",
+  "剧透": "Spoiler",
+  "暂无评论。": "No reviews yet.",
+  "DLsite 评论": "DLsite reviews",
+  "评论数加载失败": "Failed to load review counts",
 };

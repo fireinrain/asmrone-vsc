@@ -3641,3 +3641,116 @@ input[type="radio"] {
 .video-fullscreen:hover {
   background: rgba(0, 0, 0, 0.7);
 }
+
+/* DLsite reviews ---------------------------------------------------------- */
+
+.review-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 0 4px;
+  border: 1px solid var(--asmr-border);
+  border-radius: 3px;
+  background: rgba(128, 128, 128, 0.08);
+  color: var(--asmr-muted);
+  font-size: 9px;
+  line-height: 15px;
+  cursor: pointer;
+}
+
+.review-count:hover {
+  border-color: var(--asmr-accent);
+  color: var(--asmr-accent);
+}
+
+.dlsite-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+
+.dlsite-product {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dlsite-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  color: var(--asmr-muted);
+}
+
+.dlsite-page {
+  min-width: 44px;
+  color: var(--asmr-muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+.dlsite-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.dlsite-review {
+  padding: 7px 8px;
+  border: 1px solid var(--asmr-border);
+  border-radius: 5px;
+  background: rgba(128, 128, 128, 0.04);
+}
+
+.dlsite-review-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--asmr-muted);
+  font-size: 9.5px;
+}
+
+.dlsite-author {
+  color: var(--asmr-fg);
+  font-weight: 600;
+}
+
+.dlsite-stars {
+  display: inline-flex;
+  gap: 1px;
+  color: #e5b95c;
+}
+
+.dlsite-date {
+  margin-left: auto;
+}
+
+.dlsite-review-title {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dlsite-review-text {
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.dlsite-review-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}

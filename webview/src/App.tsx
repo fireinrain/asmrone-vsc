@@ -14,6 +14,7 @@ import type {
   AuthState,
   Bootstrap,
   CatalogResult,
+  DlsiteReviewPage,
   DownloadTask,
   HistoryEntry,
   ListeningStats,
@@ -40,6 +41,7 @@ import { setLanguage } from "../../shared/i18n";
 import { AudioEngine } from "./audio";
 import { AddToPlaylistDialog } from "./components/AddToPlaylistDialog";
 import { ConfirmDialog } from "./components/ConfirmDialog";
+import { DlsiteReviewsDialog } from "./components/DlsiteReviewsDialog";
 import { DownloadView } from "./components/DownloadView";
 import { FavoriteDialog, type FavoritePayload } from "./components/FavoriteDialog";
 import { LoginDialog } from "./components/LoginDialog";
@@ -118,6 +120,7 @@ export function App() {
   const [confirmDeletePlaylist, setConfirmDeletePlaylist] = useState<PlaylistSummary | null>(
     null,
   );
+  const [reviewTarget, setReviewTarget] = useState<WorkSummary | null>(null);
   const [downloads, setDownloads] = useState<DownloadTask[]>([]);
   const [localWorks, setLocalWorks] = useState<LocalWork[]>([]);
   const [localLoading, setLocalLoading] = useState(false);
@@ -749,6 +752,35 @@ export function App() {
     void loadPlaylistWorks(playlist.id, 1);
   };
 
+  const dlsiteCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const work of works) {
+      if (work.sourceId) counts[work.sourceId] = work.reviewCount;
+    }
+    if (detail?.work.sourceId) {
+      counts[detail.work.sourceId] = detail.work.reviewCount;
+    }
+    return counts;
+  }, [works, detail]);
+
+  const loadDlsiteReviews = useCallback(
+    async (page: number) => {
+      if (!reviewTarget) throw new Error("没有选中的作品。");
+      return rpc<DlsiteReviewPage>("dlsite/reviews", {
+        sourceId: reviewTarget.sourceId,
+        page,
+        pageSize: 10,
+        total: reviewTarget.reviewCount,
+      });
+    },
+    [reviewTarget],
+  );
+
+  const translateDlsiteTexts = useCallback(
+    async (texts: string[]) => rpc<string[]>("dlsite/translate", { texts }),
+    [],
+  );
+
   const loadMore = useCallback(async () => {
     if (tab === "random" || tab === "local" || tab === "downloads" || tab === "stats") return;
     if (tab === "playlists") {
@@ -1241,6 +1273,10 @@ export function App() {
               rpc<WorkListResult>("work/similar", { workId: detail.work.id })
             }
             onOpenWork={(workId) => void openDetail(workId)}
+            reviewCount={
+              settings.dlsiteReviews ? dlsiteCounts[detail.work.sourceId] : undefined
+            }
+            onOpenReviews={() => setReviewTarget(detail.work)}
             initialSimilar={similarCacheRef.current.get(detail.work.id)}
             onSimilarLoaded={(works) => similarCacheRef.current.set(detail.work.id, works)}
             currentTrack={
@@ -1589,6 +1625,18 @@ export function App() {
           danger
           onClose={() => setConfirmDeleteLocal(null)}
           onConfirm={deleteLocal}
+        />
+      )}
+
+      {reviewTarget && (
+        <DlsiteReviewsDialog
+          work={reviewTarget}
+          initialCount={dlsiteCounts[reviewTarget.sourceId]}
+          translateEnabled={settings.dlsiteTranslate}
+          autoTranslate={settings.dlsiteTranslateMode === "auto"}
+          onLoadPage={loadDlsiteReviews}
+          onTranslate={translateDlsiteTexts}
+          onClose={() => setReviewTarget(null)}
         />
       )}
 

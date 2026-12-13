@@ -6,6 +6,7 @@ import { setLanguage } from "../shared/i18n";
 import { AsmrApi } from "./api";
 import { AuthService } from "./auth";
 import { resolveBackgroundPath } from "./backgrounds";
+import { DlsiteService } from "./dlsite";
 import { DownloadManager } from "./downloadManager";
 import { Library } from "./library";
 import { log, logError, openSettings, readSettings, updateSetting } from "./logger";
@@ -59,6 +60,7 @@ class ExtensionController {
   private readonly cache: MediaCache;
   private readonly player: PlayerManager;
   private readonly downloads: DownloadManager;
+  private readonly dlsite: DlsiteService;
   private readonly videoPanel: VideoPanel;
   private readonly statusBar: StatusBar;
   private readonly provider: WebviewProvider;
@@ -142,6 +144,11 @@ class ExtensionController {
     );
 
     this.videoPanel = new VideoPanel(this.media);
+    this.dlsite = new DlsiteService(
+      context.globalState,
+      getSettings,
+      () => this.proxyResolver.effectiveProxy,
+    );
 
     this.statusBar = new StatusBar(
       (workId) => this.router.isFavorite(workId),
@@ -176,6 +183,7 @@ class ExtensionController {
       onAuthChanged: (state) => this.handleAuthChanged(state),
       onSubtitleActive: (text) => this.statusBar.setSubtitleText(text),
       openVideo: (url, title) => this.videoPanel.open(url, title),
+      dlsite: this.dlsite,
       settingOverrides,
       saveSettingOverrides: async (overrides) => {
         await context.globalState.update(SETTINGS_OVERRIDES_KEY, overrides);
