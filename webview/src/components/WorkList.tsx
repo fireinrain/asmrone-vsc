@@ -97,6 +97,19 @@ export function WorkCard({
         </div>
         <div className="work-meta">
           <SourceIdBadge id={work.sourceId} />
+          {reviewCount !== undefined && reviewCount > 0 && onOpenReviews && (
+            <button
+              type="button"
+              className="review-count"
+              title="查看 DLsite 评论"
+              onClick={(event) => {
+                event.stopPropagation();
+                onOpenReviews(work);
+              }}
+            >
+              <MessageSquare size={10} /> {formatCount(reviewCount)}
+            </button>
+          )}
           {work.rating > 0 && (
             <span>
               <Star size={10} /> {work.rating.toFixed(1)}
