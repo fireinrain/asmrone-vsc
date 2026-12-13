@@ -1,4 +1,4 @@
-import { Captions, Loader2, Palette, Sparkle, X } from "lucide-react";
+import { Captions, Loader2, Palette, RefreshCw, Sparkle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_SETTINGS, type AppSettings } from "../../../shared/protocol";
 import { type SubtitleCue, formatCueTime } from "../subtitles";
@@ -27,6 +27,7 @@ interface SubtitlePanelProps {
   /** Opacity of the whole player backdrop, used by 「同步全局」. */
   globalBackgroundOpacity: number;
   onAppearanceChange: (patch: Partial<AppSettings>) => void;
+  onReload: () => void;
   onSeek: (time: number) => void;
   onClose: () => void;
 }
@@ -47,6 +48,7 @@ export function SubtitlePanel({
   themeAccent,
   globalBackgroundOpacity,
   onAppearanceChange,
+  onReload,
   onSeek,
   onClose,
 }: SubtitlePanelProps) {
@@ -88,6 +90,14 @@ export function SubtitlePanel({
             title="字幕外观"
           >
             <Palette size={13} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onReload}
+            title="强制刷新字幕"
+          >
+            <RefreshCw size={13} />
           </button>
           <button type="button" className="icon-btn" onClick={onClose} title="关闭字幕">
             <X size={14} />

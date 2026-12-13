@@ -197,7 +197,7 @@ export function App() {
     [pushToast],
   );
 
-  const loadSubtitles = useCallback(async (url?: string) => {
+  const loadSubtitles = useCallback(async (url?: string, force = false) => {
     const request = ++subtitleRequestRef.current;
     setSubtitleCues([]);
     setSubtitleError("");
@@ -207,7 +207,11 @@ export function App() {
     }
     setSubtitleLoading(true);
     try {
-      const response = await fetch(url);
+      // A forced reload bypasses HTTP caches with a one-off query marker.
+      const target = force
+        ? `${url}${url.includes("?") ? "&" : "?"}_refresh=${Date.now()}`
+        : url;
+      const response = await fetch(target, { cache: force ? "no-store" : "default" });
       if (!response.ok) throw new Error(`字幕载入失败（HTTP ${response.status}）`);
       const text = decodeText(await response.arrayBuffer());
       if (request !== subtitleRequestRef.current) return;
@@ -1522,6 +1526,7 @@ export function App() {
           themeAccent={THEME_ACCENTS[settings.theme]}
           globalBackgroundOpacity={settings.backgroundOpacity}
           onAppearanceChange={updateSubtitleAppearance}
+          onReload={() => void loadSubtitles(currentSubtitleUrl || undefined, true)}
           onSeek={seekTo}
           onClose={() => setSubtitlesOpen(false)}
         />

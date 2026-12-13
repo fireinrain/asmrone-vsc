@@ -1,4 +1,5 @@
 import {
+  Captions,
   Download,
   FolderPlus,
   Heart,
@@ -114,6 +115,11 @@ export function RandomView({
           <div className="random-meta">
             <SourceIdBadge id={work.sourceId} />
             {work.nsfw && <span className="chip chip-r18">R18</span>}
+            {work.hasSubtitle && (
+              <span className="chip chip-sub" title="带字幕">
+                <Captions size={10} /> 字幕
+              </span>
+            )}
             {work.tags.slice(0, 3).map((tag) => (
               <span key={tag} className="chip">
                 {tag}

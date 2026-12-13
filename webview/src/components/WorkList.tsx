@@ -1,4 +1,4 @@
-import { Download, FolderPlus, Heart, MessageSquare, Music, Play, Star, Trash2 } from "lucide-react";
+import { Captions, Download, FolderPlus, Heart, MessageSquare, Music, Play, Star, Trash2 } from "lucide-react";
 import type { WorkSummary } from "../../../shared/protocol";
 import { formatCount, formatDuration } from "../types";
 import { SourceIdBadge } from "./SourceIdBadge";
@@ -84,6 +84,11 @@ export function WorkCard({
         <div className="work-sub">{work.circleName || work.vas[0] || "未知社团"}</div>
         <div className="work-tags">
           {work.nsfw && <span className="chip chip-r18">R18</span>}
+          {work.hasSubtitle && (
+            <span className="chip chip-sub" title="带字幕">
+              <Captions size={10} /> 字幕
+            </span>
+          )}
           {work.tags.slice(0, 2).map((tag) => (
             <span key={tag} className="chip">
               {tag}

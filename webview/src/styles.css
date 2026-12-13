@@ -3778,3 +3778,9 @@ input[type="radio"] {
   flex: 1;
   max-height: none;
 }
+
+.chip-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
