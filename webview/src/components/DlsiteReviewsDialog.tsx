@@ -124,8 +124,26 @@ export function DlsiteReviewsDialog({
       wide
       className="dlsite-modal"
       onClose={onClose}
+      headerActions={
+        translateEnabled ? (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => data && void translateReviews(data.reviews)}
+            disabled={translating || loading || !data?.reviews.length}
+            title="翻译当前页的所有评论"
+          >
+            {translating ? (
+              <Loader2 size={13} className="spin" />
+            ) : (
+              <Languages size={13} />
+            )}
+            翻译本页
+          </button>
+        ) : undefined
+      }
       footer={
-        <div className="modal-footer-row">
+        <div className="modal-footer-row dlsite-footer">
           <button
             type="button"
             className="btn btn-ghost btn-sm"
@@ -145,22 +163,6 @@ export function DlsiteReviewsDialog({
           >
             下一页 <ChevronRight size={13} />
           </button>
-          <span className="footer-spacer" />
-          {translateEnabled && (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => data && void translateReviews(data.reviews)}
-              disabled={translating || loading || !data?.reviews.length}
-            >
-              {translating ? (
-                <Loader2 size={13} className="spin" />
-              ) : (
-                <Languages size={13} />
-              )}
-              翻译本页
-            </button>
-          )}
         </div>
       }
     >

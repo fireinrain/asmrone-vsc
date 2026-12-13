@@ -3814,3 +3814,21 @@ input[type="radio"] {
   opacity: 0.5;
   cursor: default;
 }
+
+.modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.modal-header > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dlsite-footer {
+  justify-content: flex-end;
+}

@@ -27,11 +27,20 @@ interface ModalProps {
   children: ReactNode;
   onClose: () => void;
   footer?: ReactNode;
+  headerActions?: ReactNode;
   wide?: boolean;
   className?: string;
 }
 
-export function Modal({ title, children, onClose, footer, wide, className }: ModalProps) {
+export function Modal({
+  title,
+  children,
+  onClose,
+  footer,
+  headerActions,
+  wide,
+  className,
+}: ModalProps) {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -51,9 +60,12 @@ export function Modal({ title, children, onClose, footer, wide, className }: Mod
       >
         <div className="modal-header">
           <span>{title}</span>
-          <button type="button" className="icon-btn" onClick={onClose} title="关闭">
-            <X size={15} />
-          </button>
+          <div className="modal-header-actions">
+            {headerActions}
+            <button type="button" className="icon-btn" onClick={onClose} title="关闭">
+              <X size={15} />
+            </button>
+          </div>
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-footer">{footer}</div>}
