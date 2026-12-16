@@ -11,7 +11,10 @@ import type {
 import { rehydrateQueueItem, rehydrateWork } from "./convert";
 import type { MediaServer } from "./mediaServer";
 
-const STORAGE_KEY = "asmrOne.store.v2";
+const LEGACY_STORAGE_KEY = "asmrOne.store.v2";
+const HISTORY_KEY = "asmrOne.store.history.v1";
+const PLAYER_KEY = "asmrOne.store.player.v1";
+const STATS_KEY = "asmrOne.store.stats.v1";
 
 export interface SavedPlayer {
   queue: QueueItem[];
@@ -119,15 +122,24 @@ export class Store {
   private stats: StatsData = emptyStats();
   private saveTimer?: NodeJS.Timeout;
   private statsTimer?: NodeJS.Timeout;
+  private historyDirty = false;
+  private playerDirty = false;
+  private statsDirty = false;
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 
   load(): void {
-    const raw = this.context.globalState.get<PersistedStore>(STORAGE_KEY);
-    if (!raw) return;
-    this.history = Array.isArray(raw.history) ? raw.history : [];
-    this.savedPlayer = raw.player;
-    this.stats = { ...emptyStats(), ...(raw.stats || {}) };
+    const legacy = this.context.globalState.get<PersistedStore>(LEGACY_STORAGE_KEY);
+    const history = this.context.globalState.get<HistoryEntry[]>(HISTORY_KEY);
+    const player = this.context.globalState.get<SavedPlayer>(PLAYER_KEY);
+    const stats = this.context.globalState.get<StatsData>(STATS_KEY);
+    this.history = Array.isArray(history)
+      ? history
+      : Array.isArray(legacy?.history)
+        ? legacy.history
+        : [];
+    this.savedPlayer = player ?? legacy?.player;
+    this.stats = { ...emptyStats(), ...(stats || legacy?.stats || {}) };
     // Older entries stored a per-session media-server URL. Recover the
     // upstream URL (or local path) so covers survive a restart.
     for (const entry of Object.values(this.stats.works)) {
@@ -159,11 +171,13 @@ export class Store {
     this.history = this.history.filter((entry) => entry.work.id !== work.id);
     this.history.unshift({ work, trackTitle, playedAt: Date.now() });
     this.history = this.history.slice(0, 200);
+    this.historyDirty = true;
     this.scheduleSave();
   }
 
   clearHistory(): void {
     this.history = [];
+    this.historyDirty = true;
     this.scheduleSave();
   }
 
@@ -220,6 +234,7 @@ export class Store {
     prune(stats.tracks, STATS_LIMITS.tracks);
     prune(stats.circles, STATS_LIMITS.circles);
     prune(stats.vas, STATS_LIMITS.vas);
+    this.statsDirty = true;
     this.scheduleSave();
   }
 
@@ -244,6 +259,7 @@ export class Store {
     }
     const track = stats.tracks[`${workId}:${trackTitle}`];
     if (track) track.seconds += seconds;
+    this.statsDirty = true;
     this.scheduleStatsSave();
   }
 
@@ -292,12 +308,14 @@ export class Store {
 
   resetStats(): ListeningStats {
     this.stats = emptyStats();
+    this.statsDirty = true;
     this.scheduleSave();
     return this.getStats();
   }
 
   savePlayer(player: SavedPlayer): void {
     this.savedPlayer = player;
+    this.playerDirty = true;
     this.scheduleSave();
   }
 
@@ -328,13 +346,22 @@ export class Store {
   }
 
   async flush(): Promise<void> {
-    const data: PersistedStore = {
-      history: this.history,
-      player: this.savedPlayer,
-      stats: this.stats,
-    };
+    const updates: Array<PromiseLike<void>> = [];
+    if (this.historyDirty) {
+      updates.push(this.context.globalState.update(HISTORY_KEY, this.history));
+    }
+    if (this.playerDirty) {
+      updates.push(this.context.globalState.update(PLAYER_KEY, this.savedPlayer));
+    }
+    if (this.statsDirty) {
+      updates.push(this.context.globalState.update(STATS_KEY, this.stats));
+    }
+    if (!updates.length) return;
+    this.historyDirty = false;
+    this.playerDirty = false;
+    this.statsDirty = false;
     try {
-      await this.context.globalState.update(STORAGE_KEY, data);
+      await Promise.all(updates);
     } catch {
       // globalState failures are non-fatal
     }

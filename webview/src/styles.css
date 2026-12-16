@@ -3925,3 +3925,9 @@ body {
   color: var(--asmr-muted);
   font-size: 9px;
 }
+
+/* Skip rendering off-screen work cards in long lists. */
+.work-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 86px;
+}
