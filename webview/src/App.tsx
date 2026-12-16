@@ -38,8 +38,8 @@ import {
   REVIEW_PROGRESS_VALUES,
   THEME_ACCENTS,
 } from "../../shared/protocol";
-import { setLanguage } from "../../shared/i18n";
 import { AudioEngine } from "./audio";
+import { useAppearance } from "./hooks/useAppearance";
 import { AddToPlaylistDialog } from "./components/AddToPlaylistDialog";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { DlsiteReviewsDialog } from "./components/DlsiteReviewsDialog";
@@ -61,8 +61,6 @@ import { WorkDetailView } from "./components/WorkDetailView";
 import { WorkList } from "./components/WorkList";
 import { findActiveCue, findPendingCue, parseSubtitles, type SubtitleCue } from "./subtitles";
 import { decodeText } from "./textEncoding";
-import { applyBackground } from "./background";
-import { installDomI18n } from "./i18nDom";
 import {
   TAB_LABELS,
   formatBytes,
@@ -397,64 +395,7 @@ export function App() {
     setSubtitlesOpen(settings.subtitles);
   }, [settings.subtitles]);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = settings.theme;
-  }, [settings.theme]);
-
-  useEffect(() => {
-    applyBackground(settings);
-  }, [
-    settings.backgroundType,
-    settings.backgroundColor,
-    settings.backgroundImageUrl,
-    settings.backgroundOpacity,
-    settings.backgroundFit,
-    settings.backgroundPositionX,
-    settings.backgroundPositionY,
-    settings.backgroundZoom,
-  ]);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty("--subtitle-color", settings.subtitleColor);
-    if (settings.subtitleHighlightColor) {
-      root.style.setProperty("--subtitle-highlight-color", settings.subtitleHighlightColor);
-    } else {
-      root.style.removeProperty("--subtitle-highlight-color");
-    }
-    root.style.setProperty("--subtitle-font-size", `${settings.subtitleFontSize}px`);
-    root.style.setProperty(
-      "--subtitle-text-opacity",
-      String(Math.min(100, Math.max(0, settings.subtitleTextOpacity)) / 100),
-    );
-    root.style.setProperty(
-      "--subtitle-bg-opacity",
-      String(
-        Math.min(
-          100,
-          Math.max(
-            0,
-            settings.subtitleBackgroundSync
-              ? settings.backgroundOpacity
-              : settings.subtitleBackgroundOpacity,
-          ),
-        ) / 100,
-      ),
-    );
-  }, [
-    settings.subtitleColor,
-    settings.subtitleHighlightColor,
-    settings.subtitleFontSize,
-    settings.subtitleTextOpacity,
-    settings.subtitleBackgroundOpacity,
-    settings.subtitleBackgroundSync,
-    settings.backgroundOpacity,
-  ]);
-
-  useEffect(() => {
-    setLanguage(settings.language);
-    return installDomI18n(document.body, settings.language);
-  }, [settings.language]);
+  useAppearance(settings);
 
   useEffect(() => {
     if (!sleepEndsAt) return;
