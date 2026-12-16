@@ -1,4 +1,7 @@
 import type { Language } from "./protocol";
+import { en } from "./locales/en";
+import { ja } from "./locales/ja";
+import { zhTw } from "./locales/zh-tw";
 
 export const LANGUAGE_LABELS: Record<Language, string> = {
   "zh-cn": "简体中文",
@@ -8,7 +11,11 @@ export const LANGUAGE_LABELS: Record<Language, string> = {
 };
 
 let current: Language = "zh-cn";
-const dictionaries = new Map<Language, Record<string, string>>();
+const dictionaries = new Map<Language, Record<string, string>>([
+  ["en", en],
+  ["ja", ja],
+  ["zh-tw", zhTw],
+]);
 const matcherCache = new Map<Language, PlaceholderMatcher[]>();
 
 export function setLanguage(language: Language): void {

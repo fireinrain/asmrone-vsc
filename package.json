@@ -2,7 +2,7 @@
   "name": "asmr-one",
   "displayName": "ASMR.ONE Player",
   "description": "在 VS Code 中浏览、搜索并播放 asmr.one 的音声作品。支持代理、账号登录、播放队列与状态栏控制。",
-  "version": "0.2.27",
+  "version": "0.2.28",
   "publisher": "fireinrain",
   "license": "MIT",
   "engines": {
@@ -627,11 +627,11 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@tanstack/react-virtual": "^3.15.2",
     "@vscode/os-proxy-resolver": "^0.4.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@tanstack/react-virtual": "^3.15.2",
     "@types/node": "^22.10.2",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",

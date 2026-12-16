@@ -7,6 +7,11 @@
 - 下载用量增加短期缓存，下载开始 / 完成 / 删除时失效。
 - 清理全部 `as never` / `as unknown as` 强制断言。
 - 图标按钮补充 `aria-label`。
+- 播放位置改为外部 store，只有进度条、字幕和状态栏桥接组件订阅。
+- 详情页 payload 不再重复下发原始 `resources` 列表。
+- 作品列表改为真正的虚拟列表（`@tanstack/react-virtual`）。
+- `SettingsDialog` 拆分：播放、字幕、DLsite、下载分区独立为组件。
+- 多语言词典保持静态打包（不使用 RPC 按需加载）。
 
 ## 0.2.27
 

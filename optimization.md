@@ -310,7 +310,7 @@
 - [x] 真正的虚拟列表(`@tanstack/react-virtual`,共享主滚动容器)。
 - [x] 完整的位置状态隔离(播放位置改为外部 store,仅进度条 / 字幕 / 状态栏桥接组件订阅)。
 - [~] 源码级 i18n 迁移:按使用方决定保留现有「中文原文 key + DOM 翻译」架构,暂不迁移。
-- [x] 多语言词典按需加载(webview 通过 RPC 只取当前语言)。
+- [~] 多语言词典按需加载:使用方选择静态打包(约 +60 KB),已回退,不再保留该 RPC。
 - [x] ESLint / Prettier 配置与 CI 步骤。
 - [x] `SettingsDialog` 拆分(外观/网络留在主文件,播放、字幕、DLsite、下载迁出)。
 - [x] 详情 payload 去重:webview 不再接收重复的原始 `resources` 列表(下载管理仍使用)。
