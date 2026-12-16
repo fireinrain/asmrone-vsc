@@ -1,12 +1,7 @@
 import crypto from "node:crypto";
 import { translate as googleTranslate } from "google-translate-api-x";
 import type * as vscode from "vscode";
-import type {
-  AppSettings,
-  DlsiteReview,
-  DlsiteReviewPage,
-  Language,
-} from "../shared/protocol";
+import type { AppSettings, DlsiteReview, DlsiteReviewPage, Language } from "../shared/protocol";
 import { createAxios, requestJson } from "./http";
 import { logError } from "./logger";
 
@@ -140,8 +135,8 @@ export class DlsiteService {
       pageSize,
       total,
       // Page while the API returns a full page: the list field count can
-    // lag behind the real number of reviews.
-    hasMore: list.length >= pageSize,
+      // lag behind the real number of reviews.
+      hasMore: list.length >= pageSize,
     };
   }
 
@@ -212,7 +207,7 @@ export class DlsiteService {
       };
       const result = await googleTranslate(batch, {
         to: target,
-        requestFunction: requestFunction as never,
+        requestFunction,
       });
       const list = Array.isArray(result) ? result : [result];
       for (const item of list as Array<{ text?: string }>) output.push(item.text || "");

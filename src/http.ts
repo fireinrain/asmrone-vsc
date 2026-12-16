@@ -26,9 +26,13 @@ export const BROWSER_USER_AGENT = (() => {
 })();
 
 function isSocksProxy(proxy: URL): boolean {
-  return proxy.protocol === "socks:" || proxy.protocol === "socks4:" ||
-    proxy.protocol === "socks4a:" || proxy.protocol === "socks5:" ||
-    proxy.protocol === "socks5h:";
+  return (
+    proxy.protocol === "socks:" ||
+    proxy.protocol === "socks4:" ||
+    proxy.protocol === "socks4a:" ||
+    proxy.protocol === "socks5:" ||
+    proxy.protocol === "socks5h:"
+  );
 }
 
 export function createProxyAgents(proxyInput: string): ProxyAgentPair {
@@ -40,13 +44,13 @@ export function createProxyAgents(proxyInput: string): ProxyAgentPair {
   const parsed = new URL(proxy);
   let pair: ProxyAgentPair;
   if (isSocksProxy(parsed)) {
-    const agent = new SocksProxyAgent(proxy) as unknown as Agent;
+    const agent = new SocksProxyAgent(proxy) as Agent;
     pair = { httpAgent: agent, httpsAgent: agent };
   } else {
     // HttpProxyAgent also supports TLS proxies (`https://`).
     pair = {
-      httpAgent: new HttpProxyAgent(proxy) as unknown as Agent,
-      httpsAgent: new HttpsProxyAgent(proxy) as unknown as Agent,
+      httpAgent: new HttpProxyAgent(proxy) as Agent,
+      httpsAgent: new HttpsProxyAgent(proxy) as Agent,
     };
   }
   agentCache.set(proxy, pair);
@@ -153,7 +157,12 @@ export async function requestBuffer(
     headers?: Record<string, string>;
     signal?: AbortSignal;
   } = {},
-): Promise<{ data: Buffer; contentType?: string; status: number; headers: Record<string, unknown> }> {
+): Promise<{
+  data: Buffer;
+  contentType?: string;
+  status: number;
+  headers: Record<string, unknown>;
+}> {
   const response = await client.request<ArrayBuffer>({
     method: "GET",
     url,

@@ -12,7 +12,11 @@ vi.mock("vscode", () => ({
   },
   workspace: { getConfiguration: vi.fn(() => ({ get: (_k: string, f: unknown) => f })) },
   env: { openExternal: vi.fn(async () => true) },
-  Uri: { parse: (value: string) => value, file: (value: string) => value, joinPath: (...p: string[]) => p.join("/") },
+  Uri: {
+    parse: (value: string) => value,
+    file: (value: string) => value,
+    joinPath: (...p: string[]) => p.join("/"),
+  },
   ConfigurationTarget: { Global: 1 },
   StatusBarAlignment: { Left: 1 },
   ViewColumn: { Active: -1 },
@@ -32,7 +36,10 @@ function makeContext(overrides: Partial<RouterContext> = {}): {
   dlsiteTranslate: ReturnType<typeof vi.fn>;
   getPlaylists: ReturnType<typeof vi.fn>;
 } {
-  const settings: AppSettings = { ...DEFAULT_SETTINGS, apiBaseUrl: "https://api.example.com/api/" };
+  const settings: AppSettings = {
+    ...DEFAULT_SETTINGS,
+    apiBaseUrl: "https://api.example.com/api/",
+  };
   const updateSetting = vi.fn(async (key: keyof AppSettings, value: unknown) => {
     (settings as unknown as Record<string, unknown>)[key] = value;
     return settings;
@@ -54,13 +61,26 @@ function makeContext(overrides: Partial<RouterContext> = {}): {
       getReviews: vi.fn(),
       getAllReviewIds: vi.fn(async () => []),
       getCircles: vi.fn(async () => []),
-      similarWorks: vi.fn(async () => ({ works: [], pagination: { currentPage: 1, pageSize: 20, totalCount: 0 } })),
+      similarWorks: vi.fn(async () => ({
+        works: [],
+        pagination: { currentPage: 1, pageSize: 20, totalCount: 0 },
+      })),
       getVas: vi.fn(async () => []),
       getTags: vi.fn(async () => []),
     } as never,
     auth: {
-      currentUser: { isGuest: false, name: "user", loggedIn: true, group: "user", recommenderUuid: "" },
-      authState: { user: { isGuest: false, name: "user" }, apiBaseUrl: "", hasStoredToken: false },
+      currentUser: {
+        isGuest: false,
+        name: "user",
+        loggedIn: true,
+        group: "user",
+        recommenderUuid: "",
+      },
+      authState: {
+        user: { isGuest: false, name: "user" },
+        apiBaseUrl: "",
+        hasStoredToken: false,
+      },
       handleUnauthorized: vi.fn(),
     } as never,
     library: {
@@ -139,7 +159,9 @@ describe("Router", () => {
     const stats = (await router.handle("stats/get", {})) as { totalSeconds: number };
     expect(stats.totalSeconds).toBe(120);
     await router.handle("stats/reset", {});
-    expect((ctx.store as unknown as { resetStats: ReturnType<typeof vi.fn> }).resetStats).toHaveBeenCalled();
+    expect(
+      (ctx.store as unknown as { resetStats: ReturnType<typeof vi.fn> }).resetStats,
+    ).toHaveBeenCalled();
   });
 
   it("persists a valid setting", async () => {
@@ -183,7 +205,10 @@ describe("Router", () => {
       auth: { currentUser: { isGuest: true, name: "guest", loggedIn: true } } as never,
     });
     const router = new Router(ctx);
-    const result = (await router.handle("favorites/list", { page: 1 })) as { works: unknown[]; total: number };
+    const result = (await router.handle("favorites/list", { page: 1 })) as {
+      works: unknown[];
+      total: number;
+    };
     expect(result.works).toEqual([]);
     expect(result.total).toBe(0);
   });
@@ -210,7 +235,10 @@ describe("Router", () => {
     const router = new Router(ctx);
     await router.handle("cache/info", {});
     await router.handle("cache/clear", {});
-    const cache = ctx.cache as unknown as { info: ReturnType<typeof vi.fn>; clear: ReturnType<typeof vi.fn> };
+    const cache = ctx.cache as unknown as {
+      info: ReturnType<typeof vi.fn>;
+      clear: ReturnType<typeof vi.fn>;
+    };
     expect(cache.info).toHaveBeenCalled();
     expect(cache.clear).toHaveBeenCalled();
   });
@@ -227,7 +255,9 @@ describe("Router", () => {
     (ctx.downloads as unknown as { downloadDir: string }).downloadDir = "/tmp";
     const router = new Router(ctx);
     await router.handle("download/start", { workId: 1 });
-    expect((ctx.downloads as unknown as { start: ReturnType<typeof vi.fn> }).start).toHaveBeenCalled();
+    expect(
+      (ctx.downloads as unknown as { start: ReturnType<typeof vi.fn> }).start,
+    ).toHaveBeenCalled();
   });
 
   it("returns similar works with the similar mode", async () => {

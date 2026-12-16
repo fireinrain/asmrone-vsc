@@ -117,8 +117,7 @@ export function readSettings(): AppSettings {
     DEFAULT_SETTINGS.backgroundOpacity,
   );
   const rawFit = config.get<string>("backgroundFit", DEFAULT_SETTINGS.backgroundFit);
-  const backgroundFit =
-    rawFit === "contain" || rawFit === "stretch" ? rawFit : "cover";
+  const backgroundFit = rawFit === "contain" || rawFit === "stretch" ? rawFit : "cover";
   const backgroundPositionX = clamp(
     config.get<number>("backgroundPositionX", DEFAULT_SETTINGS.backgroundPositionX),
     0,
@@ -162,8 +161,10 @@ export function readSettings(): AppSettings {
     apiBaseUrl: resolveApiBase(apiMirror, customApiBase),
     pageSize,
     preferredAudio:
-      config.get<AppSettings["preferredAudio"]>("preferredAudio", DEFAULT_SETTINGS.preferredAudio) ||
-      DEFAULT_SETTINGS.preferredAudio,
+      config.get<AppSettings["preferredAudio"]>(
+        "preferredAudio",
+        DEFAULT_SETTINGS.preferredAudio,
+      ) || DEFAULT_SETTINGS.preferredAudio,
     autoNext: config.get<boolean>("autoNext", DEFAULT_SETTINGS.autoNext),
     preferSoundEffect: config.get<boolean>(
       "preferSoundEffect",
@@ -183,9 +184,12 @@ export function readSettings(): AppSettings {
       "subtitleStatusBar",
       DEFAULT_SETTINGS.subtitleStatusBar,
     ),
-    subtitleColor: config.get<string>("subtitleColor", DEFAULT_SETTINGS.subtitleColor) || DEFAULT_SETTINGS.subtitleColor,
+    subtitleColor:
+      config.get<string>("subtitleColor", DEFAULT_SETTINGS.subtitleColor) ||
+      DEFAULT_SETTINGS.subtitleColor,
     subtitleHighlightColor:
-      config.get<string>("subtitleHighlightColor", DEFAULT_SETTINGS.subtitleHighlightColor) || "",
+      config.get<string>("subtitleHighlightColor", DEFAULT_SETTINGS.subtitleHighlightColor) ||
+      "",
     subtitleFontSize: clamp(
       config.get<number>("subtitleFontSize", DEFAULT_SETTINGS.subtitleFontSize),
       8,
@@ -212,8 +216,12 @@ export function readSettings(): AppSettings {
       DEFAULT_SETTINGS.subtitleBackgroundSync,
     ),
     downloadDir: config.get<string>("downloadDir", DEFAULT_SETTINGS.downloadDir) || "",
-    downloadLimit: config.get<string>("downloadLimit", DEFAULT_SETTINGS.downloadLimit) || DEFAULT_SETTINGS.downloadLimit,
-    cacheLimit: config.get<string>("cacheLimit", DEFAULT_SETTINGS.cacheLimit) || DEFAULT_SETTINGS.cacheLimit,
+    downloadLimit:
+      config.get<string>("downloadLimit", DEFAULT_SETTINGS.downloadLimit) ||
+      DEFAULT_SETTINGS.downloadLimit,
+    cacheLimit:
+      config.get<string>("cacheLimit", DEFAULT_SETTINGS.cacheLimit) ||
+      DEFAULT_SETTINGS.cacheLimit,
     theme,
     language,
     dlsiteReviews: config.get<boolean>("dlsiteReviews", DEFAULT_SETTINGS.dlsiteReviews),
@@ -223,8 +231,11 @@ export function readSettings(): AppSettings {
         ? "auto"
         : "manual",
     backgroundType,
-    backgroundColor: config.get<string>("backgroundColor", DEFAULT_SETTINGS.backgroundColor) || DEFAULT_SETTINGS.backgroundColor,
-    backgroundImage: config.get<string>("backgroundImage", DEFAULT_SETTINGS.backgroundImage) || "",
+    backgroundColor:
+      config.get<string>("backgroundColor", DEFAULT_SETTINGS.backgroundColor) ||
+      DEFAULT_SETTINGS.backgroundColor,
+    backgroundImage:
+      config.get<string>("backgroundImage", DEFAULT_SETTINGS.backgroundImage) || "",
     backgroundOpacity,
     backgroundFit,
     backgroundPositionX,

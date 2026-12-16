@@ -48,7 +48,12 @@ export function AddToPlaylistDialog({
       footer={
         <div className="modal-footer-row">
           <span className="footer-spacer" />
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={busy}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onClose}
+            disabled={busy}
+          >
             关闭
           </button>
         </div>

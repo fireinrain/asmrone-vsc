@@ -158,9 +158,7 @@ export function StatsView({ stats, loading, onReset }: StatsViewProps) {
             <StatCell
               icon={<Disc3 size={14} />}
               label="平均每天"
-              value={formatLong(
-                stats.activeDays ? stats.totalSeconds / stats.activeDays : 0,
-              )}
+              value={formatLong(stats.activeDays ? stats.totalSeconds / stats.activeDays : 0)}
             />
             <StatCell
               icon={<Mic size={14} />}

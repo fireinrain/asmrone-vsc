@@ -620,12 +620,17 @@
     "package": "node build.mjs --production && vsce package --allow-missing-repository",
     "vscode:prepublish": "node build.mjs --production",
     "test": "vitest run",
-    "check:i18n": "node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "release": "node scripts/release.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@vscode/os-proxy-resolver": "^0.4.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.10.2",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
@@ -633,15 +638,18 @@
     "@vscode/vsce": "^3.2.1",
     "axios": "^1.7.9",
     "esbuild": "^0.24.2",
+    "eslint": "^10.17.0",
     "google-translate-api-x": "^10.7.3",
     "http-proxy-agent": "^7.0.2",
     "https-proxy-agent": "^7.0.6",
     "lucide-react": "^0.468.0",
     "mac-system-proxy": "^1.0.4",
+    "prettier": "^3.10.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "socks-proxy-agent": "^8.0.5",
     "typescript": "^5.7.2",
+    "typescript-eslint": "^8.76.0",
     "vitest": "^3.2.7"
   },
   "repository": {

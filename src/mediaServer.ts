@@ -19,7 +19,16 @@ const MEDIA_HOST_SUFFIXES = [
   "kiko-play-niptan.one",
 ];
 
-const AUDIO_EXTENSIONS = new Set([".mp3", ".wav", ".flac", ".ogg", ".m4a", ".opus", ".aac", ".wma"]);
+const AUDIO_EXTENSIONS = new Set([
+  ".mp3",
+  ".wav",
+  ".flac",
+  ".ogg",
+  ".m4a",
+  ".opus",
+  ".aac",
+  ".wma",
+]);
 
 const LOCAL_CONTENT_TYPES: Record<string, string> = {
   ".mp3": "audio/mpeg",
@@ -150,11 +159,17 @@ export class MediaServer {
       "Access-Control-Allow-Headers",
       "Range, If-Range, If-None-Match, If-Modified-Since, Content-Type",
     );
-    response.setHeader("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges");
+    response.setHeader(
+      "Access-Control-Expose-Headers",
+      "Content-Length, Content-Range, Accept-Ranges",
+    );
     response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
   }
 
-  private async handle(request: http.IncomingMessage, response: http.ServerResponse): Promise<void> {
+  private async handle(
+    request: http.IncomingMessage,
+    response: http.ServerResponse,
+  ): Promise<void> {
     this.setCors(response);
     if (request.method === "OPTIONS") {
       response.writeHead(204);
@@ -395,16 +410,12 @@ export class MediaServer {
       Accept: "*/*",
       "Accept-Encoding": "identity",
     };
-    for (const header of [
-      "range",
-      "if-range",
-      "if-none-match",
-      "if-modified-since",
-    ]) {
+    for (const header of ["range", "if-range", "if-none-match", "if-modified-since"]) {
       const value = request.headers[header];
       if (typeof value === "string" && value) {
-        forwarded[header.replace(/(^|-)([a-z])/g, (_, p: string, c: string) => `${p}${c.toUpperCase()}`)] =
-          value;
+        forwarded[
+          header.replace(/(^|-)([a-z])/g, (_, p: string, c: string) => `${p}${c.toUpperCase()}`)
+        ] = value;
       }
     }
     const token = this.getApiToken();
@@ -427,7 +438,10 @@ export class MediaServer {
             signal: abort.signal,
             headers: forwarded,
             validateStatus: (status) =>
-              (status >= 200 && status < 300) || status === 206 || status === 304 || status === 416,
+              (status >= 200 && status < 300) ||
+              status === 206 ||
+              status === 304 ||
+              status === 416,
           });
         } catch (error) {
           if (abort.signal.aborted) return;
@@ -511,7 +525,11 @@ export class MediaServer {
       }
       upstream.data.pipe(response);
     } catch (error) {
-      const maybe = error as { response?: { status?: number }; message?: string; code?: string };
+      const maybe = error as {
+        response?: { status?: number };
+        message?: string;
+        code?: string;
+      };
       if (abort.signal.aborted) return;
       const status = maybe.response?.status;
       logError(`媒体代理失败 ${target}: ${maybe.message || maybe.code || "unknown"}`);

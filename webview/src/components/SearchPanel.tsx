@@ -147,9 +147,7 @@ export function SearchPanel({
             <select
               className="select-input"
               value={draft.age}
-              onChange={(event) =>
-                patch({ age: event.target.value as SearchParams["age"] })
-              }
+              onChange={(event) => patch({ age: event.target.value as SearchParams["age"] })}
             >
               <option value="">全部</option>
               <option value="general">全年龄</option>
@@ -240,6 +238,7 @@ export function SearchPanel({
                   className={`chip chip-button${isActive(entry.name) ? " active" : ""}`}
                   onClick={() => toggleEntry(entry.name)}
                   title={entry.count ? `${entry.count} 个作品` : entry.name}
+                  aria-label={entry.count ? `${entry.count} 个作品` : entry.name}
                 >
                   {entry.name}
                 </button>

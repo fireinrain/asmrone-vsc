@@ -25,11 +25,7 @@ afterEach(async () => {
   }
 });
 
-async function put(
-  cache: MediaCache,
-  url: string,
-  bytes: number,
-): Promise<string | undefined> {
+async function put(cache: MediaCache, url: string, bytes: number): Promise<string | undefined> {
   const part = cache.partPath(url, ".mp3");
   await writeFile(part, Buffer.alloc(bytes, 1));
   return cache.commit(url, ".mp3", part);

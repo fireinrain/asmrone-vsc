@@ -1,4 +1,10 @@
-import type { AppSettings, AudioFolder, WorkDetail, WorkSummary, WorkTracks } from "../shared/protocol";
+import type {
+  AppSettings,
+  AudioFolder,
+  WorkDetail,
+  WorkSummary,
+  WorkTracks,
+} from "../shared/protocol";
 import { AsmrApi, type RawWork } from "./api";
 import { buildWorkTracks, findFolder, toWorkDetail, toWorkSummary } from "./convert";
 import type { MediaServer } from "./mediaServer";
@@ -42,17 +48,16 @@ export class Library {
     const preferred = this.getSettings().preferredAudio;
     const preferSoundEffect = this.getSettings().preferSoundEffect;
     const cacheKey = `${preferred}|${preferSoundEffect}`;
-    if (!force && cached && cached.preferred === cacheKey && Date.now() - cached.at < TRACK_TTL) {
+    if (
+      !force &&
+      cached &&
+      cached.preferred === cacheKey &&
+      Date.now() - cached.at < TRACK_TTL
+    ) {
       return cached.tracks;
     }
     const rawTracks = await this.api.getTracks(work.id);
-    const tracks = buildWorkTracks(
-      work,
-      rawTracks,
-      this.media,
-      preferred,
-      preferSoundEffect,
-    );
+    const tracks = buildWorkTracks(work, rawTracks, this.media, preferred, preferSoundEffect);
     this.tracks.set(work.id, { tracks, preferred: cacheKey, at: Date.now() });
     return tracks;
   }

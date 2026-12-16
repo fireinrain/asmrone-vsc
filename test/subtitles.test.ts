@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  findActiveCue,
-  findPendingCue,
-  parseSubtitles,
-} from "../webview/src/subtitles";
+import { findActiveCue, findPendingCue, parseSubtitles } from "../webview/src/subtitles";
 
 describe("parseSubtitles", () => {
   it("parses WebVTT", () => {

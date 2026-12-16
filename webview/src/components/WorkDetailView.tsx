@@ -152,7 +152,13 @@ export function WorkDetailView({
   return (
     <div className="detail-view">
       <div className="detail-toolbar">
-        <button type="button" className="icon-btn" onClick={onBack} title="返回">
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={onBack}
+          title="返回"
+          aria-label="返回"
+        >
           <ArrowLeft size={17} />
         </button>
         <span className="detail-toolbar-title">作品详情</span>
@@ -161,6 +167,7 @@ export function WorkDetailView({
           className="icon-btn"
           onClick={onAddToPlaylist}
           title="添加到列表"
+          aria-label="添加到列表"
         >
           <FolderPlus size={16} />
         </button>
@@ -169,6 +176,7 @@ export function WorkDetailView({
           className={`icon-btn${review.hasReview ? " active" : ""}`}
           onClick={onFavorite}
           title={review.hasReview ? "查看 / 修改收藏" : "收藏（标记 / 评论）"}
+          aria-label={review.hasReview ? "查看 / 修改收藏" : "收藏（标记 / 评论）"}
         >
           <Heart size={16} fill={review.hasReview ? "currentColor" : "none"} />
         </button>
@@ -200,6 +208,7 @@ export function WorkDetailView({
                 className="review-count"
                 title="查看 DLsite 评论"
                 onClick={onOpenReviews}
+                aria-label="查看 DLsite 评论"
               >
                 <MessageSquare size={10} /> {reviewCount ?? 0}
               </button>
@@ -283,10 +292,17 @@ export function WorkDetailView({
           className="btn btn-icon"
           onClick={onDownload}
           title="打包下载全部媒体文件"
+          aria-label="打包下载全部媒体文件"
         >
           <Download size={14} />
         </button>
-        <button type="button" className="btn btn-icon" onClick={onOpenExternal} title="在浏览器打开">
+        <button
+          type="button"
+          className="btn btn-icon"
+          onClick={onOpenExternal}
+          title="在浏览器打开"
+          aria-label="在浏览器打开"
+        >
           <ExternalLink size={14} />
         </button>
       </div>
@@ -309,6 +325,7 @@ export function WorkDetailView({
             className={`folder-tab similar-tab${similarOpen ? " active" : ""}`}
             onClick={() => void toggleSimilar()}
             title="相似作品推荐"
+            aria-label="相似作品推荐"
           >
             <Sparkles size={12} /> 相似推荐
           </button>
@@ -369,73 +386,73 @@ export function WorkDetailView({
           )}
         </div>
       ) : (
-      <div className="track-list">
-        {resources.map((resource) => {
-          const playable = isPlayable(resource);
-          const video = isVideoResource(resource);
-          const playing = isCurrent(resource);
-          const mediaIndex = playable
-            ? mediaResources.findIndex((entry) => entry.key === resource.key)
-            : -1;
-          return (
-            <div
-              key={resource.key}
-              ref={playing ? playingRef : undefined}
-              className={`track-row${playing ? " is-playing" : ""}`}
-              role="button"
-              tabIndex={0}
-              onClick={() => {
-                if (video) onOpenVideo(resource);
-                else if (playable) onPlayGroup(activeGroup?.key || "", mediaIndex);
-                else setPreview(resource);
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter") return;
-                if (video) onOpenVideo(resource);
-                else if (playable) onPlayGroup(activeGroup?.key || "", mediaIndex);
-                else setPreview(resource);
-              }}
-            >
-              <span className="resource-icon">
-                <ResourceIcon resource={resource} />
-              </span>
-              <div className="track-main">
-                <div className="track-title">{truncate(resource.title, 70)}</div>
-                <div className="track-sub">
-                  <span>{resource.format.toUpperCase() || resource.kind}</span>
-                  {resource.duration > 0 && (
-                    <span>
-                      <Clock size={10} /> {formatDuration(resource.duration)}
-                    </span>
-                  )}
-                  {resource.size > 0 && <span>{formatBytes(resource.size)}</span>}
-                  {resource.subtitle && (
-                    <span>
-                      <Captions size={10} /> 字幕
-                    </span>
-                  )}
-                  {playing && <span className="playing-label">正在播放</span>}
+        <div className="track-list">
+          {resources.map((resource) => {
+            const playable = isPlayable(resource);
+            const video = isVideoResource(resource);
+            const playing = isCurrent(resource);
+            const mediaIndex = playable
+              ? mediaResources.findIndex((entry) => entry.key === resource.key)
+              : -1;
+            return (
+              <div
+                key={resource.key}
+                ref={playing ? playingRef : undefined}
+                className={`track-row${playing ? " is-playing" : ""}`}
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  if (video) onOpenVideo(resource);
+                  else if (playable) onPlayGroup(activeGroup?.key || "", mediaIndex);
+                  else setPreview(resource);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  if (video) onOpenVideo(resource);
+                  else if (playable) onPlayGroup(activeGroup?.key || "", mediaIndex);
+                  else setPreview(resource);
+                }}
+              >
+                <span className="resource-icon">
+                  <ResourceIcon resource={resource} />
+                </span>
+                <div className="track-main">
+                  <div className="track-title">{truncate(resource.title, 70)}</div>
+                  <div className="track-sub">
+                    <span>{resource.format.toUpperCase() || resource.kind}</span>
+                    {resource.duration > 0 && (
+                      <span>
+                        <Clock size={10} /> {formatDuration(resource.duration)}
+                      </span>
+                    )}
+                    {resource.size > 0 && <span>{formatBytes(resource.size)}</span>}
+                    {resource.subtitle && (
+                      <span>
+                        <Captions size={10} /> 字幕
+                      </span>
+                    )}
+                    {playing && <span className="playing-label">正在播放</span>}
+                  </div>
                 </div>
+                <span className="track-play">
+                  {playing ? (
+                    <span className="playing-dot" />
+                  ) : playable ? (
+                    <Play size={13} fill="currentColor" />
+                  ) : (
+                    <Eye size={13} />
+                  )}
+                </span>
               </div>
-              <span className="track-play">
-                {playing ? (
-                  <span className="playing-dot" />
-                ) : playable ? (
-                  <Play size={13} fill="currentColor" />
-                ) : (
-                  <Eye size={13} />
-                )}
-              </span>
+            );
+          })}
+          {!resources.length && (
+            <div className="state-block">
+              <Sparkles size={24} />
+              <p>这个作品暂时没有可展示的资源。</p>
             </div>
-          );
-        })}
-        {!resources.length && (
-          <div className="state-block">
-            <Sparkles size={24} />
-            <p>这个作品暂时没有可展示的资源。</p>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
       )}
 
       {preview && (

@@ -21,11 +21,23 @@ export function QueuePanel({ queue, onClose, onJump, onRemove, onClear }: QueueP
         </div>
         <div className="queue-actions">
           {queue.items.length > 0 && (
-            <button type="button" className="icon-btn" onClick={onClear} title="清空队列">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onClear}
+              title="清空队列"
+              aria-label="清空队列"
+            >
               <Trash2 size={14} />
             </button>
           )}
-          <button type="button" className="icon-btn" onClick={onClose} title="关闭">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onClose}
+            title="关闭"
+            aria-label="关闭"
+          >
             <X size={15} />
           </button>
         </div>
@@ -67,6 +79,7 @@ export function QueuePanel({ queue, onClose, onJump, onRemove, onClear }: QueueP
                 event.stopPropagation();
                 onRemove(index);
               }}
+              aria-label="从队列移除"
             >
               <X size={13} />
             </button>

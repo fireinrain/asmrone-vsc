@@ -88,6 +88,7 @@ export function SubtitlePanel({
             className={`icon-btn${appearanceOpen ? " active" : ""}`}
             onClick={() => setAppearanceOpen((value) => !value)}
             title="字幕外观"
+            aria-label="字幕外观"
           >
             <Palette size={13} />
           </button>
@@ -96,10 +97,17 @@ export function SubtitlePanel({
             className="icon-btn"
             onClick={onReload}
             title="强制刷新字幕"
+            aria-label="强制刷新字幕"
           >
             <RefreshCw size={13} />
           </button>
-          <button type="button" className="icon-btn" onClick={onClose} title="关闭字幕">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onClose}
+            title="关闭字幕"
+            aria-label="关闭字幕"
+          >
             <X size={14} />
           </button>
         </div>
@@ -230,6 +238,7 @@ export function SubtitlePanel({
             }`}
             onClick={() => onSeek(cue.start)}
             title={`跳转到 ${formatCueTime(cue.start)}`}
+            aria-label={`跳转到 ${formatCueTime(cue.start)}`}
           >
             <span className="subtitle-time">{formatCueTime(cue.start)}</span>
             <span className="subtitle-text">
@@ -243,7 +252,11 @@ export function SubtitlePanel({
           </button>
         ))}
       </div>
-      {title && <div className="subtitle-source" title={title}>{title}</div>}
+      {title && (
+        <div className="subtitle-source" title={title}>
+          {title}
+        </div>
+      )}
     </div>
   );
 }

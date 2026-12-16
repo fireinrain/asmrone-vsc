@@ -47,7 +47,12 @@ export function PlaylistEditorDialog({
       footer={
         <div className="modal-footer-row">
           <span className="footer-spacer" />
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={busy}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onClose}
+            disabled={busy}
+          >
             取消
           </button>
           <button

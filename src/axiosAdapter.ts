@@ -36,7 +36,9 @@ interface RawResponse {
 
 const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);
 
-function headersToObject(headers: InternalAxiosRequestConfig["headers"]): Record<string, string> {
+function headersToObject(
+  headers: InternalAxiosRequestConfig["headers"],
+): Record<string, string> {
   const out: Record<string, string> = {};
   if (!headers) return out;
   const source =
@@ -129,7 +131,9 @@ function writeBody(request: http.ClientRequest, body: unknown): void {
 
 export function createBypassAdapter(agents: BypassAgents): AxiosAdapter {
   function pickAgent(secure: boolean): http.Agent | undefined {
-    return secure ? agents.httpsAgent ?? agents.httpAgent : agents.httpAgent ?? agents.httpsAgent;
+    return secure
+      ? (agents.httpsAgent ?? agents.httpAgent)
+      : (agents.httpAgent ?? agents.httpsAgent);
   }
 
   function once(
@@ -149,7 +153,8 @@ export function createBypassAdapter(agents: BypassAgents): AxiosAdapter {
       const agent = pickAgent(secure);
       const protocol = (agent as { protocol?: string } | undefined)?.protocol || "http:";
       const outgoing = { ...headers };
-      if (!hasHeader(outgoing, "accept-encoding")) outgoing["accept-encoding"] = "gzip, deflate, br";
+      if (!hasHeader(outgoing, "accept-encoding"))
+        outgoing["accept-encoding"] = "gzip, deflate, br";
       if (!hasHeader(outgoing, "host")) {
         outgoing.host = parsed.host;
       }
@@ -237,19 +242,24 @@ async function finalize(
   raw: RawResponse,
   config: InternalAxiosRequestConfig,
 ): Promise<AxiosResponse> {
-  const validateStatus = config.validateStatus || ((status: number) => status >= 200 && status < 300);
+  const validateStatus =
+    config.validateStatus || ((status: number) => status >= 200 && status < 300);
   const ok = validateStatus(raw.status);
   const decompress = config.decompress !== false;
 
   if (config.responseType === "stream") {
     if (!ok) {
       const text = decompress
-        ? (await collect(decodeStream(raw.stream, raw.headers["content-encoding"] as string))).toString("utf8")
+        ? (
+            await collect(decodeStream(raw.stream, raw.headers["content-encoding"] as string))
+          ).toString("utf8")
         : (await collect(raw.stream)).toString("utf8");
       throw buildStatusError(raw, config, text);
     }
     return {
-      data: decompress ? decodeStream(raw.stream, raw.headers["content-encoding"] as string) : raw.stream,
+      data: decompress
+        ? decodeStream(raw.stream, raw.headers["content-encoding"] as string)
+        : raw.stream,
       status: raw.status,
       statusText: raw.statusText,
       headers: raw.headers,

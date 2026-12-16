@@ -136,7 +136,11 @@ export function LoginDialog({
           <div className="account-name">{user?.name || "guest"}</div>
           <div className="account-badges">
             <span className="chip">{user?.isGuest ? "访客" : user?.group || "用户"}</span>
-            {user?.loggedIn ? <span className="chip chip-ok">已登录</span> : <span className="chip">未登录</span>}
+            {user?.loggedIn ? (
+              <span className="chip chip-ok">已登录</span>
+            ) : (
+              <span className="chip">未登录</span>
+            )}
           </div>
         </div>
       </div>

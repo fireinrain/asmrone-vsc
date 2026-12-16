@@ -33,7 +33,9 @@ const COMMON_HANZI = new Set(
 // Very common Hangul syllables, used to recognise real Korean text rather
 // than Hangul-shaped mojibake.
 const COMMON_HANGUL = new Set(
-  "이다는의요하고가지서에어한로기를수있게나도니면대정사자리안아세테스터트입막없었겠습니".split(""),
+  "이다는의요하고가지서에어한로기를수있게나도니면대정사자리안아세테스터트입막없었겠습니".split(
+    "",
+  ),
 );
 
 // Script-specific letters used by the Windows code pages, so a file is
@@ -153,10 +155,22 @@ function hasIso2022Jp(bytes: Uint8Array): boolean {
 
 export function decodeText(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
-  if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xfe && bytes[2] === 0 && bytes[3] === 0) {
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xfe &&
+    bytes[2] === 0 &&
+    bytes[3] === 0
+  ) {
     return new TextDecoder("utf-32le").decode(bytes.subarray(4));
   }
-  if (bytes.length >= 4 && bytes[0] === 0 && bytes[1] === 0 && bytes[2] === 0xfe && bytes[3] === 0xff) {
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0 &&
+    bytes[1] === 0 &&
+    bytes[2] === 0xfe &&
+    bytes[3] === 0xff
+  ) {
     return new TextDecoder("utf-32be").decode(bytes.subarray(4));
   }
   if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
@@ -239,9 +253,7 @@ export function decodeText(buffer: ArrayBuffer): string {
 
   // GBK and EUC-KR both decode many byte pairs cleanly. Prefer the Chinese
   // reading unless the Korean text has several common syllables.
-  const chinese = scored.find(
-    (entry) => entry.label === "gb18030" || entry.label === "big5",
-  );
+  const chinese = scored.find((entry) => entry.label === "gb18030" || entry.label === "big5");
   const korean = scored.find((entry) => entry.label === "euc-kr");
   if (
     best.label === "euc-kr" &&

@@ -13,11 +13,7 @@ export async function probeApiMirrors(
 ): Promise<ApiMirrorProbe[]> {
   const results = await Promise.all(
     API_MIRRORS.map(async (mirror) => {
-      const probe = await probeProxy(
-        proxy,
-        `${mirror.url}works?page=1&pageSize=1`,
-        timeout,
-      );
+      const probe = await probeProxy(proxy, `${mirror.url}works?page=1&pageSize=1`, timeout);
       return {
         ...mirror,
         ok: probe.ok,
@@ -26,9 +22,7 @@ export async function probeApiMirrors(
       };
     }),
   );
-  const best = results
-    .filter((result) => result.ok)
-    .sort((a, b) => a.latency - b.latency)[0];
+  const best = results.filter((result) => result.ok).sort((a, b) => a.latency - b.latency)[0];
   if (best) setBestApiMirror(best.id);
   return results;
 }

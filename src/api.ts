@@ -1,10 +1,5 @@
 import type { AxiosInstance } from "axios";
-import type {
-  AppSettings,
-  SearchParams,
-  SortOrder,
-  TagInfo,
-} from "../shared/protocol";
+import type { AppSettings, SearchParams, SortOrder, TagInfo } from "../shared/protocol";
 import { createAxios, requestJson } from "./http";
 import { errorMessage, log, logError } from "./logger";
 
@@ -135,7 +130,10 @@ function normalizeAxiosError(error: unknown): ApiError {
     let detail = "";
     const data = maybe.response.data;
     if (typeof data === "string" && data && data.length < 500) {
-      detail = data.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      detail = data
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
     } else if (data && typeof data === "object") {
       const candidate = data as Record<string, unknown>;
       if (typeof candidate.error === "string") detail = candidate.error;
@@ -342,7 +340,11 @@ export class AsmrApi {
     });
   }
 
-  async recommend(page: number, subtitle: boolean, recommenderUuid: string): Promise<RawWorkList> {
+  async recommend(
+    page: number,
+    subtitle: boolean,
+    recommenderUuid: string,
+  ): Promise<RawWorkList> {
     return this.request<RawWorkList>("POST", "recommender/recommend-for-user", {
       data: {
         keyword: " ",
@@ -367,11 +369,7 @@ export class AsmrApi {
     });
   }
 
-  async search(
-    params: SearchParams,
-    page: number,
-    pageSize: number,
-  ): Promise<RawWorkList> {
+  async search(params: SearchParams, page: number, pageSize: number): Promise<RawWorkList> {
     const filters: string[] = [];
     const clean = (value: string) => value.replace(/\$/g, "").trim();
     for (const tag of params.tags) {
@@ -397,13 +395,15 @@ export class AsmrApi {
   }
 
   async getTracks(workId: number): Promise<RawTrack[]> {
-    const result = await this.request<RawTrack[] | { error?: string }>("GET", `tracks/${workId}`, {
-      params: { v: "2" },
-    });
+    const result = await this.request<RawTrack[] | { error?: string }>(
+      "GET",
+      `tracks/${workId}`,
+      {
+        params: { v: "2" },
+      },
+    );
     if (!Array.isArray(result)) {
-      throw new ApiError(
-        (result as { error?: string })?.error || "服务器没有返回可用的音轨",
-      );
+      throw new ApiError((result as { error?: string })?.error || "服务器没有返回可用的音轨");
     }
     return result;
   }
@@ -428,11 +428,7 @@ export class AsmrApi {
   }
 
   /** `works?order=betterRandom` behind the 「随心听」 tab. */
-  async randomWorks(
-    page: number,
-    pageSize: number,
-    subtitle: boolean,
-  ): Promise<RawWorkList> {
+  async randomWorks(page: number, pageSize: number, subtitle: boolean): Promise<RawWorkList> {
     return this.request<RawWorkList>("GET", "works", {
       params: {
         page: String(page),

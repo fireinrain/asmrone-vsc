@@ -40,7 +40,12 @@ function makePlayer(store = fakeStore()) {
     cachedWorkList: [],
     getDetail: vi.fn().mockRejectedValue(new Error("offline")),
   } as never;
-  const player = new PlayerManager(library, store as never, () => settings, () => {});
+  const player = new PlayerManager(
+    library,
+    store as never,
+    () => settings,
+    () => {},
+  );
   player.setSender(() => {});
   return { player, store };
 }

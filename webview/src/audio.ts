@@ -291,7 +291,10 @@ export class AudioEngine {
     this.pending = undefined;
     if (pending && pending.position > 0) {
       try {
-        this.audio.currentTime = Math.min(pending.position, this.audio.duration || pending.position);
+        this.audio.currentTime = Math.min(
+          pending.position,
+          this.audio.duration || pending.position,
+        );
       } catch {
         // ignore
       }

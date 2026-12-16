@@ -50,9 +50,12 @@ export function Modal({
   }, [onClose]);
 
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
+    <div
+      className="modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <div
         className={`modal${wide ? " modal-wide" : ""}${className ? ` ${className}` : ""}`}
         role="dialog"
@@ -62,7 +65,13 @@ export function Modal({
           <span>{title}</span>
           <div className="modal-header-actions">
             {headerActions}
-            <button type="button" className="icon-btn" onClick={onClose} title="关闭">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onClose}
+              title="关闭"
+              aria-label="关闭"
+            >
               <X size={15} />
             </button>
           </div>

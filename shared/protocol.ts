@@ -115,12 +115,7 @@ export const LANGUAGE_NAMES: Language[] = ["zh-cn", "zh-tw", "en", "ja"];
 export type BackgroundType = "none" | "color" | "image";
 
 export type ApiMirrorId =
-  | "auto"
-  | "original"
-  | "mirror100"
-  | "mirror200"
-  | "mirror300"
-  | "custom";
+  "auto" | "original" | "mirror100" | "mirror200" | "mirror300" | "custom";
 
 export interface ApiMirror {
   id: Exclude<ApiMirrorId, "auto" | "custom">;
@@ -432,12 +427,7 @@ export interface PlaylistSummary {
 }
 
 export type DownloadStatus =
-  | "queued"
-  | "downloading"
-  | "paused"
-  | "completed"
-  | "cancelled"
-  | "failed";
+  "queued" | "downloading" | "paused" | "completed" | "cancelled" | "failed";
 
 /** Which resources 「打包下载」 includes. */
 export type DownloadPreference = "all" | "displayed" | "default";
@@ -585,7 +575,14 @@ export type ClientMessage =
 export type ServerMessage =
   | { type: "rpcResult"; response: RpcResponse }
   | { type: "event"; method: string; params?: unknown }
-  | { type: "playerLoad"; item: QueueItem; autoplay: boolean; position: number; volume: number; speed: number }
+  | {
+      type: "playerLoad";
+      item: QueueItem;
+      autoplay: boolean;
+      position: number;
+      volume: number;
+      speed: number;
+    }
   | { type: "playerControl"; action: "play" | "pause" | "seek"; position?: number }
   | { type: "playerState"; state: PlayerState }
   | { type: "queueState"; state: QueueState }

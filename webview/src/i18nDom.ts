@@ -32,8 +32,7 @@ export function installDomI18n(root: HTMLElement, language: Language): () => voi
 
   // Timestamps, counters and percentages change constantly during playback
   // and never contain translatable text.
-  const isNumeric = (value: string): boolean =>
-    /^[\s\d:./·%+\-–—x×]*$/i.test(value);
+  const isNumeric = (value: string): boolean => /^[\s\d:./·%+\-–—x×]*$/i.test(value);
 
   const applyText = (node: Text): void => {
     const value = node.nodeValue;
@@ -97,7 +96,8 @@ export function installDomI18n(root: HTMLElement, language: Language): () => voi
   return () => {
     observer.disconnect();
     for (const [node, record] of textRecords) {
-      if (node.isConnected && node.nodeValue === record.written) node.nodeValue = record.original;
+      if (node.isConnected && node.nodeValue === record.written)
+        node.nodeValue = record.original;
     }
     for (const [element, records] of attrRecords) {
       if (!element.isConnected) continue;

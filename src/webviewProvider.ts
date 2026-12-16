@@ -116,8 +116,10 @@ export class WebviewProvider {
   }
 
   dispose(): void {
-    const view = this.view as unknown as { dispose?: () => void } | undefined;
-    view?.dispose?.();
+    const view = this.view;
+    if (view && "dispose" in view && typeof view.dispose === "function") {
+      view.dispose();
+    }
     this.view = undefined;
   }
 

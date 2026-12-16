@@ -97,18 +97,24 @@ function envCandidates(): SystemProxyCandidate[] {
   return list;
 }
 
-function macUrl(settings: MacProxySettings, kind: "HTTP" | "HTTPS" | "SOCKS"): string | undefined {
+function macUrl(
+  settings: MacProxySettings,
+  kind: "HTTP" | "HTTPS" | "SOCKS",
+): string | undefined {
   if (kind === "HTTP") {
-    if (settings.HTTPEnable !== "1" || !settings.HTTPProxy || !settings.HTTPPort) return undefined;
+    if (settings.HTTPEnable !== "1" || !settings.HTTPProxy || !settings.HTTPPort)
+      return undefined;
     return `http://${settings.HTTPProxy}:${settings.HTTPPort}`;
   }
   if (kind === "HTTPS") {
-    if (settings.HTTPSEnable !== "1" || !settings.HTTPSProxy || !settings.HTTPSPort) return undefined;
+    if (settings.HTTPSEnable !== "1" || !settings.HTTPSProxy || !settings.HTTPSPort)
+      return undefined;
     // macOS stores the address of the HTTPS proxy; the hop itself is normally
     // plain HTTP CONNECT, so `http://` is the correct URL for the agent.
     return `http://${settings.HTTPSProxy}:${settings.HTTPSPort}`;
   }
-  if (settings.SOCKSEnable !== "1" || !settings.SOCKSProxy || !settings.SOCKSPort) return undefined;
+  if (settings.SOCKSEnable !== "1" || !settings.SOCKSProxy || !settings.SOCKSPort)
+    return undefined;
   return `socks5h://${settings.SOCKSProxy}:${settings.SOCKSPort}`;
 }
 
@@ -178,7 +184,9 @@ async function windowsCandidates(): Promise<SystemProxyCandidate[]> {
     push(list, windowsProxyUrl(server), "Windows 系统代理");
   }
   if (list.length === 0 && pac) {
-    log(`检测到 Windows 自动代理配置（PAC）：${pac}。暂不支持解析 PAC，将回退到自定义代理或直连。`);
+    log(
+      `检测到 Windows 自动代理配置（PAC）：${pac}。暂不支持解析 PAC，将回退到自定义代理或直连。`,
+    );
   }
   return list;
 }

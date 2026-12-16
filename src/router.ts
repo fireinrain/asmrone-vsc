@@ -21,10 +21,7 @@ import type {
   WorkTracks,
   WorkSummary,
 } from "../shared/protocol";
-import {
-  DEFAULT_SETTINGS,
-  isReviewProgress,
-} from "../shared/protocol";
+import { DEFAULT_SETTINGS, isReviewProgress } from "../shared/protocol";
 import type { RawPlaylist, RawWork, RawWorkList } from "./api";
 import { ApiError } from "./api";
 import { AuthService } from "./auth";
@@ -84,8 +81,7 @@ export class Router {
       applySetting: (key, value) => this.applySetting(key, value),
       noteUnregistered: (keys) => this.noteUnregistered(keys),
       favorites: this.favoriteIndex,
-      toListResult: (raw, page, pageSize, mode) =>
-        this.toListResult(raw, page, pageSize, mode),
+      toListResult: (raw, page, pageSize, mode) => this.toListResult(raw, page, pageSize, mode),
     };
   }
 
@@ -199,7 +195,8 @@ export class Router {
         this.ctx.onSubtitleActive(str(p.text));
         return { ok: true };
       case "history/list":
-        return this.history(p);      case "history/clear":
+        return this.history(p);
+      case "history/clear":
         this.ctx.store.clearHistory();
         this.ctx.onHistoryChanged();
         this.ctx.toast("已清空播放历史。", "success");
@@ -230,7 +227,10 @@ export class Router {
       case "shell/openExternal":
         return this.openUrl(p);
       case "shell/openSettings":
-        await vscode.commands.executeCommand("workbench.action.openSettings", "@ext:fireinrain.asmr-one");
+        await vscode.commands.executeCommand(
+          "workbench.action.openSettings",
+          "@ext:fireinrain.asmr-one",
+        );
         return { ok: true };
       default:
         throw new Error(`未知操作：${method}`);
@@ -244,19 +244,14 @@ export class Router {
       const raw = base[key];
       // A value explicitly written to settings.json wins over a stored fallback.
       const isDefault =
-        raw === undefined ||
-        raw === null ||
-        raw === "" ||
-        raw === DEFAULT_SETTINGS[key];
+        raw === undefined || raw === null || raw === "" || raw === DEFAULT_SETTINGS[key];
       if (isDefault) {
-        (merged as unknown as Record<string, unknown>)[key] = this.settingOverrides[key];
+        Object.assign(merged, { [key]: this.settingOverrides[key] });
       }
     }
     const downloadDir = this.ctx.downloads.downloadDir;
     if (downloadDir !== merged.downloadDir) merged.downloadDir = downloadDir;
-    merged.backgroundImageUrl = merged.backgroundImage
-      ? this.ctx.media.backgroundUrl()
-      : "";
+    merged.backgroundImageUrl = merged.backgroundImage ? this.ctx.media.backgroundUrl() : "";
     return merged;
   }
 
@@ -286,7 +281,9 @@ export class Router {
 
   private mapRaw(result: RawWorkList): WorkSummary[] {
     const works = Array.isArray(result?.works) ? result.works : [];
-    const mapped = this.filterNsfw(works.map((raw: RawWork) => toWorkSummary(raw, this.ctx.media)));
+    const mapped = this.filterNsfw(
+      works.map((raw: RawWork) => toWorkSummary(raw, this.ctx.media)),
+    );
     // Per-work review fields belong to the shared guest account, not to the user.
     if (!this.isGuest) return mapped;
     return mapped.map((work) => ({
@@ -353,7 +350,8 @@ export class Router {
     return this.toListResult(result, page, pageSize, "search");
   }
 
-  private history(p: Params): WorkListResult {    const settings = this.ctx.getSettings();
+  private history(p: Params): WorkListResult {
+    const settings = this.ctx.getSettings();
     const pageSize = Math.max(1, Math.min(50, Math.floor(num(p.pageSize, settings.pageSize))));
     const all = this.filterNsfw(
       this.ctx.store.listHistory(this.ctx.media).map((entry) => entry.work),
@@ -458,9 +456,7 @@ export class Router {
     return state;
   }
 
-  private async groupItems(
-    p: Params,
-  ): Promise<{ groupKey: string; items: QueueItem[] }> {
+  private async groupItems(p: Params): Promise<{ groupKey: string; items: QueueItem[] }> {
     const workId = Math.floor(num(p.workId, 0));
     if (!workId) throw new Error("缺少作品 ID。");
     const groupKey = str(p.group);

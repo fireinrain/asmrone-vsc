@@ -36,10 +36,7 @@ describe("Store", () => {
     const storage = memento();
     const store = new Store(context(storage));
     store.load();
-    store.addHistory(
-      { id: 1, title: "w", coverUrl: "", coverRemoteUrl: "" } as never,
-      "track",
-    );
+    store.addHistory({ id: 1, title: "w", coverUrl: "", coverRemoteUrl: "" } as never, "track");
     store.savePlayer({
       queue: [],
       index: -1,
@@ -49,10 +46,7 @@ describe("Store", () => {
       volume: 80,
       speed: 1,
     });
-    store.recordPlay(
-      { id: 1, title: "w", circleName: "c", vas: [], coverUrl: "" },
-      "track",
-    );
+    store.recordPlay({ id: 1, title: "w", circleName: "c", vas: [], coverUrl: "" }, "track");
     store.addListening(10, 1, "track");
     await store.flush();
 

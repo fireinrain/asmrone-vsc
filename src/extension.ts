@@ -101,16 +101,16 @@ class ExtensionController {
       this.handleProxyChanged(resolution),
     );
 
-    let auth!: AuthService;
+    const authRef: { current?: AuthService } = {};
     this.api = new AsmrApi(
       getSettings,
-      () => auth?.currentToken,
+      () => authRef.current?.currentToken,
       () => this.proxyResolver.effectiveProxy,
       () => this.proxyResolver.noteRequestFailure(),
     );
     this.media = new MediaServer(
       getSettings,
-      () => auth?.currentToken,
+      () => authRef.current?.currentToken,
       () => this.proxyResolver.effectiveProxy,
       () => this.downloads?.downloadDir || getSettings().downloadDir,
       this.cache,
@@ -122,7 +122,7 @@ class ExtensionController {
       () => builtinBackgroundsDir,
     );
     this.auth = new AuthService(context, this.api, () => getSettings().apiBaseUrl);
-    auth = this.auth;
+    authRef.current = this.auth;
     this.library = new Library(this.api, this.media, getSettings);
     this.provider = new WebviewProvider(context.extensionUri);
 
@@ -137,7 +137,7 @@ class ExtensionController {
       this.player,
       getSettings,
       () => this.proxyResolver.effectiveProxy,
-      () => auth?.currentToken,
+      () => authRef.current?.currentToken,
       context.globalState,
       (message) => this.provider.post(message),
       async (key, value) => {
@@ -274,7 +274,9 @@ class ExtensionController {
     }
     log(
       `实际使用代理：${
-        resolution.effective ? `${maskProxy(resolution.effective)}（${resolution.source}）` : "直连"
+        resolution.effective
+          ? `${maskProxy(resolution.effective)}（${resolution.source}）`
+          : "直连"
       }`,
     );
     if (resolution.error) log(`代理探测失败：${resolution.error}`);
@@ -316,7 +318,8 @@ class ExtensionController {
     );
   }
 
-  private registerConfigListener(): void {    this.disposables.push(
+  private registerConfigListener(): void {
+    this.disposables.push(
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (!event.affectsConfiguration("asmrOne")) return;
         const settings = this.router.settingsSnapshot();
@@ -328,7 +331,10 @@ class ExtensionController {
           this.library.invalidate();
           void this.refreshProxy(true);
         }
-        if (event.affectsConfiguration("asmrOne.apiMirror") || event.affectsConfiguration("asmrOne.apiBaseUrl")) {
+        if (
+          event.affectsConfiguration("asmrOne.apiMirror") ||
+          event.affectsConfiguration("asmrOne.apiBaseUrl")
+        ) {
           this.library.invalidate();
           void this.refreshApiMirror();
         }
@@ -553,7 +559,9 @@ class ExtensionController {
     const resolution = await this.refreshProxy(true);
     const lines = resolution.candidates.map((candidate) => {
       const target = candidate.url || "直连";
-      const status = candidate.ok ? `可用，${candidate.latency} ms` : `不可用${candidate.error ? `：${candidate.error}` : ""}`;
+      const status = candidate.ok
+        ? `可用，${candidate.latency} ms`
+        : `不可用${candidate.error ? `：${candidate.error}` : ""}`;
       return `${candidate.origin} → ${target}：${status}`;
     });
     const summary = resolution.effective

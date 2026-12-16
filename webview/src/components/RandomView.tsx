@@ -93,6 +93,7 @@ export function RandomView({
                 event.stopPropagation();
                 onPlay(work);
               }}
+              aria-label="播放"
             >
               <Play size={16} fill="currentColor" />
             </button>
@@ -138,11 +139,7 @@ export function RandomView({
           </div>
 
           <div className="random-actions">
-            <button
-              type="button"
-              className="btn btn-primary grow"
-              onClick={() => onPlay(work)}
-            >
+            <button type="button" className="btn btn-primary grow" onClick={() => onPlay(work)}>
               <Play size={14} fill="currentColor" /> 播放
             </button>
             <button
@@ -150,6 +147,7 @@ export function RandomView({
               className={`btn btn-icon${favorite ? " active" : ""}`}
               title={favorite ? "查看 / 修改收藏" : "收藏（标记 / 评论）"}
               onClick={() => onFavorite(work)}
+              aria-label={favorite ? "查看 / 修改收藏" : "收藏（标记 / 评论）"}
             >
               <Heart size={14} fill={favorite ? "currentColor" : "none"} />
             </button>
@@ -158,6 +156,7 @@ export function RandomView({
               className="btn btn-icon"
               title="添加到列表"
               onClick={() => onAddToPlaylist(work)}
+              aria-label="添加到列表"
             >
               <FolderPlus size={14} />
             </button>

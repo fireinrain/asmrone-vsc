@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.28
+
+- 新增 ESLint / Prettier 配置与 `lint` / `format` / `format:check` 脚本，CI 在打包前执行。
+- 新增 `npm run release` 发布脚本（版本校验、检查、打包、提交与打标签）。
+- 下载用量增加短期缓存，下载开始 / 完成 / 删除时失效。
+- 清理全部 `as never` / `as unknown as` 强制断言。
+- 图标按钮补充 `aria-label`。
+
 ## 0.2.27
 
 - 磁盘媒体缓存改为内存索引：提交、查找和淘汰不再每次扫描整个目录；新增 LRU 与清空测试（共 53 个用例）。

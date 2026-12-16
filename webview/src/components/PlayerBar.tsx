@@ -115,7 +115,8 @@ export function PlayerBar({
   const shownPosition = dragging ?? Math.min(position, total || position);
   const progressPercent =
     total > 0 ? Math.min(100, Math.max(0, (shownPosition / total) * 100)) : 0;
-  const nextSpeed = SPEEDS[(SPEEDS.findIndex((value) => value >= player.speed - 0.001) + 1) % SPEEDS.length];
+  const nextSpeed =
+    SPEEDS[(SPEEDS.findIndex((value) => value >= player.speed - 0.001) + 1) % SPEEDS.length];
   const RepeatIcon = player.repeat === "one" ? Repeat1 : Repeat;
 
   const submitCustomSleep = () => {
@@ -133,7 +134,13 @@ export function PlayerBar({
         className="player-top"
         style={{ "--overall": `${overallProgress}%` } as CSSProperties}
       >
-        <button type="button" className="player-cover" onClick={onOpenDetail} title="查看作品">
+        <button
+          type="button"
+          className="player-cover"
+          onClick={onOpenDetail}
+          title="查看作品"
+          aria-label="查看作品"
+        >
           {current.coverUrl ? (
             <img
               src={current.coverUrl}
@@ -157,6 +164,7 @@ export function PlayerBar({
               className="player-cue"
               onClick={onToggleSubtitles}
               title="展开字幕"
+              aria-label="展开字幕"
             >
               {truncate(activeCue, 80)}
             </button>
@@ -168,11 +176,10 @@ export function PlayerBar({
           onClick={onToggleSubtitles}
           disabled={!subtitleAvailable}
           title={
-            subtitleAvailable
-              ? subtitlesOpen
-                ? "关闭字幕"
-                : "显示字幕"
-              : "当前音轨没有字幕"
+            subtitleAvailable ? (subtitlesOpen ? "关闭字幕" : "显示字幕") : "当前音轨没有字幕"
+          }
+          aria-label={
+            subtitleAvailable ? (subtitlesOpen ? "关闭字幕" : "显示字幕") : "当前音轨没有字幕"
           }
         >
           <Captions size={15} />
@@ -182,6 +189,7 @@ export function PlayerBar({
           className={`icon-btn${favorite ? " active" : ""}`}
           onClick={onToggleFavorite}
           title={favorite ? "取消收藏当前作品" : "收藏当前作品"}
+          aria-label={favorite ? "取消收藏当前作品" : "收藏当前作品"}
         >
           <Heart size={15} fill={favorite ? "currentColor" : "none"} />
         </button>
@@ -190,6 +198,7 @@ export function PlayerBar({
           className={`icon-btn${queueOpen ? " active" : ""}`}
           onClick={onToggleQueue}
           title="播放队列"
+          aria-label="播放队列"
         >
           <ListMusic size={16} />
           <span className="icon-badge">{player.queueLength}</span>
@@ -226,10 +235,17 @@ export function PlayerBar({
           className={`icon-btn${player.repeat !== "off" ? " active" : ""}`}
           onClick={onRepeat}
           title={REPEAT_TITLES[player.repeat]}
+          aria-label={REPEAT_TITLES[player.repeat]}
         >
           <RepeatIcon size={15} />
         </button>
-        <button type="button" className="icon-btn" onClick={onPrevious} title="上一首">
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={onPrevious}
+          title="上一首"
+          aria-label="上一首"
+        >
           <SkipBack size={17} fill="currentColor" />
         </button>
         <button
@@ -237,6 +253,7 @@ export function PlayerBar({
           className="play-button"
           onClick={onTogglePlay}
           title={player.playing ? "暂停" : "播放"}
+          aria-label={player.playing ? "暂停" : "播放"}
         >
           {player.loading ? (
             <Loader2 size={18} className="spin" />
@@ -246,7 +263,13 @@ export function PlayerBar({
             <Play size={18} fill="currentColor" />
           )}
         </button>
-        <button type="button" className="icon-btn" onClick={onNext} title="下一首">
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={onNext}
+          title="下一首"
+          aria-label="下一首"
+        >
           <SkipForward size={17} fill="currentColor" />
         </button>
         <button
@@ -254,6 +277,7 @@ export function PlayerBar({
           className={`icon-btn${player.shuffle ? " active" : ""}`}
           onClick={onShuffle}
           title={player.shuffle ? "随机播放：开启" : "随机播放：关闭"}
+          aria-label={player.shuffle ? "随机播放：开启" : "随机播放：关闭"}
         >
           <Shuffle size={15} />
         </button>
@@ -263,6 +287,7 @@ export function PlayerBar({
             className={`icon-btn${sleepRemaining ? " active" : ""}`}
             onClick={() => setSleepOpen((value) => !value)}
             title="定时停止"
+            aria-label="定时停止"
           >
             <Timer size={15} />
             {sleepRemaining ? (
@@ -339,6 +364,7 @@ export function PlayerBar({
           className="speed-button"
           onClick={() => onSpeed(nextSpeed)}
           title="切换播放速度"
+          aria-label="切换播放速度"
         >
           {player.speed.toFixed(2)}x
         </button>
@@ -347,6 +373,7 @@ export function PlayerBar({
           className="icon-btn"
           onClick={() => onVolume(volume > 0 ? 0 : 80)}
           title={volume > 0 ? "静音" : "取消静音"}
+          aria-label={volume > 0 ? "静音" : "取消静音"}
         >
           {volume > 0 ? <Volume2 size={15} /> : <VolumeX size={15} />}
         </button>

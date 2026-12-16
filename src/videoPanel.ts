@@ -35,14 +35,8 @@ export class VideoPanel {
 
   private html(url: string, title: string): string {
     const nonce = crypto.randomBytes(16).toString("hex");
-    const safeUrl = url
-      .replace(/&/g, "&amp;")
-      .replace(/"/g, "&quot;")
-      .replace(/</g, "&lt;");
-    const safeTitle = title
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+    const safeUrl = url.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    const safeTitle = title.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>

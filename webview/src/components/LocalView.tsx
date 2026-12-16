@@ -53,6 +53,7 @@ export function LocalView({ works, loading, onPlay, onReveal, onDelete }: LocalV
                 className="local-cover"
                 onClick={() => onPlay(work)}
                 title="播放"
+                aria-label="播放"
               >
                 {work.coverUrl ? (
                   <img src={work.coverUrl} alt="" loading="lazy" />
@@ -90,6 +91,7 @@ export function LocalView({ works, loading, onPlay, onReveal, onDelete }: LocalV
                     className="btn btn-ghost btn-sm"
                     title="打开目录"
                     onClick={() => onReveal(work)}
+                    aria-label="打开目录"
                   >
                     <FolderOpen size={12} />
                   </button>
@@ -98,6 +100,7 @@ export function LocalView({ works, loading, onPlay, onReveal, onDelete }: LocalV
                     className="btn btn-ghost btn-sm"
                     title="删除本地文件"
                     onClick={() => onDelete(work)}
+                    aria-label="删除本地文件"
                   >
                     <Trash2 size={12} />
                   </button>

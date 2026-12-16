@@ -8,7 +8,7 @@ import type {
   StatsWorkEntry,
   WorkSummary,
 } from "../shared/protocol";
-import { rehydrateQueueItem, rehydrateWork } from "./convert";
+import { rehydrateQueueItem, rehydrateWork, type MediaUrlResolver } from "./convert";
 import type { MediaServer } from "./mediaServer";
 
 const LEGACY_STORAGE_KEY = "asmrOne.store.v2";
@@ -319,7 +319,7 @@ export class Store {
     this.scheduleSave();
   }
 
-  restoreQueue(media: MediaServer): { queue: QueueItem[]; index: number } | undefined {
+  restoreQueue(media: MediaUrlResolver): { queue: QueueItem[]; index: number } | undefined {
     if (!this.savedPlayer || !this.savedPlayer.queue?.length) return undefined;
     return {
       queue: this.savedPlayer.queue.map((item) => rehydrateQueueItem(item, media)),

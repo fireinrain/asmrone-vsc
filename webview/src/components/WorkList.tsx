@@ -1,5 +1,15 @@
 import { memo } from "react";
-import { Captions, Download, FolderPlus, Heart, MessageSquare, Music, Play, Star, Trash2 } from "lucide-react";
+import {
+  Captions,
+  Download,
+  FolderPlus,
+  Heart,
+  MessageSquare,
+  Music,
+  Play,
+  Star,
+  Trash2,
+} from "lucide-react";
 import type { WorkSummary } from "../../../shared/protocol";
 import { formatCount, formatDuration } from "../types";
 import { SourceIdBadge } from "./SourceIdBadge";
@@ -70,6 +80,7 @@ export function WorkCard({
             event.stopPropagation();
             onPlay(work);
           }}
+          aria-label="播放"
         >
           <Play size={14} fill="currentColor" />
         </button>
@@ -107,6 +118,7 @@ export function WorkCard({
                 event.stopPropagation();
                 onOpenReviews(work);
               }}
+              aria-label="查看 DLsite 评论"
             >
               <MessageSquare size={10} /> {formatCount(reviewCount)}
             </button>
@@ -132,6 +144,7 @@ export function WorkCard({
             event.stopPropagation();
             onAddToPlaylist(work);
           }}
+          aria-label="添加到列表"
         >
           <FolderPlus size={15} />
         </button>
@@ -143,6 +156,7 @@ export function WorkCard({
             event.stopPropagation();
             onFavorite(work);
           }}
+          aria-label={favorite ? "查看 / 修改收藏" : "收藏（标记 / 评论）"}
         >
           <Heart size={15} fill={favorite ? "currentColor" : "none"} />
         </button>
@@ -155,6 +169,7 @@ export function WorkCard({
               event.stopPropagation();
               onRemove(work);
             }}
+            aria-label="从列表移除"
           >
             <Trash2 size={15} />
           </button>

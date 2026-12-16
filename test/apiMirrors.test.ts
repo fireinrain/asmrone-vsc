@@ -13,9 +13,7 @@ describe("resolveApiBase", () => {
     expect(resolveApiBase("custom", "api.example.com/api")).toBe(
       "https://api.example.com/api/",
     );
-    expect(resolveApiBase("custom", "http://127.0.0.1:8080")).toBe(
-      "http://127.0.0.1:8080/",
-    );
+    expect(resolveApiBase("custom", "http://127.0.0.1:8080")).toBe("http://127.0.0.1:8080/");
   });
 
   it("uses the probed mirror in auto mode", () => {

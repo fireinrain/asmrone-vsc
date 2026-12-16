@@ -63,7 +63,12 @@ export function FavoriteDialog({ target, onClose, onSubmit, onRemove }: Favorite
             </button>
           )}
           <span className="footer-spacer" />
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={busy}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onClose}
+            disabled={busy}
+          >
             关闭
           </button>
           <button
@@ -72,6 +77,7 @@ export function FavoriteDialog({ target, onClose, onSubmit, onRemove }: Favorite
             onClick={() => void submit()}
             disabled={busy || !hasReview}
             title={hasReview ? "保存收藏" : "至少填写星级、评论或进度之一"}
+            aria-label={hasReview ? "保存收藏" : "至少填写星级、评论或进度之一"}
           >
             {busy ? <Loader2 size={13} className="spin" /> : <Heart size={13} />}
             保存
@@ -99,6 +105,7 @@ export function FavoriteDialog({ target, onClose, onSubmit, onRemove }: Favorite
                 className={`star-btn${rating && value <= rating ? " active" : ""}`}
                 title={`${value} 星`}
                 onClick={() => setRating(rating === value ? null : value)}
+                aria-label={`${value} 星`}
               >
                 <Star size={18} fill={rating && value <= rating ? "currentColor" : "none"} />
               </button>

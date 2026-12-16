@@ -176,16 +176,13 @@ export function App() {
   const openFavoriteRef = useRef<(workId: number) => void>(() => {});
   const subtitleRequestRef = useRef(0);
 
-  const pushToast = useCallback(
-    (message: string, kind: ToastEntry["kind"] = "info") => {
-      const id = toastIdRef.current++;
-      setToasts((previous) => [...previous.slice(-4), { id, message, kind }]);
-      window.setTimeout(() => {
-        setToasts((previous) => previous.filter((entry) => entry.id !== id));
-      }, 4200);
-    },
-    [],
-  );
+  const pushToast = useCallback((message: string, kind: ToastEntry["kind"] = "info") => {
+    const id = toastIdRef.current++;
+    setToasts((previous) => [...previous.slice(-4), { id, message, kind }]);
+    window.setTimeout(() => {
+      setToasts((previous) => previous.filter((entry) => entry.id !== id));
+    }, 4200);
+  }, []);
 
   const showError = useCallback(
     (error: unknown) => pushToast(getErrorMessage(error), "error"),
@@ -493,7 +490,8 @@ export function App() {
 
   useEffect(() => {
     if (!booted) return;
-    if (tab === "playlists" || tab === "local" || tab === "downloads" || tab === "stats") return;
+    if (tab === "playlists" || tab === "local" || tab === "downloads" || tab === "stats")
+      return;
     let cancelled = false;
     setListLoading(true);
     setListError("");
@@ -625,9 +623,7 @@ export function App() {
   };
 
   const revealLocal = (workId: number) => {
-    void rpc("local/reveal", { workId }).catch((error) =>
-      showError(error),
-    );
+    void rpc("local/reveal", { workId }).catch((error) => showError(error));
   };
 
   const deleteLocal = async () => {
@@ -765,26 +761,29 @@ export function App() {
     mainRef.current?.scrollTo({ top: 0 });
   };
 
-  const openDetail = useCallback(async (workId: number, force = false) => {
-    if (detail && detail.work.id !== workId) {
-      detailHistoryRef.current.push({
-        detail,
-        scrollTop: mainRef.current?.scrollTop || 0,
-      });
-    }
-    setDetailLoading(true);
-    try {
-      const result = await rpc<DetailPayload>("work/detail", { workId, force });
-      setDetail(result);
-      setQueue(result.queue);
-      setSelectedPlaylist(null);
-      mainRef.current?.scrollTo({ top: 0 });
-    } catch (error) {
-      showError(error);
-    } finally {
-      setDetailLoading(false);
-    }
-  }, [detail, pushToast]);
+  const openDetail = useCallback(
+    async (workId: number, force = false) => {
+      if (detail && detail.work.id !== workId) {
+        detailHistoryRef.current.push({
+          detail,
+          scrollTop: mainRef.current?.scrollTop || 0,
+        });
+      }
+      setDetailLoading(true);
+      try {
+        const result = await rpc<DetailPayload>("work/detail", { workId, force });
+        setDetail(result);
+        setQueue(result.queue);
+        setSelectedPlaylist(null);
+        mainRef.current?.scrollTo({ top: 0 });
+      } catch (error) {
+        showError(error);
+      } finally {
+        setDetailLoading(false);
+      }
+    },
+    [detail, pushToast],
+  );
 
   const backDetail = () => {
     const previous = detailHistoryRef.current.pop();
@@ -807,8 +806,6 @@ export function App() {
     callPlayer("player/seek", { position });
   };
 
-
-
   // Subtitle appearance is previewed immediately and persisted after a pause.
   const updateSubtitleAppearance = (patch: Partial<AppSettings>) => {
     pendingAppearanceRef.current = { ...pendingAppearanceRef.current, ...patch };
@@ -825,14 +822,17 @@ export function App() {
     }, 400);
   };
 
-  const playWork = useCallback(async (workId: number, folder?: string, startIndex = 0) => {
-    try {
-      const state = await rpc<PlayerState>("work/play", { workId, folder, startIndex });
-      setPlayer(state);
-    } catch (error) {
-      showError(error);
-    }
-  }, [pushToast]);
+  const playWork = useCallback(
+    async (workId: number, folder?: string, startIndex = 0) => {
+      try {
+        const state = await rpc<PlayerState>("work/play", { workId, folder, startIndex });
+        setPlayer(state);
+      } catch (error) {
+        showError(error);
+      }
+    },
+    [pushToast],
+  );
 
   const onOpenWork = useCallback(
     (work: WorkSummary) => {
@@ -876,18 +876,21 @@ export function App() {
     }
   };
 
-  const openFavorite = useCallback((work: WorkSummary) => {
-    if (auth?.user.isGuest) {
-      promptLogin();
-      return;
-    }
-    setFavoriteTarget({
-      workId: work.id,
-      title: work.title,
-      coverUrl: work.coverUrl,
-      review: reviewFromWork(work),
-    });
-  }, [auth?.user.isGuest, promptLogin]);
+  const openFavorite = useCallback(
+    (work: WorkSummary) => {
+      if (auth?.user.isGuest) {
+        promptLogin();
+        return;
+      }
+      setFavoriteTarget({
+        workId: work.id,
+        title: work.title,
+        coverUrl: work.coverUrl,
+        review: reviewFromWork(work),
+      });
+    },
+    [auth?.user.isGuest, promptLogin],
+  );
 
   const syncFavoriteFlag = (workId: number, hasReview: boolean) => {
     const next = new Set(favoriteIds);
@@ -925,13 +928,16 @@ export function App() {
     setReloadKey((value) => value + 1);
   };
 
-  const openAddToPlaylist = useCallback((work: WorkSummary) => {
-    if (auth?.user.isGuest) {
-      promptLogin();
-      return;
-    }
-    setPlaylistTarget(work);
-  }, [auth?.user.isGuest, promptLogin]);
+  const openAddToPlaylist = useCallback(
+    (work: WorkSummary) => {
+      if (auth?.user.isGuest) {
+        promptLogin();
+        return;
+      }
+      setPlaylistTarget(work);
+    },
+    [auth?.user.isGuest, promptLogin],
+  );
 
   const addWorkToPlaylist = async (playlistId: string) => {
     if (!playlistTarget) return;
@@ -956,11 +962,7 @@ export function App() {
     setPlaylistTarget(null);
   };
 
-  const submitPlaylistEditor = async (
-    name: string,
-    description: string,
-    privacy: number,
-  ) => {
+  const submitPlaylistEditor = async (name: string, description: string, privacy: number) => {
     if (!playlistEditor) return;
     const editor = playlistEditor;
     const next = await rpc<PlaylistSummary[]>(
@@ -1068,14 +1070,20 @@ export function App() {
 
   if (!booted) {
     return (
-      <div className={`app boot-screen${settings.backgroundType !== "none" ? " has-custom-bg" : ""}`}>
+      <div
+        className={`app boot-screen${settings.backgroundType !== "none" ? " has-custom-bg" : ""}`}
+      >
         <div className="boot-logo">
           <Sparkles size={26} />
         </div>
         {bootstrapError ? (
           <>
             <p className="boot-error">{bootstrapError}</p>
-            <button type="button" className="btn btn-primary" onClick={() => void loadBootstrap()}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => void loadBootstrap()}
+            >
               重试
             </button>
           </>
@@ -1085,7 +1093,10 @@ export function App() {
             <p>正在连接 asmr.one…</p>
           </>
         )}
-        <Toasts toasts={toasts} onDismiss={(id) => setToasts((value) => value.filter((t) => t.id !== id))} />
+        <Toasts
+          toasts={toasts}
+          onDismiss={(id) => setToasts((value) => value.filter((t) => t.id !== id))}
+        />
       </div>
     );
   }
@@ -1094,9 +1105,7 @@ export function App() {
   const isGuest = Boolean(auth?.user.isGuest);
   const activeDownloads = downloads.filter(
     (task) =>
-      task.status === "downloading" ||
-      task.status === "queued" ||
-      task.status === "paused",
+      task.status === "downloading" || task.status === "queued" || task.status === "paused",
   ).length;
   const displayDuration = liveDuration || player?.duration || player?.current?.duration || 0;
   const subtitleAvailable = Boolean(player?.current?.subtitle);
@@ -1114,6 +1123,9 @@ export function App() {
             className={`account-chip${auth?.user.isGuest ? " guest" : ""}`}
             onClick={() => setLoginOpen(true)}
             title={auth?.user.isGuest ? "访客账号，点击登录" : `已登录：${auth?.user.name}`}
+            aria-label={
+              auth?.user.isGuest ? "访客账号，点击登录" : `已登录：${auth?.user.name}`
+            }
           >
             {auth?.user.isGuest ? <UserRound size={13} /> : <LogIn size={13} />}
             <span>{auth?.user.isGuest ? "访客" : auth?.user.name || "账号"}</span>
@@ -1123,6 +1135,7 @@ export function App() {
             className="icon-btn"
             onClick={() => setSettingsOpen(true)}
             title="设置"
+            aria-label="设置"
           >
             <SettingsIcon size={16} />
           </button>
@@ -1174,7 +1187,9 @@ export function App() {
             detail={detail}
             review={detail.review}
             onBack={backDetail}
-            onPlayGroup={(group, startIndex) => void playGroup(detail.work.id, group, startIndex)}
+            onPlayGroup={(group, startIndex) =>
+              void playGroup(detail.work.id, group, startIndex)
+            }
             onEnqueueGroup={(group) => void enqueueGroup(detail.work.id, group)}
             onFavorite={() => openFavorite(detail.work)}
             onAddToPlaylist={() => openAddToPlaylist(detail.work)}
@@ -1185,9 +1200,7 @@ export function App() {
               )
             }
             onOpenResource={(url) =>
-              void rpc("shell/openExternal", { url }).catch((error) =>
-                showError(error),
-              )
+              void rpc("shell/openExternal", { url }).catch((error) => showError(error))
             }
             onOpenVideo={(resource) =>
               void rpc("video/open", {
@@ -1218,12 +1231,18 @@ export function App() {
           />
         )}
 
-        {!detailLoading && !detail && tab === "playlists" && (
-          isGuest ? (
+        {!detailLoading &&
+          !detail &&
+          tab === "playlists" &&
+          (isGuest ? (
             <div className="state-block">
               <UserRound size={28} />
               <p>登录 asmr.one 账号后即可查看和管理列表。</p>
-              <button type="button" className="btn btn-primary" onClick={() => setLoginOpen(true)}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setLoginOpen(true)}
+              >
                 登录
               </button>
             </div>
@@ -1256,8 +1275,7 @@ export function App() {
               onLoadMore={() => void loadMore()}
               onRetry={() => selectedPlaylist && void loadPlaylistWorks(selectedPlaylist.id, 1)}
             />
-          )
-        )}
+          ))}
 
         {!detailLoading && !detail && tab !== "playlists" && (
           <>
@@ -1311,106 +1329,107 @@ export function App() {
               />
             ) : (
               <>
-            <div className="list-header">
-              <div className="list-title">
-                {tab === "search" ? "搜索结果" : tabLabel(tab)}
-                <span className="list-total">{formatCount(total)}</span>
-              </div>
-              <div className="list-actions">
-                {tab === "latest" && (
-                  <select
-                    className="select-input select-compact"
-                    value={sortOrder}
-                    onChange={(event) => setSortOrder(event.target.value as SortOrder)}
-                    title="排序方式"
-                  >
-                    <option value="release">发售时间</option>
-                    <option value="create_date">收录时间</option>
-                    <option value="rating">评分</option>
-                    <option value="dl_count">销量</option>
-                    <option value="price">价格</option>
-                    <option value="random">随机</option>
-                  </select>
-                )}
-                <button
-                  type="button"
-                  className="icon-btn"
-                  onClick={() => setReloadKey((value) => value + 1)}
-                  title="刷新"
-                >
-                  <RefreshCw size={14} />
-                </button>
-                {tab === "history" && history.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() =>
-                      rpc("history/clear")
-                        .then(() => {
-                          setHistory([]);
-                          setReloadKey((value) => value + 1);
-                        })
-                        .catch((error) => showError(error))
-                    }
-                  >
-                    清空
-                  </button>
-                )}
-              </div>
-            </div>
+                <div className="list-header">
+                  <div className="list-title">
+                    {tab === "search" ? "搜索结果" : tabLabel(tab)}
+                    <span className="list-total">{formatCount(total)}</span>
+                  </div>
+                  <div className="list-actions">
+                    {tab === "latest" && (
+                      <select
+                        className="select-input select-compact"
+                        value={sortOrder}
+                        onChange={(event) => setSortOrder(event.target.value as SortOrder)}
+                        title="排序方式"
+                      >
+                        <option value="release">发售时间</option>
+                        <option value="create_date">收录时间</option>
+                        <option value="rating">评分</option>
+                        <option value="dl_count">销量</option>
+                        <option value="price">价格</option>
+                        <option value="random">随机</option>
+                      </select>
+                    )}
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => setReloadKey((value) => value + 1)}
+                      title="刷新"
+                      aria-label="刷新"
+                    >
+                      <RefreshCw size={14} />
+                    </button>
+                    {tab === "history" && history.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() =>
+                          rpc("history/clear")
+                            .then(() => {
+                              setHistory([]);
+                              setReloadKey((value) => value + 1);
+                            })
+                            .catch((error) => showError(error))
+                        }
+                      >
+                        清空
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-            {tab === "favorites" && !isGuest && (
-              <div className="favorite-filters">
-                <button
-                  type="button"
-                  className={`chip chip-toggle${favoriteFilter === "" ? " active" : ""}`}
-                  onClick={() => setFavoriteFilter("")}
-                >
-                  全部
-                </button>
-                {REVIEW_PROGRESS_VALUES.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className={`chip chip-toggle${favoriteFilter === value ? " active" : ""}`}
-                    onClick={() => setFavoriteFilter(value)}
-                  >
-                    {REVIEW_PROGRESS_LABELS[value]}
-                  </button>
-                ))}
-              </div>
-            )}
+                {tab === "favorites" && !isGuest && (
+                  <div className="favorite-filters">
+                    <button
+                      type="button"
+                      className={`chip chip-toggle${favoriteFilter === "" ? " active" : ""}`}
+                      onClick={() => setFavoriteFilter("")}
+                    >
+                      全部
+                    </button>
+                    {REVIEW_PROGRESS_VALUES.map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={`chip chip-toggle${favoriteFilter === value ? " active" : ""}`}
+                        onClick={() => setFavoriteFilter(value)}
+                      >
+                        {REVIEW_PROGRESS_LABELS[value]}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
-            {tab === "favorites" && isGuest ? (
-              <div className="state-block">
-                <UserRound size={28} />
-                <p>登录 asmr.one 账号后即可查看和使用收藏。</p>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => setLoginOpen(true)}
-                >
-                  登录
-                </button>
-              </div>
-            ) : (
-              <WorkList
-                works={works}
-                loading={listLoading}
-                error={listError}
-                total={total}
-                favoriteIds={favoriteIds}
-                currentWorkId={currentWorkId}
-                onOpen={onOpenWork}
-                onPlay={onPlayWork}
-                onFavorite={openFavorite}
-                onAddToPlaylist={openAddToPlaylist}
-                onLoadMore={onLoadMoreWorks}
-                onRetry={retryList}
-                reviewCounts={dlsiteCounts}
-                onOpenReviews={onOpenReviews}
-              />
-            )}
+                {tab === "favorites" && isGuest ? (
+                  <div className="state-block">
+                    <UserRound size={28} />
+                    <p>登录 asmr.one 账号后即可查看和使用收藏。</p>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => setLoginOpen(true)}
+                    >
+                      登录
+                    </button>
+                  </div>
+                ) : (
+                  <WorkList
+                    works={works}
+                    loading={listLoading}
+                    error={listError}
+                    total={total}
+                    favoriteIds={favoriteIds}
+                    currentWorkId={currentWorkId}
+                    onOpen={onOpenWork}
+                    onPlay={onPlayWork}
+                    onFavorite={openFavorite}
+                    onAddToPlaylist={openAddToPlaylist}
+                    onLoadMore={onLoadMoreWorks}
+                    onRetry={retryList}
+                    reviewCounts={dlsiteCounts}
+                    onOpenReviews={onOpenReviews}
+                  />
+                )}
               </>
             )}
           </>
@@ -1424,6 +1443,7 @@ export function App() {
           className="video-fullscreen icon-btn"
           title="全屏"
           onClick={() => engineRef.current?.requestFullscreen()}
+          aria-label="全屏"
         >
           <Maximize size={14} />
         </button>
@@ -1609,9 +1629,7 @@ export function App() {
           }
           onClearCache={clearCache}
           onOpenVSCodeSettings={() =>
-            void rpc("shell/openSettings").catch((error) =>
-              showError(error),
-            )
+            void rpc("shell/openSettings").catch((error) => showError(error))
           }
         />
       )}

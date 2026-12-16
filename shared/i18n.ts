@@ -81,7 +81,10 @@ export function translate(text: string, language: Language = current): string {
     const match = matcher.re.exec(text);
     if (!match) continue;
     const values = new Map(matcher.names.map((name, index) => [name, match[index + 1]]));
-    return matcher.template.replace(/\{([^}]+)\}/g, (whole, name: string) => values.get(name) ?? whole);
+    return matcher.template.replace(
+      /\{([^}]+)\}/g,
+      (whole, name: string) => values.get(name) ?? whole,
+    );
   }
   return text;
 }

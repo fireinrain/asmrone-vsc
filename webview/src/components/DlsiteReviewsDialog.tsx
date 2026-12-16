@@ -7,11 +7,7 @@ import {
   Star,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import type {
-  DlsiteReview,
-  DlsiteReviewPage,
-  WorkSummary,
-} from "../../../shared/protocol";
+import type { DlsiteReview, DlsiteReviewPage, WorkSummary } from "../../../shared/protocol";
 import { formatCount, truncate } from "../types";
 import { getErrorMessage } from "../vscode";
 import { Modal } from "./Toasts";
@@ -57,8 +53,7 @@ export function DlsiteReviewsDialog({
   const allTranslated =
     reviews.length > 0 &&
     reviews.every(
-      (review) =>
-        translations[review.id] && (views[review.id] || "original") === "translated",
+      (review) => translations[review.id] && (views[review.id] || "original") === "translated",
     );
 
   const onPageAction = () => {
@@ -135,7 +130,6 @@ export function DlsiteReviewsDialog({
     };
     // Translation helpers are intentionally not dependencies: the effect
     // should only run when the page (or work) changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, onLoadPage]);
 
   const toggleView = (id: string) => {
@@ -159,12 +153,9 @@ export function DlsiteReviewsDialog({
             onClick={onPageAction}
             disabled={translating || loading || !reviews.length}
             title={allTranslated ? "显示本页原文" : "翻译当前页的所有评论"}
+            aria-label={allTranslated ? "显示本页原文" : "翻译当前页的所有评论"}
           >
-            {translating ? (
-              <Loader2 size={13} className="spin" />
-            ) : (
-              <Languages size={13} />
-            )}
+            {translating ? <Loader2 size={13} className="spin" /> : <Languages size={13} />}
             {allTranslated ? "显示原文" : "翻译本页"}
           </button>
         ) : undefined

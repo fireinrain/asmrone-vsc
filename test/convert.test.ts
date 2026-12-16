@@ -18,17 +18,23 @@ const raw = [
   {
     type: "folder",
     title: "WAV",
-    children: [{ type: "audio", title: "a.wav", mediaStreamUrl: "https://x/a.wav", duration: 1 }],
+    children: [
+      { type: "audio", title: "a.wav", mediaStreamUrl: "https://x/a.wav", duration: 1 },
+    ],
   },
   {
     type: "folder",
     title: "MP3",
-    children: [{ type: "audio", title: "a.mp3", mediaStreamUrl: "https://x/a.mp3", duration: 1 }],
+    children: [
+      { type: "audio", title: "a.mp3", mediaStreamUrl: "https://x/a.mp3", duration: 1 },
+    ],
   },
   {
     type: "folder",
     title: "MP3 SE",
-    children: [{ type: "audio", title: "b.mp3", mediaStreamUrl: "https://x/b.mp3", duration: 1 }],
+    children: [
+      { type: "audio", title: "b.mp3", mediaStreamUrl: "https://x/b.mp3", duration: 1 },
+    ],
   },
 ] as never;
 
@@ -57,10 +63,30 @@ describe("resource deduplication", () => {
         type: "folder",
         title: "MP3",
         children: [
-          { type: "audio", title: "same.mp3", mediaStreamUrl: "https://x/first.mp3", duration: 10 },
-          { type: "audio", title: "same.mp3", mediaStreamUrl: "https://x/second.mp3", duration: 20 },
-          { type: "audio", title: "tie.mp3", mediaStreamUrl: "https://x/tie-a.mp3", duration: 5 },
-          { type: "audio", title: "tie.mp3", mediaStreamUrl: "https://x/tie-b.mp3", duration: 5 },
+          {
+            type: "audio",
+            title: "same.mp3",
+            mediaStreamUrl: "https://x/first.mp3",
+            duration: 10,
+          },
+          {
+            type: "audio",
+            title: "same.mp3",
+            mediaStreamUrl: "https://x/second.mp3",
+            duration: 20,
+          },
+          {
+            type: "audio",
+            title: "tie.mp3",
+            mediaStreamUrl: "https://x/tie-a.mp3",
+            duration: 5,
+          },
+          {
+            type: "audio",
+            title: "tie.mp3",
+            mediaStreamUrl: "https://x/tie-b.mp3",
+            duration: 5,
+          },
         ],
       },
     ] as never;

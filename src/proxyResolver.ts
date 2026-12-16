@@ -126,7 +126,7 @@ export class ProxyResolver {
 
     const detail = results
       .map((result) => {
-        const name = result.origin || (result.url || "直连");
+        const name = result.origin || result.url || "直连";
         return result.error ? `${name}（${result.error}）` : name;
       })
       .join("；");

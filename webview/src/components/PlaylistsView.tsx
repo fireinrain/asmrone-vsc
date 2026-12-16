@@ -57,7 +57,13 @@ export function PlaylistsView({
     return (
       <div className="playlists-view">
         <div className="detail-toolbar">
-          <button type="button" className="icon-btn" onClick={onBack} title="返回列表列表">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onBack}
+            title="返回列表列表"
+            aria-label="返回列表列表"
+          >
             <ArrowLeft size={17} />
           </button>
           <span className="detail-toolbar-title">{selected.name}</span>
@@ -66,6 +72,7 @@ export function PlaylistsView({
             className="icon-btn"
             onClick={() => onEdit(selected)}
             title="编辑列表"
+            aria-label="编辑列表"
           >
             <Pencil size={15} />
           </button>
@@ -74,6 +81,7 @@ export function PlaylistsView({
             className="icon-btn"
             onClick={() => onDelete(selected)}
             title="删除列表"
+            aria-label="删除列表"
           >
             <Trash2 size={15} />
           </button>

@@ -50,6 +50,7 @@ export function SourceIdBadge({ id, className }: SourceIdBadgeProps) {
       className={`source-id${copied ? " copied" : ""}${className ? ` ${className}` : ""}`}
       title={`复制 ${id}`}
       onClick={(event) => void copy(event)}
+      aria-label={`复制 ${id}`}
     >
       {copied ? <Check size={9} /> : <Copy size={9} />}
       <span>{copied ? "已复制" : id}</span>

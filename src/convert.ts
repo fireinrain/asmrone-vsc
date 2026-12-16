@@ -139,7 +139,10 @@ interface SubtitleMatch {
 }
 
 function stripExtension(value: string): string {
-  return value.replace(/\.[a-z0-9]{2,5}$/i, "").trim().toLowerCase();
+  return value
+    .replace(/\.[a-z0-9]{2,5}$/i, "")
+    .trim()
+    .toLowerCase();
 }
 
 function extFromName(name: string): string {
@@ -218,7 +221,11 @@ function folderAudioType(items: FlatTrack[]): PreferredAudio | "" {
   for (const item of items) {
     if (item.track.type !== "audio") continue;
     const title = (item.track.title || "").toLowerCase();
-    const stream = (item.track.mediaStreamUrl || item.track.mediaDownloadUrl || "").toLowerCase();
+    const stream = (
+      item.track.mediaStreamUrl ||
+      item.track.mediaDownloadUrl ||
+      ""
+    ).toLowerCase();
     for (const type of AUDIO_TYPE_ORDER) {
       if (title.endsWith(`.${type}`) || stream.includes(`.${type}`)) return type;
     }
@@ -440,8 +447,7 @@ export function findFolder(tracks: WorkTracks, folderKey?: string): AudioFolder 
     if (found) return found;
   }
   return (
-    tracks.folders.find((folder) => folder.key === tracks.selectedFolder) ||
-    tracks.folders[0]
+    tracks.folders.find((folder) => folder.key === tracks.selectedFolder) || tracks.folders[0]
   );
 }
 
@@ -455,7 +461,13 @@ export function rehydrateWork(work: WorkSummary, media: MediaServer): WorkSummar
   };
 }
 
-export function rehydrateQueueItem(item: QueueItem, media: MediaServer): QueueItem {
+export interface MediaUrlResolver {
+  imageUrl(url: string): string;
+  streamUrl(url: string): string;
+  localUrl(url: string): string;
+}
+
+export function rehydrateQueueItem(item: QueueItem, media: MediaUrlResolver): QueueItem {
   const mediaUrl = (stored: string | undefined, fallback: string): string => {
     if (!stored) return fallback;
     // Local files keep an absolute path marker so a new media-server token can

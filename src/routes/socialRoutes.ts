@@ -98,9 +98,7 @@ export async function loadPlaylists(
   if (guest) return [];
   const result = await api.getPlaylists(page, pageSize, "all");
   const playlists = Array.isArray(result?.playlists) ? result.playlists : [];
-  return playlists
-    .map((raw) => toPlaylistSummary(raw))
-    .filter((playlist) => !playlist.system);
+  return playlists.map((raw) => toPlaylistSummary(raw)).filter((playlist) => !playlist.system);
 }
 
 async function listPlaylists(deps: RouteDeps): Promise<PlaylistSummary[]> {

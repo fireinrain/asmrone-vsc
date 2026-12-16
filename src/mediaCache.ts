@@ -136,7 +136,9 @@ export class MediaCache {
   async clear(): Promise<CacheInfo> {
     try {
       for (const name of await fs.readdir(this.dir)) {
-        await fs.rm(path.join(this.dir, name), { recursive: true, force: true }).catch(() => {});
+        await fs
+          .rm(path.join(this.dir, name), { recursive: true, force: true })
+          .catch(() => {});
       }
     } catch {
       // Nothing to clear.

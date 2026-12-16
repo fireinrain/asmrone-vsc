@@ -104,6 +104,7 @@ interface LocalManifest {
 
 function safeName(input: string): string {
   const cleaned = (input || "")
+    // eslint-disable-next-line no-control-regex -- strip control chars from file names
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")
     .replace(/\s+/g, " ")
     .trim();
@@ -329,7 +330,11 @@ function buildFiles(
   return files;
 }
 
-function buildManifest(detail: WorkDetail, files: DownloadFile[], bytes: number): LocalManifest {
+function buildManifest(
+  detail: WorkDetail,
+  files: DownloadFile[],
+  bytes: number,
+): LocalManifest {
   const folderMap = new Map<string, LocalFolderRecord>();
   let cover = "";
   for (const file of files) {
@@ -357,7 +362,9 @@ function buildManifest(detail: WorkDetail, files: DownloadFile[], bytes: number)
           : undefined,
       });
     } else if (file.kind === "subtitle") {
-      const track = [...folder.tracks].reverse().find((entry) => entry.title === file.trackTitle);
+      const track = [...folder.tracks]
+        .reverse()
+        .find((entry) => entry.title === file.trackTitle);
       if (track) {
         track.subtitle = {
           title: file.subtitleTitle || "",
@@ -391,6 +398,7 @@ export class DownloadManager {
   private active = 0;
   private emitTimer?: NodeJS.Timeout;
   private fallbackDir: string;
+  private usageCache?: { total: number; at: number };
 
   constructor(
     private readonly library: Library,
@@ -424,10 +432,20 @@ export class DownloadManager {
     }
   }
 
+  /** Bytes on disk from downloaded works, cached for a short while. */
+  private async localBytes(): Promise<number> {
+    if (this.usageCache && Date.now() - this.usageCache.at < 30_000) {
+      return this.usageCache.total;
+    }
+    const works = await this.listLocal().catch(() => [] as LocalWork[]);
+    const total = works.reduce((sum, work) => sum + (work.bytes || 0), 0);
+    this.usageCache = { total, at: Date.now() };
+    return total;
+  }
+
   /** Bytes used by local downloads plus in-flight tasks. */
   private async currentUsage(excludeId?: string): Promise<number> {
-    const works = await this.listLocal().catch(() => [] as LocalWork[]);
-    let total = works.reduce((sum, work) => sum + (work.bytes || 0), 0);
+    let total = await this.localBytes();
     for (const task of this.tasks.values()) {
       if (task.id === excludeId) continue;
       if (
@@ -447,6 +465,7 @@ export class DownloadManager {
    * extension's global state so downloads still work.
    */
   async setDownloadDir(dir: string): Promise<boolean> {
+    this.usageCache = undefined;
     try {
       await this.saveSetting("downloadDir", dir);
       if (this.getSettings().downloadDir !== dir) {
@@ -505,9 +524,7 @@ export class DownloadManager {
 
   list(): DownloadTask[] {
     const isActive = (task: DownloadTask) =>
-      task.status === "downloading" ||
-      task.status === "queued" ||
-      task.status === "paused";
+      task.status === "downloading" || task.status === "queued" || task.status === "paused";
     return [...this.tasks.values()]
       .map((task) => this.publicTask(task))
       .sort((a, b) => {
@@ -661,6 +678,7 @@ export class DownloadManager {
       );
       task.status = "completed";
       task.finishedAt = Date.now();
+      this.usageCache = undefined;
       this.persist();
       this.emitNow();
       this.send({ type: "toast", kind: "success", message: `已下载「${detail.title}」。` });
@@ -885,6 +903,7 @@ export class DownloadManager {
     const found = await this.findManifest(workId);
     if (!found) throw new Error("本地作品不存在或已被删除。");
     await fs.rm(found.dir, { recursive: true, force: true });
+    this.usageCache = undefined;
     this.tasks.delete(String(workId));
     this.persist();
     this.emitNow();
@@ -903,9 +922,7 @@ export class DownloadManager {
       found.manifest.folders.find((entry) => entry.key === folderKey) ||
       found.manifest.folders[0];
     if (!folder || !folder.tracks.length) throw new Error("本地作品没有可播放的音轨。");
-    const cover = found.manifest.cover
-      ? path.join(found.dir, found.manifest.cover)
-      : "";
+    const cover = found.manifest.cover ? path.join(found.dir, found.manifest.cover) : "";
     const items: QueueItem[] = folder.tracks.map((track) => {
       const audioPath = path.join(found.dir, track.file);
       const subtitlePath = track.subtitle ? path.join(found.dir, track.subtitle.file) : "";

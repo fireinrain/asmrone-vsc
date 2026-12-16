@@ -46,9 +46,7 @@ export function DownloadView({
 }: DownloadViewProps) {
   const finished = tasks.filter(
     (task) =>
-      task.status !== "queued" &&
-      task.status !== "downloading" &&
-      task.status !== "paused",
+      task.status !== "queued" && task.status !== "downloading" && task.status !== "paused",
   ).length;
   return (
     <div className="download-view">

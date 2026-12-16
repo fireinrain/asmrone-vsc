@@ -23,17 +23,15 @@ export class StatusBar {
   private titleLabel = "";
 
   private create(priority: number): vscode.StatusBarItem {
-    return vscode.window.createStatusBarItem(
-      vscode.StatusBarAlignment.Left,
-      priority,
-    );
+    return vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, priority);
   }
 
   constructor(
     private readonly isFavorite: (workId: number) => boolean,
     private readonly openPlayer: () => void,
   ) {
-    this.previous.text = "$(chevron-left)";    this.previous.tooltip = t("上一首");
+    this.previous.text = "$(chevron-left)";
+    this.previous.tooltip = t("上一首");
     this.previous.command = "asmrOne.previous";
     this.play.text = "$(play)";
     this.play.tooltip = t("播放 / 暂停");
@@ -101,7 +99,11 @@ export class StatusBar {
       this.repeat.text =
         repeat === "off" ? "$(sync-ignored)" : repeat === "one" ? "$(sync)" : "$(sync)";
       this.repeat.tooltip =
-        repeat === "off" ? t("循环：关闭") : repeat === "one" ? t("循环：单曲") : t("循环：列表");
+        repeat === "off"
+          ? t("循环：关闭")
+          : repeat === "one"
+            ? t("循环：单曲")
+            : t("循环：列表");
       this.shuffle.text = this.state?.shuffle ? "$(arrow-swap)" : "$(circle-slash)";
       this.shuffle.tooltip = this.state?.shuffle ? t("随机播放：开启") : t("随机播放：关闭");
       this.favorite.text = this.isFavorite(current.workId) ? "$(heart-filled)" : "$(heart)";

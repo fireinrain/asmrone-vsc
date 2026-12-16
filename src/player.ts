@@ -8,7 +8,7 @@ import type {
   ServerMessage,
   WorkSummary,
 } from "../shared/protocol";
-import { folderToQueue } from "./convert";
+import { folderToQueue, type MediaUrlResolver } from "./convert";
 import type { Library } from "./library";
 import type { Store } from "./store";
 
@@ -68,8 +68,8 @@ export class PlayerManager {
   }
 
   /** Called after the media server exists so saved queue URLs can be rehydrated. */
-  reloadQueueFromStore(media: { imageUrl(url: string): string; streamUrl(url: string): string }): void {
-    const restored = this.store.restoreQueue(media as never);
+  reloadQueueFromStore(media: MediaUrlResolver): void {
+    const restored = this.store.restoreQueue(media);
     if (!restored) return;
     this.queue = restored.queue;
     this.index = restored.index;
@@ -242,7 +242,8 @@ export class PlayerManager {
     return this.queueSnapshot();
   }
 
-  async enqueueWork(workOrId: WorkSummary | number, folderKey?: string): Promise<QueueState> {    const { work, folder } = await this.library.resolvePlayable(workOrId, folderKey);
+  async enqueueWork(workOrId: WorkSummary | number, folderKey?: string): Promise<QueueState> {
+    const { work, folder } = await this.library.resolvePlayable(workOrId, folderKey);
     const items = folderToQueue(folder, work);
     if (!items.length) throw new Error("这个作品没有可播放的音频。");
     const wasEmpty = this.queue.length === 0;

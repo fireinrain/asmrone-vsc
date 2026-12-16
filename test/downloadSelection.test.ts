@@ -31,10 +31,22 @@ describe("selectResources", () => {
     groups: [
       { key: "mp3", kind: "media", title: "MP3", resources: [{ key: "m1" }, { key: "m2" }] },
       { key: "wav", kind: "media", title: "WAV", resources: [{ key: "w1" }] },
-      { key: "subtitle", kind: "subtitle", title: "字幕", resources: [{ key: "s1" }, { key: "s2" }] },
+      {
+        key: "subtitle",
+        kind: "subtitle",
+        title: "字幕",
+        resources: [{ key: "s1" }, { key: "s2" }],
+      },
       { key: "image", kind: "image", title: "图片", resources: [{ key: "i1" }] },
     ],
-    resources: [{ key: "m1" }, { key: "m2" }, { key: "w1" }, { key: "s1" }, { key: "s2" }, { key: "i1" }],
+    resources: [
+      { key: "m1" },
+      { key: "m2" },
+      { key: "w1" },
+      { key: "s1" },
+      { key: "s2" },
+      { key: "i1" },
+    ],
   } as never;
 
   it("includes every resource for all", () => {
