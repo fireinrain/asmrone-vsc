@@ -305,8 +305,18 @@
 
 - 按使用方要求,**不再**对 `router.ts` 做更细的路由拆分,保持单一路由文件;`router.ts` 仍按领域组织方法。
 
-剩余可选方向:
+### 未完成项
 
-- 真正的虚拟列表(目前用 `content-visibility` 过渡);
-- 源码级 i18n 迁移;
-- 多语言词典按需加载。
+- [ ] 真正的虚拟列表(目前用 `content-visibility` 过渡)。
+- [ ] 完整的位置状态隔离(目前只做到列表 memo,播放位置仍在 App 根状态)。
+- [ ] 源码级 i18n 迁移(显式 key 取代中文原文 key)。
+- [ ] 多语言词典按需加载。
+- [ ] ESLint / Prettier 配置与 CI 步骤。
+- [ ] `SettingsDialog` 拆分。
+- [ ] 详情 payload 去重(`resources` / `groups` / `folders` 重复)。
+- [ ] 磁盘媒体缓存索引(避免每次提交全目录扫描)。
+- [ ] 下载用量索引(避免每次下载扫描全部 manifest)。
+- [ ] 清理 44 处空 `catch`。
+- [ ] 清理 7 处 `as never` / `as unknown as`。
+- [ ] 图标按钮补充 `aria-label`。
+- [ ] `npm run release` 发布脚本(版本校验、打包、tag)。
