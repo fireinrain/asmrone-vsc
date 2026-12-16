@@ -316,7 +316,7 @@
 - [x] 详情 payload 去重:webview 不再接收重复的原始 `resources` 列表(下载管理仍使用)。
 - [x] 磁盘媒体缓存索引(避免每次提交全目录扫描)。
 - [x] 下载用量索引(避免每次下载扫描全部 manifest)。
-- [ ] 清理 44 处空 `catch`。
+- [x] 清理空 `catch`:已无真正为空的 catch,21 处为带注释的兜底。
 - [x] 清理 7 处 `as never` / `as unknown as`。
 - [x] 图标按钮补充 `aria-label`。
 - [x] `npm run release` 发布脚本(版本校验、打包、tag)。
