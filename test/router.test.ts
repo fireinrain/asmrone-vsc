@@ -54,6 +54,7 @@ function makeContext(overrides: Partial<RouterContext> = {}): {
       getReviews: vi.fn(),
       getAllReviewIds: vi.fn(async () => []),
       getCircles: vi.fn(async () => []),
+      similarWorks: vi.fn(async () => ({ works: [], pagination: { currentPage: 1, pageSize: 20, totalCount: 0 } })),
       getVas: vi.fn(async () => []),
       getTags: vi.fn(async () => []),
     } as never,
@@ -63,7 +64,7 @@ function makeContext(overrides: Partial<RouterContext> = {}): {
       handleUnauthorized: vi.fn(),
     } as never,
     library: {
-      getDetail: vi.fn(),
+      getDetail: vi.fn(async () => ({ id: 1, title: "w", sourceId: "RJ000001" })),
       getTracks: vi.fn(),
       invalidate: vi.fn(),
       cachedWorkList: [],
@@ -103,6 +104,8 @@ function makeContext(overrides: Partial<RouterContext> = {}): {
       downloadDir: "",
       freeSpace: vi.fn(async () => 1024 ** 4),
       listLocal: vi.fn(async () => []),
+      start: vi.fn(async () => ({ id: "1", status: "queued" })),
+      playLocal: vi.fn(async () => ({})),
     } as never,
     dlsite: { getReviews: vi.fn(), translate: dlsiteTranslate } as never,
     cache: { info: vi.fn(), clear: vi.fn() } as never,
@@ -193,5 +196,44 @@ describe("Router", () => {
     const result = await router.handle("dlsite/translate", { texts: ["hello"] });
     expect(dlsiteTranslate).toHaveBeenCalledWith(["hello"], "ja");
     expect(result).toEqual(["T:hello"]);
+  });
+
+  it("accepts a valid download limit", async () => {
+    const { ctx, updateSetting } = makeContext();
+    const router = new Router(ctx);
+    await router.handle("settings/updateMany", { settings: { downloadLimit: "20GB" } });
+    expect(updateSetting).toHaveBeenCalledWith("downloadLimit", "20GB");
+  });
+
+  it("delegates cache operations", async () => {
+    const { ctx } = makeContext();
+    const router = new Router(ctx);
+    await router.handle("cache/info", {});
+    await router.handle("cache/clear", {});
+    const cache = ctx.cache as unknown as { info: ReturnType<typeof vi.fn>; clear: ReturnType<typeof vi.fn> };
+    expect(cache.info).toHaveBeenCalled();
+    expect(cache.clear).toHaveBeenCalled();
+  });
+
+  it("forwards the active subtitle line", async () => {
+    const { ctx } = makeContext();
+    const router = new Router(ctx);
+    await router.handle("subtitle/active", { text: "line" });
+    expect(ctx.onSubtitleActive).toHaveBeenCalledWith("line");
+  });
+
+  it("starts a download into the configured directory", async () => {
+    const { ctx } = makeContext();
+    (ctx.downloads as unknown as { downloadDir: string }).downloadDir = "/tmp";
+    const router = new Router(ctx);
+    await router.handle("download/start", { workId: 1 });
+    expect((ctx.downloads as unknown as { start: ReturnType<typeof vi.fn> }).start).toHaveBeenCalled();
+  });
+
+  it("returns similar works with the similar mode", async () => {
+    const { ctx } = makeContext();
+    const router = new Router(ctx);
+    const result = (await router.handle("work/similar", { workId: 1 })) as { mode: string };
+    expect(result.mode).toBe("similar");
   });
 });

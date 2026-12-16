@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.25
+
+- 扩充 Router 集成测试至 12 个用例：合法下载上限、缓存操作委托、字幕行转发、下载启动、相似推荐返回。
+
 ## 0.2.24
 
 - 拆分 `router.ts`：`RouterContext` 移到 `routerContext.ts`，参数解析工具移到 `routerParams.ts`，`router.ts` 从约 1130 行降到约 1040 行。
