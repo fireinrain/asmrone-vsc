@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.22
+
+- 内置壁纸压缩到最长边 1440px / JPEG q70，体积从约 3.4 MB 降到约 1.1 MB，VSIX 明显变小；侧边栏背景显示效果不受影响。
+
 ## 0.2.21
 
 - 继续拆分 `App.tsx`：睡眠定时器抽成 `useSleepTimer`，DLsite 评论状态与 RPC 抽成 `useDlsiteReviews`。
