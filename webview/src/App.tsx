@@ -38,6 +38,7 @@ import {
   THEME_ACCENTS,
 } from "../../shared/protocol";
 import { AudioEngine } from "./audio";
+import { setPlaybackPosition } from "./playbackStore";
 import { useAppearance } from "./hooks/useAppearance";
 import { useDlsiteReviews } from "./hooks/useDlsiteReviews";
 import { useSleepTimer } from "./hooks/useSleepTimer";
@@ -57,10 +58,11 @@ import { SearchPanel } from "./components/SearchPanel";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { StatsView } from "./components/StatsView";
 import { SubtitlePanel } from "./components/SubtitlePanel";
+import { SubtitleStatusBridge } from "./components/SubtitleStatusBridge";
 import { Toasts } from "./components/Toasts";
 import { WorkDetailView } from "./components/WorkDetailView";
 import { WorkList } from "./components/WorkList";
-import { findActiveCue, findPendingCue, parseSubtitles, type SubtitleCue } from "./subtitles";
+import { parseSubtitles, type SubtitleCue } from "./subtitles";
 import { decodeText } from "./textEncoding";
 import {
   TAB_LABELS,
@@ -154,7 +156,6 @@ export function App() {
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [livePosition, setLivePosition] = useState(0);
   const [liveDuration, setLiveDuration] = useState(0);
   const [queueOpen, setQueueOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
@@ -242,7 +243,7 @@ export function App() {
       setPlaylists(data.playlists || []);
       setPlayer(data.player);
       setQueue(data.queue);
-      setLivePosition(data.player.position || 0);
+      setPlaybackPosition(data.player.position || 0);
       setLiveDuration(data.player.duration || 0);
       setBooted(true);
     } catch (error) {
@@ -292,7 +293,7 @@ export function App() {
     (message: Parameters<Parameters<typeof onServerMessage>[0]>[0]) => {
       switch (message.type) {
         case "playerLoad": {
-          setLivePosition(message.position || 0);
+          setPlaybackPosition(message.position || 0);
           setLiveDuration(message.item.duration || 0);
           engineRef.current?.load(message);
           break;
@@ -304,7 +305,7 @@ export function App() {
         case "playerState": {
           setPlayer(message.state);
           if (!message.state.current) {
-            setLivePosition(0);
+            setPlaybackPosition(0);
             setLiveDuration(0);
           }
           break;
@@ -370,7 +371,7 @@ export function App() {
     engineRef.current = engine;
     engine.setVideoContainer(videoStageRef.current);
     engine.onTime = (position, duration) => {
-      setLivePosition(position);
+      setPlaybackPosition(position);
       if (Number.isFinite(duration) && duration > 0) setLiveDuration(duration);
     };
     return () => {
@@ -415,42 +416,6 @@ export function App() {
     // object on every play/pause, which used to reload the panel each time.
     void loadSubtitles(currentSubtitleUrl || undefined);
   }, [currentTrackKey, currentSubtitleUrl, loadSubtitles]);
-
-  const activeCueIndex = useMemo(
-    () => findActiveCue(subtitleCues, livePosition),
-    [subtitleCues, livePosition],
-  );
-  const activeCue = activeCueIndex >= 0 ? subtitleCues[activeCueIndex]?.text : undefined;
-
-  const pendingCueIndex = useMemo(
-    () => findPendingCue(subtitleCues, livePosition),
-    [subtitleCues, livePosition],
-  );
-
-  // Overall progress across the whole selected folder, not just this track.
-  const overallProgress = useMemo(() => {
-    const items = queue.items;
-    if (!items.length || queue.index < 0) return 0;
-    const durationAt = (index: number) =>
-      Math.max(
-        0,
-        items[index]?.duration ||
-          (index === queue.index ? liveDuration || player?.duration || 0 : 0),
-      );
-    let total = 0;
-    for (let index = 0; index < items.length; index += 1) total += durationAt(index);
-    if (total <= 0) return 0;
-    let elapsed = 0;
-    for (let index = 0; index < queue.index; index += 1) elapsed += durationAt(index);
-    elapsed += Math.min(livePosition, durationAt(queue.index) || livePosition);
-    return Math.min(100, Math.max(0, (elapsed / total) * 100));
-  }, [queue, livePosition, liveDuration, player?.duration]);
-
-  // Mirror the active line into the editor status bar (extension-side item).
-  useEffect(() => {
-    const text = settings.subtitles ? activeCue || "" : "";
-    void rpc("subtitle/active", { text }).catch(() => {});
-  }, [activeCue, settings.subtitles]);
 
   useEffect(() => {
     if (tab !== "search" || tagsTriedRef.current) return;
@@ -802,7 +767,7 @@ export function App() {
   };
 
   const seekTo = (position: number) => {
-    setLivePosition(position);
+    setPlaybackPosition(position);
     callPlayer("player/seek", { position });
   };
 
@@ -1112,6 +1077,8 @@ export function App() {
 
   return (
     <div className={`app${settings.backgroundType !== "none" ? " has-custom-bg" : ""}`}>
+      <SubtitleStatusBridge cues={subtitleCues} enabled={settings.subtitles} />
+
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark">♪</span>
@@ -1453,8 +1420,6 @@ export function App() {
         <SubtitlePanel
           title={player.current.subtitle.title}
           cues={subtitleCues}
-          activeIndex={activeCueIndex}
-          pendingIndex={pendingCueIndex}
           loading={subtitleLoading}
           error={subtitleError || undefined}
           appearance={{
@@ -1495,14 +1460,13 @@ export function App() {
       {player && player.current && (
         <PlayerBar
           player={player}
-          position={livePosition}
+          queue={queue}
+          cues={subtitleCues}
           duration={displayDuration}
-          overallProgress={overallProgress}
           favorite={favoriteIds.has(player.current.workId)}
           queueOpen={queueOpen}
           subtitleAvailable={subtitleAvailable}
           subtitlesOpen={subtitlesOpen}
-          activeCue={activeCue}
           onTogglePlay={() => callPlayer("player/toggle")}
           onNext={() => callPlayer("player/next")}
           onPrevious={() => callPlayer("player/previous")}

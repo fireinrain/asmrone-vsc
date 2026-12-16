@@ -346,8 +346,9 @@ export interface WorkTracks {
   selectedFolder: string;
   /** Every returned file, grouped by media format or by subtitle/image/other. */
   groups: MediaResourceGroup[];
-  /** Every returned file before per-format deduplication. */
-  resources: MediaResource[];
+  /** Every returned file before per-format deduplication.
+   *  Kept extension-side; omitted from the RPC payload sent to the webview. */
+  resources?: MediaResource[];
   selectedGroup: string;
 }
 

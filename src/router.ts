@@ -422,9 +422,12 @@ export class Router {
     if (!workId) throw new Error("缺少作品 ID。");
     const work = await this.ctx.library.getDetail(workId, bool(p.force));
     const tracks = await this.ctx.library.getTracks(work, bool(p.force));
+    // The raw resource list is only needed by the download manager, so it is
+    // not duplicated into the webview payload.
+    const { resources: _rawResources, ...viewTracks } = tracks;
     return {
       work,
-      tracks,
+      tracks: viewTracks,
       favorite: this.favoriteIndex.isFavorite(workId),
       review: this.isGuest
         ? { workId, rating: null, reviewText: "", progress: null, hasReview: false }

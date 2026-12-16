@@ -1,7 +1,8 @@
 import { Captions, Loader2, Palette, RefreshCw, Sparkle, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_SETTINGS, type AppSettings } from "../../../shared/protocol";
-import { type SubtitleCue, formatCueTime } from "../subtitles";
+import { findActiveCue, findPendingCue, type SubtitleCue, formatCueTime } from "../subtitles";
+import { usePlaybackPosition } from "../playbackStore";
 
 type SubtitleAppearance = Pick<
   AppSettings,
@@ -16,9 +17,6 @@ type SubtitleAppearance = Pick<
 interface SubtitlePanelProps {
   title: string;
   cues: SubtitleCue[];
-  activeIndex: number;
-  /** Cue that just ended while waiting for the next one, or -1. */
-  pendingIndex: number;
   loading: boolean;
   error?: string;
   appearance: SubtitleAppearance;
@@ -40,8 +38,6 @@ interface SubtitlePanelProps {
 export function SubtitlePanel({
   title,
   cues,
-  activeIndex,
-  pendingIndex,
   loading,
   error,
   appearance,
@@ -55,6 +51,9 @@ export function SubtitlePanel({
   const listRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const position = usePlaybackPosition();
+  const activeIndex = useMemo(() => findActiveCue(cues, position), [cues, position]);
+  const pendingIndex = useMemo(() => findPendingCue(cues, position), [cues, position]);
   const focusIndex = activeIndex >= 0 ? activeIndex : pendingIndex;
 
   useEffect(() => {

@@ -14,8 +14,10 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useEffect, useState, type CSSProperties } from "react";
-import type { PlayerState, RepeatMode } from "../../../shared/protocol";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import type { PlayerState, QueueState, RepeatMode } from "../../../shared/protocol";
+import { usePlaybackPosition } from "../playbackStore";
+import { findActiveCue, type SubtitleCue } from "../subtitles";
 import { formatDuration, truncate } from "../types";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -42,9 +44,9 @@ function formatSleep(seconds: number): string {
 
 interface PlayerBarProps {
   player: PlayerState;
-  position: number;
+  queue: QueueState;
+  cues: SubtitleCue[];
   duration: number;
-  overallProgress: number;
   favorite: boolean;
   /** Seconds left on the sleep timer, or null when inactive. */
   sleepRemaining: number | null;
@@ -52,7 +54,6 @@ interface PlayerBarProps {
   queueOpen: boolean;
   subtitleAvailable: boolean;
   subtitlesOpen: boolean;
-  activeCue?: string;
   onTogglePlay: () => void;
   onNext: () => void;
   onPrevious: () => void;
@@ -75,16 +76,15 @@ const REPEAT_TITLES: Record<RepeatMode, string> = {
 
 export function PlayerBar({
   player,
-  position,
+  queue,
+  cues,
   duration,
-  overallProgress,
   favorite,
   sleepRemaining,
   onSetSleepTimer,
   queueOpen,
   subtitleAvailable,
   subtitlesOpen,
-  activeCue,
   onTogglePlay,
   onNext,
   onPrevious,
@@ -99,7 +99,27 @@ export function PlayerBar({
   onOpenDetail,
 }: PlayerBarProps) {
   const current = player.current;
+  const position = usePlaybackPosition();
   const total = duration || player.duration || current?.duration || 0;
+  const activeCueIndex = useMemo(() => findActiveCue(cues, position), [cues, position]);
+  const activeCue = activeCueIndex >= 0 ? cues[activeCueIndex]?.text : undefined;
+  const overallProgress = useMemo(() => {
+    const items = queue.items;
+    if (!items.length || queue.index < 0) return 0;
+    const durationAt = (index: number) =>
+      Math.max(
+        0,
+        items[index]?.duration ||
+          (index === queue.index ? duration || player.duration || 0 : 0),
+      );
+    let sum = 0;
+    for (let index = 0; index < items.length; index += 1) sum += durationAt(index);
+    if (sum <= 0) return 0;
+    let elapsed = 0;
+    for (let index = 0; index < queue.index; index += 1) elapsed += durationAt(index);
+    elapsed += Math.min(position, durationAt(queue.index) || position);
+    return Math.min(100, Math.max(0, (elapsed / sum) * 100));
+  }, [queue, position, duration, player.duration]);
   const [dragging, setDragging] = useState<number | null>(null);
   const [volume, setVolume] = useState(player.volume);
   const [sleepOpen, setSleepOpen] = useState(false);
