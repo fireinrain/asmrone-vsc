@@ -30,9 +30,14 @@ export function installDomI18n(root: HTMLElement, language: Language): () => voi
   const textRecords = new Map<Text, TextRecord>();
   const attrRecords = new Map<Element, Map<string, AttrRecord>>();
 
+  // Timestamps, counters and percentages change constantly during playback
+  // and never contain translatable text.
+  const isNumeric = (value: string): boolean =>
+    /^[\s\d:./·%+\-–—x×]*$/i.test(value);
+
   const applyText = (node: Text): void => {
     const value = node.nodeValue;
-    if (!value) return;
+    if (!value || isNumeric(value)) return;
     const record = textRecords.get(node);
     if (record && value === record.written) return;
     const written = translatePreservingSpace(value, language);
@@ -42,7 +47,7 @@ export function installDomI18n(root: HTMLElement, language: Language): () => voi
 
   const applyAttr = (element: Element, name: string): void => {
     const value = element.getAttribute(name);
-    if (value == null) return;
+    if (value == null || isNumeric(value)) return;
     let records = attrRecords.get(element);
     if (!records) {
       records = new Map();

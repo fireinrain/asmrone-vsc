@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Captions, Download, FolderPlus, Heart, MessageSquare, Music, Play, Star, Trash2 } from "lucide-react";
 import type { WorkSummary } from "../../../shared/protocol";
 import { formatCount, formatDuration } from "../types";
@@ -181,7 +182,7 @@ interface WorkListProps {
   onRetry: () => void;
 }
 
-export function WorkList({
+export const WorkList = memo(function WorkList({
   works,
   loading,
   error,
@@ -266,4 +267,4 @@ export function WorkList({
       </div>
     </div>
   );
-}
+});

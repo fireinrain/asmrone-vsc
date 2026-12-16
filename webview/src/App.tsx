@@ -826,6 +826,10 @@ export function App() {
     loadPlaylistWorks,
   ]);
 
+  const onLoadMoreWorks = useCallback(() => {
+    void loadMore();
+  }, [loadMore]);
+
   loadMoreRef.current = () => {
     void loadMore();
   };
@@ -847,7 +851,7 @@ export function App() {
     mainRef.current?.scrollTo({ top: 0 });
   };
 
-  const openDetail = async (workId: number, force = false) => {
+  const openDetail = useCallback(async (workId: number, force = false) => {
     if (detail && detail.work.id !== workId) {
       detailHistoryRef.current.push({
         detail,
@@ -866,7 +870,7 @@ export function App() {
     } finally {
       setDetailLoading(false);
     }
-  };
+  }, [detail, pushToast]);
 
   const backDetail = () => {
     const previous = detailHistoryRef.current.pop();
@@ -919,14 +923,29 @@ export function App() {
     }, 400);
   };
 
-  const playWork = async (workId: number, folder?: string, startIndex = 0) => {
+  const playWork = useCallback(async (workId: number, folder?: string, startIndex = 0) => {
     try {
       const state = await rpc<PlayerState>("work/play", { workId, folder, startIndex });
       setPlayer(state);
     } catch (error) {
       pushToast(getErrorMessage(error), "error");
     }
-  };
+  }, [pushToast]);
+
+  const onOpenWork = useCallback(
+    (work: WorkSummary) => {
+      void openDetail(work.id);
+    },
+    [openDetail],
+  );
+  const onPlayWork = useCallback(
+    (work: WorkSummary) => {
+      void playWork(work.id);
+    },
+    [playWork],
+  );
+  const onOpenReviews = useCallback((work: WorkSummary) => setReviewTarget(work), []);
+  const retryList = useCallback(() => setReloadKey((value) => value + 1), []);
 
   const enqueueWork = async (workId: number, folder?: string) => {
     try {
@@ -955,7 +974,7 @@ export function App() {
     }
   };
 
-  const openFavorite = (work: WorkSummary) => {
+  const openFavorite = useCallback((work: WorkSummary) => {
     if (auth?.user.isGuest) {
       promptLogin();
       return;
@@ -966,7 +985,7 @@ export function App() {
       coverUrl: work.coverUrl,
       review: reviewFromWork(work),
     });
-  };
+  }, [auth?.user.isGuest, promptLogin]);
 
   const syncFavoriteFlag = (workId: number, hasReview: boolean) => {
     const next = new Set(favoriteIds);
@@ -1004,13 +1023,13 @@ export function App() {
     setReloadKey((value) => value + 1);
   };
 
-  const openAddToPlaylist = (work: WorkSummary) => {
+  const openAddToPlaylist = useCallback((work: WorkSummary) => {
     if (auth?.user.isGuest) {
       promptLogin();
       return;
     }
     setPlaylistTarget(work);
-  };
+  }, [auth?.user.isGuest, promptLogin]);
 
   const addWorkToPlaylist = async (playlistId: string) => {
     if (!playlistTarget) return;
@@ -1480,14 +1499,14 @@ export function App() {
                 total={total}
                 favoriteIds={favoriteIds}
                 currentWorkId={currentWorkId}
-                onOpen={(work) => void openDetail(work.id)}
-                onPlay={(work) => void playWork(work.id)}
+                onOpen={onOpenWork}
+                onPlay={onPlayWork}
                 onFavorite={openFavorite}
                 onAddToPlaylist={openAddToPlaylist}
-                onLoadMore={() => void loadMore()}
-                onRetry={() => setReloadKey((value) => value + 1)}
+                onLoadMore={onLoadMoreWorks}
+                onRetry={retryList}
                 reviewCounts={dlsiteCounts}
-                onOpenReviews={(work) => setReviewTarget(work)}
+                onOpenReviews={onOpenReviews}
               />
             )}
               </>

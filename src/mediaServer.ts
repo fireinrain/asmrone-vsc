@@ -323,6 +323,10 @@ export class MediaServer {
   ): Promise<void> {
     const cached = this.images.get(target);
     if (cached && Date.now() - cached.at < 30 * 60 * 1000) {
+      // Refresh recency so the eviction below behaves as LRU.
+      this.images.delete(target);
+      cached.at = Date.now();
+      this.images.set(target, cached);
       response.writeHead(200, {
         "Content-Type": cached.contentType,
         "Content-Length": cached.data.byteLength,
