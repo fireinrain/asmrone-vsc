@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.27
+
+- 磁盘媒体缓存改为内存索引：提交、查找和淘汰不再每次扫描整个目录；新增 LRU 与清空测试（共 53 个用例）。
+
 ## 0.2.26
 
 - 按三块拆分路由：`mediaRoutes`（下载 / 本地 / 缓存 / 背景 / 视频 / DLsite）、`socialRoutes`（收藏 / 歌单 / 统计）、`accountRoutes`（账号 / 设置 / 代理检测）；收藏索引抽成 `FavoriteIndex`。
