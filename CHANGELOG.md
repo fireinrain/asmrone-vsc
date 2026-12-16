@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.24
+
+- 拆分 `router.ts`：`RouterContext` 移到 `routerContext.ts`，参数解析工具移到 `routerParams.ts`，`router.ts` 从约 1130 行降到约 1040 行。
+
 ## 0.2.23
 
 - 新增 Router 集成测试（7 个用例）：统计读取 / 重置、设置持久化与非法值拒绝、视频地址校验、系统歌单过滤、访客收藏、翻译目标语言。

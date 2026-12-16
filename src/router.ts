@@ -17,8 +17,6 @@ import type {
   QueueItem,
   QueueState,
   ReviewState,
-  SearchParams,
-  SortOrder,
   TagInfo,
   WorkDetail,
   WorkListResult,
@@ -31,7 +29,7 @@ import {
   isReviewProgress,
   normalizeProxyMode,
 } from "../shared/protocol";
-import type { AsmrApi, RawPlaylist, RawWork, RawWorkList } from "./api";
+import type { RawPlaylist, RawWork, RawWorkList } from "./api";
 import { ApiError } from "./api";
 import { AuthService } from "./auth";
 import { listBuiltinBackgrounds } from "./backgrounds";
@@ -48,106 +46,20 @@ import type { ProxyResolver } from "./proxyResolver";
 import { formatSize, parseSize } from "./size";
 import type { Store } from "./store";
 import { logError } from "./logger";
+import type { RouterContext } from "./routerContext";
+import {
+  bool,
+  clampPage,
+  num,
+  paginate,
+  record,
+  str,
+  toSearchParams,
+  toSortOrder,
+} from "./routerParams";
+import type { Params } from "./routerParams";
 
-type ToastKind = "info" | "success" | "error";
-
-export interface RouterContext {
-  version: string;
-  api: AsmrApi;
-  auth: AuthService;
-  library: Library;
-  store: Store;
-  player: PlayerManager;
-  media: MediaServer;
-  downloads: DownloadManager;
-  dlsite: DlsiteService;
-  cache: MediaCache;
-  builtinBackgroundsDir: string;
-  proxy: ProxyResolver;
-  getSettings: () => AppSettings;
-  updateSetting: <K extends keyof AppSettings>(
-    key: K,
-    value: AppSettings[K],
-  ) => Promise<AppSettings>;
-  createApi: (settings: AppSettings, proxy?: string) => AsmrApi;
-  onSettingsChanged: (settings: AppSettings) => void;
-  onFavoritesChanged: (ids: number[]) => void;
-  onHistoryChanged: () => void;
-  onAuthChanged: (state: AuthState) => void;
-  /** Mirrors the active subtitle line into the editor status bar. */
-  onSubtitleActive: (text: string) => void;
-  /** Opens a video resource in its own webview panel. */
-  openVideo: (url: string, title: string) => void;
-  /** Settings kept in extension storage because VS Code did not register them. */
-  settingOverrides: Partial<AppSettings>;
-  saveSettingOverrides: (overrides: Partial<AppSettings>) => Promise<void>;
-  toast: (message: string, kind?: ToastKind) => void;
-}
-
-type Params = Record<string, unknown>;
-
-const SORT_ORDERS: SortOrder[] = [
-  "release",
-  "create_date",
-  "rating",
-  "rate_average_2dp",
-  "dl_count",
-  "price",
-  "review_count",
-  "id",
-  "random",
-];
-
-function record(value: unknown): Params {
-  return value && typeof value === "object" ? (value as Params) : {};
-}
-
-function str(value: unknown, fallback = ""): string {
-  return typeof value === "string" ? value : fallback;
-}
-
-function num(value: unknown, fallback: number): number {
-  const parsed = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-function bool(value: unknown, fallback = false): boolean {
-  return typeof value === "boolean" ? value : fallback;
-}
-
-function paginate<T>(items: T[], page: number, pageSize: number): T[] {
-  const start = Math.max(0, (page - 1) * pageSize);
-  return items.slice(start, start + pageSize);
-}
-
-function clampPage(value: unknown, total: number, pageSize: number): number {
-  const page = Math.max(1, Math.floor(num(value, 1)));
-  const max = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
-  return Math.min(page, max);
-}
-
-function toSortOrder(value: unknown): SortOrder {
-  const order = str(value) as SortOrder;
-  return SORT_ORDERS.includes(order) ? order : "release";
-}
-
-function toSearchParams(value: unknown): SearchParams {
-  const raw = record(value);
-  const tags = Array.isArray(raw.tags)
-    ? raw.tags.filter((tag): tag is string => typeof tag === "string")
-    : [];
-  const age = str(raw.age);
-  return {
-    keyword: str(raw.keyword),
-    tags,
-    circle: str(raw.circle),
-    va: str(raw.va),
-    age: age === "general" || age === "adult" ? age : "",
-    order: toSortOrder(raw.order),
-    asc: bool(raw.asc),
-    subtitle: bool(raw.subtitle),
-  };
-}
+export type { RouterContext } from "./routerContext";
 
 export class Router {
   private tagCache?: { tags: TagInfo[]; at: number };
