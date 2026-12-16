@@ -52,6 +52,7 @@ interface Analysis {
   commonHanzi: number;
   kana: number;
   hangul: number;
+  commonHangul: number;
 }
 
 const CJK_LABELS = new Set(["shift_jis", "euc-jp", "euc-kr", "big5", "gb18030"]);
@@ -62,6 +63,7 @@ function analyze(text: string, label: string): Analysis {
   let commonHanzi = 0;
   let kana = 0;
   let hangul = 0;
+  let commonHangul = 0;
   let cyrillic = 0;
   let greek = 0;
   let hebrew = 0;
@@ -82,7 +84,12 @@ function analyze(text: string, label: string): Analysis {
       score += 8;
     } else if (code >= 0xac00 && code <= 0xd7af) {
       hangul += 1;
-      score += COMMON_HANGUL.has(char) ? 7 : 4;
+      if (COMMON_HANGUL.has(char)) {
+        commonHangul += 1;
+        score += 7;
+      } else {
+        score += 4;
+      }
     } else if (code >= 0x4e00 && code <= 0x9fff) {
       cjk += 1;
       if (COMMON_HANZI.has(char)) {
@@ -128,7 +135,7 @@ function analyze(text: string, label: string): Analysis {
   // Latin letters outnumbering a foreign script means a wrong code page.
   const scriptCount = Math.max(cyrillic, greek, hebrew, arabic, thai);
   if (scriptCount > 0 && asciiLetters > scriptCount) score -= 8;
-  return { score, cjk, commonHanzi, kana, hangul };
+  return { score, cjk, commonHanzi, kana, hangul, commonHangul };
 }
 
 function hasIso2022Jp(bytes: Uint8Array): boolean {
@@ -229,6 +236,22 @@ export function decodeText(buffer: ArrayBuffer): string {
   scored.sort((a, b) => b.score - a.score);
   const best = scored[0];
   if (!best) return new TextDecoder("windows-1252").decode(bytes);
+
+  // GBK and EUC-KR both decode many byte pairs cleanly. Prefer the Chinese
+  // reading unless the Korean text has several common syllables.
+  const chinese = scored.find(
+    (entry) => entry.label === "gb18030" || entry.label === "big5",
+  );
+  const korean = scored.find((entry) => entry.label === "euc-kr");
+  if (
+    best.label === "euc-kr" &&
+    chinese &&
+    korean &&
+    korean.analysis.commonHangul < 2 &&
+    chinese.analysis.commonHanzi >= 1
+  ) {
+    return chinese.text;
+  }
 
   // Single-byte code pages can turn CJK bytes into huge runs of plausible
   // Thai/Cyrillic/etc. When a CJK codec also decodes cleanly with real CJK

@@ -185,6 +185,11 @@ export function App() {
     [],
   );
 
+  const showError = useCallback(
+    (error: unknown) => pushToast(getErrorMessage(error), "error"),
+    [pushToast],
+  );
+
   const applyFavorites = useCallback((ids: number[]) => {
     setFavoriteIds(new Set(ids));
     setFavoriteCount(ids.length);
@@ -274,7 +279,7 @@ export function App() {
           review: result.review,
         });
       } catch (error) {
-        pushToast(getErrorMessage(error), "error");
+        showError(error);
       }
     },
     [auth?.user.isGuest, detail, works, playlistWorks, pushToast, promptLogin],
@@ -648,7 +653,7 @@ export function App() {
       const result = await rpc<ListeningStats>("stats/reset");
       setStats(result);
     } catch (error) {
-      pushToast(getErrorMessage(error), "error");
+      showError(error);
     } finally {
       setConfirmResetStats(false);
     }
@@ -658,43 +663,43 @@ export function App() {
     try {
       await rpc<DownloadTask>("download/start", { workId });
     } catch (error) {
-      pushToast(getErrorMessage(error), "error");
+      showError(error);
     }
   };
 
   const cancelDownload = (id: string) => {
     rpc<DownloadTask[]>("download/cancel", { id })
       .then((list) => setDownloads(Array.isArray(list) ? list : []))
-      .catch((error) => pushToast(getErrorMessage(error), "error"));
+      .catch((error) => showError(error));
   };
 
   const pauseDownload = (id: string) => {
     rpc<DownloadTask[]>("download/pause", { id })
       .then((list) => setDownloads(Array.isArray(list) ? list : []))
-      .catch((error) => pushToast(getErrorMessage(error), "error"));
+      .catch((error) => showError(error));
   };
 
   const resumeDownload = (id: string) => {
     rpc<DownloadTask[]>("download/resume", { id })
       .then((list) => setDownloads(Array.isArray(list) ? list : []))
-      .catch((error) => pushToast(getErrorMessage(error), "error"));
+      .catch((error) => showError(error));
   };
 
   const clearDownloads = () => {
     rpc<DownloadTask[]>("download/clear")
       .then((list) => setDownloads(Array.isArray(list) ? list : []))
-      .catch((error) => pushToast(getErrorMessage(error), "error"));
+      .catch((error) => showError(error));
   };
 
   const playLocal = (work: LocalWork) => {
     rpc<PlayerState>("local/play", { workId: work.workId })
       .then((state) => setPlayer(state))
-      .catch((error) => pushToast(getErrorMessage(error), "error"));
+      .catch((error) => showError(error));
   };
 
   const revealLocal = (workId: number) => {
     void rpc("local/reveal", { workId }).catch((error) =>
-      pushToast(getErrorMessage(error), "error"),
+      showError(error),
     );
   };
 
@@ -707,7 +712,7 @@ export function App() {
       setLocalWorks(Array.isArray(list) ? list : []);
       setConfirmDeleteLocal(null);
     } catch (error) {
-      pushToast(getErrorMessage(error), "error");
+      showError(error);
     }
   };
 
@@ -718,7 +723,7 @@ export function App() {
       await rpc("cache/clear");
       pushToast("媒体缓存已清空。", "success");
     } catch (error) {
-      pushToast(getErrorMessage(error), "error");
+      showError(error);
       throw error;
     }
   };
@@ -806,7 +811,7 @@ export function App() {
       setPage(next);
       setTotal(result.total);
     } catch (error) {
-      pushToast(getErrorMessage(error), "error");
+      showError(error);
     } finally {
       loadingMoreRef.current = false;
     }
@@ -866,7 +871,7 @@ export function App() {
       setSelectedPlaylist(null);
       mainRef.current?.scrollTo({ top: 0 });
     } catch (error) {
-      pushToast(getErrorMessage(error), "error");
+      showError(error);
     } finally {
       setDetailLoading(false);
     }
@@ -885,7 +890,7 @@ export function App() {
   const callPlayer = (method: string, params?: unknown) => {
     rpc<PlayerState>(method, params)
       .then((state) => setPlayer(state))
-      .catch((error) => pushToast(getErrorMessage(error), "error"));
+      .catch((error) => showError(error));
   };
 
   const seekTo = (position: number) => {
@@ -919,7 +924,7 @@ export function App() {
       if (!Object.keys(pending).length) return;
       void rpc<AppSettings>("settings/updateMany", { settings: pending })
         .then((next) => setSettings(next))
-        .catch((error) => pushToast(getErrorMessage(error), "error"));
+        .catch((error) => showError(error));
     }, 400);
   };
 
@@ -928,7 +933,7 @@ export function App() {
       const state = await rpc<PlayerState>("work/play", { workId, folder, startIndex });
       setPlayer(state);
     } catch (error) {
-      pushToast(getErrorMessage(error), "error");
+      showError(error);
     }
   }, [pushToast]);
 
@@ -952,7 +957,7 @@ export function App() {
       const state = await rpc<QueueState>("work/enqueue", { workId, folder });
       setQueue(state);
     } catch (error) {
-      pushToast(getErrorMessage(error), "error");
+      showError(error);
     }
   };
 
@@ -961,7 +966,7 @@ export function App() {
       const state = await rpc<PlayerState>("work/playGroup", { workId, group, startIndex });
       setPlayer(state);
     } catch (error) {
-      pushToast(getErrorMessage(error), "error");
+      showError(error);
     }
   };
 
@@ -970,7 +975,7 @@ export function App() {
       const state = await rpc<QueueState>("work/enqueueGroup", { workId, group });
       setQueue(state);
     } catch (error) {
-      pushToast(getErrorMessage(error), "error");
+      showError(error);
     }
   };
 
@@ -1097,7 +1102,7 @@ export function App() {
       setPlaylists(Array.isArray(next) ? next : []);
       void loadPlaylistWorks(selectedPlaylist.id, 1);
     } catch (error) {
-      pushToast(getErrorMessage(error), "error");
+      showError(error);
     }
   };
 
@@ -1279,19 +1284,19 @@ export function App() {
             onDownload={() => void startDownload(detail.work.id)}
             onOpenExternal={() =>
               void rpc("shell/openExternal", { url: detail.work.sourceUrl }).catch((error) =>
-                pushToast(getErrorMessage(error), "error"),
+                showError(error),
               )
             }
             onOpenResource={(url) =>
               void rpc("shell/openExternal", { url }).catch((error) =>
-                pushToast(getErrorMessage(error), "error"),
+                showError(error),
               )
             }
             onOpenVideo={(resource) =>
               void rpc("video/open", {
                 url: resource.remoteUrl,
                 title: resource.title,
-              }).catch((error) => pushToast(getErrorMessage(error), "error"))
+              }).catch((error) => showError(error))
             }
             onLoadSimilar={() =>
               rpc<WorkListResult>("work/similar", { workId: detail.work.id })
@@ -1448,7 +1453,7 @@ export function App() {
                           setHistory([]);
                           setReloadKey((value) => value + 1);
                         })
-                        .catch((error) => pushToast(getErrorMessage(error), "error"))
+                        .catch((error) => showError(error))
                     }
                   >
                     清空
@@ -1560,12 +1565,12 @@ export function App() {
           onRemove={(index) =>
             rpc<QueueState>("player/removeFromQueue", { index })
               .then((state) => setQueue(state))
-              .catch((error) => pushToast(getErrorMessage(error), "error"))
+              .catch((error) => showError(error))
           }
           onClear={() =>
             rpc<QueueState>("player/clearQueue")
               .then((state) => setQueue(state))
-              .catch((error) => pushToast(getErrorMessage(error), "error"))
+              .catch((error) => showError(error))
           }
         />
       )}
@@ -1708,7 +1713,7 @@ export function App() {
           onClearCache={clearCache}
           onOpenVSCodeSettings={() =>
             void rpc("shell/openSettings").catch((error) =>
-              pushToast(getErrorMessage(error), "error"),
+              showError(error),
             )
           }
         />

@@ -458,15 +458,40 @@ export class AsmrApi {
   async getAllReviewIds(): Promise<number[]> {
     const pageSize = 100;
     const ids = new Set<number>();
-    for (let page = 1; page <= 50; page += 1) {
-      const result = await this.getReviews(page, pageSize);
+    const collect = (result: RawWorkList | undefined): void => {
       const works = Array.isArray(result?.works) ? result.works : [];
       for (const work of works) {
         if (typeof work.id === "number" && work.id > 0) ids.add(work.id);
       }
-      const total = result?.pagination?.totalCount ?? ids.size;
-      if (!works.length || page * pageSize >= total) break;
+    };
+    const first = await this.getReviews(1, pageSize);
+    collect(first);
+    const total = first?.pagination?.totalCount || 0;
+    if (total <= 0) {
+      // Unknown total: fall back to sequential paging.
+      for (let page = 2; page <= 50; page += 1) {
+        const result = await this.getReviews(page, pageSize);
+        const works = Array.isArray(result?.works) ? result.works : [];
+        if (!works.length) break;
+        collect(result);
+        if (page * pageSize >= (result?.pagination?.totalCount || 0)) break;
+      }
+      return [...ids];
     }
+    const pages = Math.min(50, Math.ceil(total / pageSize));
+    const queue = Array.from({ length: Math.max(0, pages - 1) }, (_, index) => index + 2);
+    const workers = Array.from({ length: Math.min(4, queue.length) }, async () => {
+      while (queue.length) {
+        const page = queue.shift();
+        if (!page) break;
+        try {
+          collect(await this.getReviews(page, pageSize));
+        } catch {
+          // A single failed page should not drop the whole index.
+        }
+      }
+    });
+    await Promise.all(workers);
     return [...ids];
   }
 
