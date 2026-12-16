@@ -3932,8 +3932,15 @@ body {
   font-size: 9px;
 }
 
-/* Skip rendering off-screen work cards in long lists. */
-.work-card {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 86px;
+/* Virtualised work list */
+.work-virtual {
+  position: relative;
+  width: 100%;
+}
+
+.work-virtual-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
 }

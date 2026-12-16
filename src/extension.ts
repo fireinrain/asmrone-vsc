@@ -3,6 +3,7 @@ import path from "node:path";
 import type { AuthState, AppSettings, ProxyResolution } from "../shared/protocol";
 import { DEFAULT_SETTINGS } from "../shared/protocol";
 import { setLanguage } from "../shared/i18n";
+import { registerAllDictionaries } from "../shared/locales";
 import { AsmrApi } from "./api";
 import { bestApiMirror } from "./apiMirrors";
 import { probeApiMirrors } from "./apiMirrorProbe";
@@ -198,6 +199,7 @@ class ExtensionController {
 
   async start(): Promise<void> {
     const settings = this.router.settingsSnapshot();
+    registerAllDictionaries();
     setLanguage(settings.language);
     log(`ASMR.ONE 扩展启动，版本 ${this.version}`);
     log(`API 地址：${settings.apiBaseUrl}`);

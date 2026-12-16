@@ -6,6 +6,7 @@ import type {
   CatalogResult,
   DownloadTask,
   HistoryEntry,
+  Language,
   DlsiteReviewPage,
   ListeningStats,
   PlaylistSummary,
@@ -38,6 +39,7 @@ import type { ProxyResolver } from "./proxyResolver";
 import { formatSize, parseSize } from "./size";
 import type { Store } from "./store";
 import { FavoriteIndex } from "./favoriteIndex";
+import { dictionaryFor } from "../shared/locales";
 import { logError } from "./logger";
 import { accountRoutes } from "./routes/accountRoutes";
 import { mediaRoutes } from "./routes/mediaRoutes";
@@ -191,6 +193,8 @@ export class Router {
         return this.ctx.player.removeFromQueue(Math.floor(num(p.index, -1)));
       case "player/clearQueue":
         return this.ctx.player.clearQueue();
+      case "i18n/dictionary":
+        return dictionaryFor(str(p.language, "zh-cn") as Language);
       case "subtitle/active":
         this.ctx.onSubtitleActive(str(p.text));
         return { ok: true };

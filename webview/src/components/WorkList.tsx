@@ -1,4 +1,5 @@
-import { memo } from "react";
+import { memo, useLayoutEffect, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   Captions,
   Download,
@@ -214,6 +215,29 @@ export const WorkList = memo(function WorkList({
   onLoadMore,
   onRetry,
 }: WorkListProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
+  const [scrollMargin, setScrollMargin] = useState(0);
+
+  // The list shares the main scroll container with the search panel and header.
+  useLayoutEffect(() => {
+    const element = listRef.current?.closest(".main-scroll") as HTMLElement | null;
+    setScrollElement(element);
+    if (element && listRef.current) {
+      const listRect = listRef.current.getBoundingClientRect();
+      const elementRect = element.getBoundingClientRect();
+      setScrollMargin(listRect.top - elementRect.top + element.scrollTop);
+    }
+  });
+
+  const virtualizer = useVirtualizer({
+    count: works.length,
+    getScrollElement: () => scrollElement,
+    estimateSize: () => 90,
+    overscan: 6,
+    scrollMargin,
+  });
+
   if (error) {
     return (
       <div className="state-block error-state">
@@ -253,22 +277,35 @@ export const WorkList = memo(function WorkList({
   }
 
   return (
-    <div className="work-list">
-      {works.map((work) => (
-        <WorkCard
-          key={work.id}
-          work={work}
-          favorite={favoriteIds.has(work.id)}
-          playing={currentWorkId === work.id}
-          onOpen={onOpen}
-          onPlay={onPlay}
-          onFavorite={onFavorite}
-          onAddToPlaylist={onAddToPlaylist}
-          onRemove={onRemove}
-          reviewCount={reviewCounts?.[work.sourceId]}
-          onOpenReviews={onOpenReviews}
-        />
-      ))}
+    <div className="work-list" ref={listRef}>
+      <div className="work-virtual" style={{ height: virtualizer.getTotalSize() }}>
+        {virtualizer.getVirtualItems().map((virtualRow) => {
+          const work = works[virtualRow.index];
+          if (!work) return null;
+          return (
+            <div
+              key={work.id}
+              data-index={virtualRow.index}
+              ref={virtualizer.measureElement}
+              className="work-virtual-row"
+              style={{ transform: `translateY(${virtualRow.start - scrollMargin}px)` }}
+            >
+              <WorkCard
+                work={work}
+                favorite={favoriteIds.has(work.id)}
+                playing={currentWorkId === work.id}
+                onOpen={onOpen}
+                onPlay={onPlay}
+                onFavorite={onFavorite}
+                onAddToPlaylist={onAddToPlaylist}
+                onRemove={onRemove}
+                reviewCount={reviewCounts?.[work.sourceId]}
+                onOpenReviews={onOpenReviews}
+              />
+            </div>
+          );
+        })}
+      </div>
       <div className="list-footer">
         {loading ? (
           <span className="loading-text">加载中…</span>
