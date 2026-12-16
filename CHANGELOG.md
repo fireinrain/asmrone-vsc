@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.21
+
+- 继续拆分 `App.tsx`：睡眠定时器抽成 `useSleepTimer`，DLsite 评论状态与 RPC 抽成 `useDlsiteReviews`。
+
 ## 0.2.20
 
 - 新增播放核心单元测试：队列推进、循环模式、移除 / 清空、入队、收听时长累计与跳转过滤（测试总数 39）。

@@ -15,7 +15,6 @@ import type {
   AuthState,
   Bootstrap,
   CatalogResult,
-  DlsiteReviewPage,
   DownloadTask,
   HistoryEntry,
   ListeningStats,
@@ -40,6 +39,8 @@ import {
 } from "../../shared/protocol";
 import { AudioEngine } from "./audio";
 import { useAppearance } from "./hooks/useAppearance";
+import { useDlsiteReviews } from "./hooks/useDlsiteReviews";
+import { useSleepTimer } from "./hooks/useSleepTimer";
 import { AddToPlaylistDialog } from "./components/AddToPlaylistDialog";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { DlsiteReviewsDialog } from "./components/DlsiteReviewsDialog";
@@ -119,7 +120,12 @@ export function App() {
   const [confirmDeletePlaylist, setConfirmDeletePlaylist] = useState<PlaylistSummary | null>(
     null,
   );
-  const [reviewTarget, setReviewTarget] = useState<WorkSummary | null>(null);
+  const {
+    reviewTarget,
+    setReviewTarget,
+    loadPage: loadDlsiteReviews,
+    translate: translateDlsiteTexts,
+  } = useDlsiteReviews();
   const [downloads, setDownloads] = useState<DownloadTask[]>([]);
   const [localWorks, setLocalWorks] = useState<LocalWork[]>([]);
   const [localLoading, setLocalLoading] = useState(false);
@@ -151,8 +157,6 @@ export function App() {
   const [livePosition, setLivePosition] = useState(0);
   const [liveDuration, setLiveDuration] = useState(0);
   const [queueOpen, setQueueOpen] = useState(false);
-  const [sleepEndsAt, setSleepEndsAt] = useState<number | null>(null);
-  const [sleepRemaining, setSleepRemaining] = useState<number | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
@@ -397,25 +401,7 @@ export function App() {
 
   useAppearance(settings);
 
-  useEffect(() => {
-    if (!sleepEndsAt) return;
-    const tick = () => {
-      const remaining = Math.max(0, Math.round((sleepEndsAt - Date.now()) / 1000));
-      if (remaining <= 0) {
-        setSleepEndsAt(null);
-        setSleepRemaining(null);
-        rpc<PlayerState>("player/pause")
-          .then((state) => setPlayer(state))
-          .catch(() => {});
-        pushToast("定时停止：已暂停播放。", "info");
-        return;
-      }
-      setSleepRemaining(remaining);
-    };
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, [sleepEndsAt, pushToast]);
+  const { sleepRemaining, setSleepTimer } = useSleepTimer(pushToast, setPlayer);
 
   const currentTrackKey = player?.current?.key || "";
   const currentSubtitleUrl = player?.current?.subtitle?.url || "";
@@ -714,24 +700,6 @@ export function App() {
     return counts;
   }, [works, detail]);
 
-  const loadDlsiteReviews = useCallback(
-    async (page: number) => {
-      if (!reviewTarget) throw new Error("没有选中的作品。");
-      return rpc<DlsiteReviewPage>("dlsite/reviews", {
-        sourceId: reviewTarget.sourceId,
-        page,
-        pageSize: 10,
-        total: reviewTarget.reviewCount,
-      });
-    },
-    [reviewTarget],
-  );
-
-  const translateDlsiteTexts = useCallback(
-    async (texts: string[]) => rpc<string[]>("dlsite/translate", { texts }),
-    [],
-  );
-
   const loadMore = useCallback(async () => {
     if (tab === "random" || tab === "local" || tab === "downloads" || tab === "stats") return;
     if (tab === "playlists") {
@@ -839,19 +807,7 @@ export function App() {
     callPlayer("player/seek", { position });
   };
 
-  const setSleepTimer = (milliseconds: number | null, label?: string) => {
-    if (!milliseconds || milliseconds <= 0) {
-      setSleepEndsAt(null);
-      setSleepRemaining(null);
-      return;
-    }
-    setSleepEndsAt(Date.now() + milliseconds);
-    setSleepRemaining(Math.round(milliseconds / 1000));
-    pushToast(
-      label ? `已设置定时停止：${label}。` : "已设置定时停止。",
-      "success",
-    );
-  };
+
 
   // Subtitle appearance is previewed immediately and persisted after a pause.
   const updateSubtitleAppearance = (patch: Partial<AppSettings>) => {
