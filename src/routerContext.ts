@@ -40,8 +40,6 @@ export interface RouterContext {
   onSubtitleActive: (text: string) => void;
   /** Opens a video resource in its own webview panel. */
   openVideo: (url: string, title: string) => void;
-  /** Webview URI for a bundled background image, when available. */
-  backgroundUri?: (value: string) => string | undefined;
   /** Settings kept in extension storage because VS Code did not register them. */
   settingOverrides: Partial<AppSettings>;
   saveSettingOverrides: (overrides: Partial<AppSettings>) => Promise<void>;

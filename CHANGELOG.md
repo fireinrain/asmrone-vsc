@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.34
+
+- 按使用方要求回退背景实现：恢复「CSS 变量 + body 伪元素 + 本地媒体服务 URL」，移除 React 背景层与 webview URI 方案。
+- 保留背景 URL 的版本标识，切换内置背景时仍会重新加载。
+
 ## 0.2.33
 
 - 修复背景图片不生效的根本原因：`effectiveSettings` 里的旧单行赋值没有随重构更新，背景 URL 既没有版本号也没有使用 webview 资源 URI。

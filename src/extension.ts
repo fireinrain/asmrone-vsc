@@ -187,7 +187,6 @@ class ExtensionController {
       onAuthChanged: (state) => this.handleAuthChanged(state),
       onSubtitleActive: (text) => this.statusBar.setSubtitleText(text),
       openVideo: (url, title) => this.videoPanel.open(url, title),
-      backgroundUri: (value) => this.provider.backgroundUri(value),
       dlsite: this.dlsite,
       settingOverrides,
       saveSettingOverrides: async (overrides) => {

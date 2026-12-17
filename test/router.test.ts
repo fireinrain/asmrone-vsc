@@ -267,16 +267,7 @@ describe("Router", () => {
     expect(result.mode).toBe("similar");
   });
 
-  it("resolves built-in backgrounds through the webview URI", async () => {
-    const { ctx } = makeContext({ backgroundUri: (value) => `webview:${value}` });
-    const router = new Router(ctx);
-    const next = (await router.handle("settings/updateMany", {
-      settings: { backgroundType: "image", backgroundImage: "builtin:cover.webp" },
-    })) as AppSettings;
-    expect(next.backgroundImageUrl).toBe("webview:builtin:cover.webp");
-  });
-
-  it("falls back to the media URL when no webview URI exists", async () => {
+  it("keeps the versioned media URL for backgrounds", async () => {
     const { ctx } = makeContext();
     const router = new Router(ctx);
     const next = (await router.handle("settings/updateMany", {
