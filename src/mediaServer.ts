@@ -135,8 +135,16 @@ export class MediaServer {
 
   /** URL of the configured player background image (no arbitrary path). */
   backgroundUrl(name?: string): string {
-    const suffix = name ? `&name=${encodeURIComponent(name)}` : "";
-    return `${this.baseUrl}/background?token=${this.token}${suffix}`;
+    if (name) {
+      return `${this.baseUrl}/background?token=${this.token}&name=${encodeURIComponent(name)}`;
+    }
+    // Include the image identity: the webview keeps the previous picture when
+    // the URL does not change, even though the setting did.
+    const configured = this.getBackgroundImage?.() || "";
+    const version = configured
+      ? `&v=${crypto.createHash("sha1").update(configured).digest("hex").slice(0, 10)}`
+      : "";
+    return `${this.baseUrl}/background?token=${this.token}${version}`;
   }
 
   private trustedHost(url: URL): boolean {
