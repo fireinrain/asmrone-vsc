@@ -251,7 +251,10 @@ export class Router {
     }
     const downloadDir = this.ctx.downloads.downloadDir;
     if (downloadDir !== merged.downloadDir) merged.downloadDir = downloadDir;
-    merged.backgroundImageUrl = merged.backgroundImage ? this.ctx.media.backgroundUrl() : "";
+    merged.backgroundImageUrl = merged.backgroundImage
+      ? this.ctx.backgroundUri?.(merged.backgroundImage) ||
+        this.ctx.media.backgroundUrl(undefined, merged.backgroundImage)
+      : "";
     return merged;
   }
 

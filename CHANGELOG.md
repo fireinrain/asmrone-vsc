@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.33
+
+- 修复背景图片不生效的根本原因：`effectiveSettings` 里的旧单行赋值没有随重构更新，背景 URL 既没有版本号也没有使用 webview 资源 URI。
+- 新增回归测试：内置背景解析为 webview URI，无 webview URI 时回退到媒体服务地址。
+
 ## 0.2.32
 
 - 背景层重构为 React 组件：双缓冲交叉淡入淡出，使用 `<img>` 的 `object-fit` / `object-position`，不再依赖 CSS 变量与 body 伪元素。
