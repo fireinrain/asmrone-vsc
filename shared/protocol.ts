@@ -363,6 +363,8 @@ export interface WorkListResult {
 export interface SearchParams {
   keyword: string;
   tags: string[];
+  /** Grey tags use the same catalogue but are sent as `$tagw:` filters. */
+  greyTags: string[];
   circle: string;
   va: string;
   age: "" | "general" | "adult";

@@ -569,4 +569,7 @@ export const en: Record<string, string> = {
   "可用，{n} ms": "Available, {n} ms",
   "ASMR.ONE 代理：{summary}（详情见输出面板 ASMR.ONE）":
     "ASMR.ONE proxy: {summary} (see the ASMR.ONE output panel)",
+
+  灰标签: "Grey tags",
+  "{n} 灰标签": "{n} grey tags",
 };

@@ -79,6 +79,7 @@ import { getErrorMessage, notifyReady, onServerMessage, rpc } from "./vscode";
 const EMPTY_SEARCH: SearchParams = {
   keyword: "",
   tags: [],
+  greyTags: [],
   circle: "",
   va: "",
   age: "",

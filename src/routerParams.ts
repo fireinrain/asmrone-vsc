@@ -52,10 +52,14 @@ export function toSearchParams(value: unknown): SearchParams {
   const tags = Array.isArray(raw.tags)
     ? raw.tags.filter((tag): tag is string => typeof tag === "string")
     : [];
+  const greyTags = Array.isArray(raw.greyTags)
+    ? raw.greyTags.filter((tag): tag is string => typeof tag === "string")
+    : [];
   const age = str(raw.age);
   return {
     keyword: str(raw.keyword),
     tags,
+    greyTags,
     circle: str(raw.circle),
     va: str(raw.va),
     age: age === "general" || age === "adult" ? age : "",

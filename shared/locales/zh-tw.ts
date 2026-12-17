@@ -557,4 +557,7 @@ export const zhTw: Record<string, string> = {
   "可用，{n} ms": "可用，{n} ms",
   "ASMR.ONE 代理：{summary}（详情见输出面板 ASMR.ONE）":
     "ASMR.ONE 代理：{summary}（詳情見輸出面板 ASMR.ONE）",
+
+  灰标签: "灰標籤",
+  "{n} 灰标签": "{n} 灰標籤",
 };

@@ -376,6 +376,10 @@ export class AsmrApi {
       const value = clean(tag);
       if (value) filters.push(`$tag:${value}$`);
     }
+    for (const tag of params.greyTags) {
+      const value = clean(tag);
+      if (value) filters.push(`$tagw:${value}$`);
+    }
     if (params.circle.trim()) filters.push(`$circle:${clean(params.circle)}$`);
     if (params.va.trim()) filters.push(`$va:${clean(params.va)}$`);
     if (params.age) filters.push(`$age:${params.age}$`);

@@ -572,4 +572,7 @@ export const ja: Record<string, string> = {
   "可用，{n} ms": "利用可、{n} ms",
   "ASMR.ONE 代理：{summary}（详情见输出面板 ASMR.ONE）":
     "ASMR.ONE プロキシ：{summary}（詳細は出力パネル ASMR.ONE）",
+
+  灰标签: "グレータグ",
+  "{n} 灰标签": "{n} グレータグ",
 };

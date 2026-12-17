@@ -24,10 +24,11 @@ const ORDER_OPTIONS: Array<{ value: SearchParams["order"]; label: string }> = [
   { value: "random", label: "随机" },
 ];
 
-type CatalogKind = "tags" | "circles" | "vas";
+type CatalogKind = "tags" | "greyTags" | "circles" | "vas";
 
 const CATALOG_LABELS: Record<CatalogKind, string> = {
   tags: "标签",
+  greyTags: "灰标签",
   circles: "社团",
   vas: "声优",
 };
@@ -55,7 +56,15 @@ export function SearchPanel({
     patch({ tags });
   };
 
-  const entries = catalog?.[kind] || [];
+  const toggleGreyTag = (name: string) => {
+    const greyTags = draft.greyTags.includes(name)
+      ? draft.greyTags.filter((tag) => tag !== name)
+      : [...draft.greyTags, name];
+    patch({ greyTags });
+  };
+
+  // Grey tags share the tag catalogue, only the filter parameter differs.
+  const entries = !catalog ? [] : kind === "greyTags" ? catalog.tags : catalog[kind];
   const needle = query.trim().toLowerCase();
   const filtered = needle
     ? entries.filter((entry) => entry.name.toLowerCase().includes(needle))
@@ -65,17 +74,21 @@ export function SearchPanel({
   const isActive = (name: string) =>
     kind === "tags"
       ? draft.tags.includes(name)
-      : kind === "circles"
-        ? draft.circle === name
-        : draft.va === name;
+      : kind === "greyTags"
+        ? draft.greyTags.includes(name)
+        : kind === "circles"
+          ? draft.circle === name
+          : draft.va === name;
 
   const toggleEntry = (name: string) => {
     if (kind === "tags") toggleTag(name);
+    else if (kind === "greyTags") toggleGreyTag(name);
     else if (kind === "circles") patch({ circle: draft.circle === name ? "" : name });
     else patch({ va: draft.va === name ? "" : name });
   };
 
-  const selectedCount = draft.tags.length + (draft.circle ? 1 : 0) + (draft.va ? 1 : 0);
+  const selectedCount =
+    draft.tags.length + draft.greyTags.length + (draft.circle ? 1 : 0) + (draft.va ? 1 : 0);
 
   return (
     <div className="search-panel">
@@ -113,6 +126,7 @@ export function SearchPanel({
           <span className="filter-hint">
             已选
             {draft.tags.length > 0 ? ` ${draft.tags.length} 标签` : ""}
+            {draft.greyTags.length > 0 ? ` ${draft.greyTags.length} 灰标签` : ""}
             {draft.circle ? ` · 社团 ${draft.circle}` : ""}
             {draft.va ? ` · 声优 ${draft.va}` : ""}
           </span>
@@ -203,7 +217,11 @@ export function SearchPanel({
               }}
             >
               {CATALOG_LABELS[entry]}
-              {catalog && <span className="catalog-tab-count">{catalog[entry].length}</span>}
+              {catalog && (
+                <span className="catalog-tab-count">
+                  {(entry === "greyTags" ? catalog.tags : catalog[entry]).length}
+                </span>
+              )}
             </button>
           ))}
         </div>
