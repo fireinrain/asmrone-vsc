@@ -1588,7 +1588,6 @@ export function App() {
           onPickBackgroundImage={() =>
             rpc<{ file: string; url: string } | null>("background/pickImage")
           }
-          onRefreshRemote={(url) => rpc<{ url: string }>("background/refreshRemote", { url })}
           onProbeMirrors={() => rpc<ApiMirrorProbe[]>("settings/probeApiMirrors")}
           onListBuiltins={() =>
             rpc<Array<{ name: string; url: string }>>("background/builtins")

@@ -574,12 +574,4 @@ export const en: Record<string, string> = {
   "{n} 灰标签": "{n} grey tags",
 
   发布时间: "Release date",
-
-  外链: "External link",
-  外链地址: "External URL",
-  外链最大缓存: "External cache limit",
-  换一张: "Another one",
-  "获取中…": "Fetching…",
-  "每次请求返回随机图片，刷新后会缓存新图。":
-    "Each request returns a random image; refreshing caches a new one.",
 };
