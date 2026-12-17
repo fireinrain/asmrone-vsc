@@ -24,10 +24,10 @@ describe("MediaServer.backgroundUrl", () => {
       undefined,
       () => image,
     );
-    const first = media.backgroundUrl();
+    const first = media.backgroundUrl(undefined, image);
     expect(first).toMatch(/v=[0-9a-f]{10}/);
     image = "/images/b.jpg";
-    expect(media.backgroundUrl()).not.toBe(first);
+    expect(media.backgroundUrl(undefined, image)).not.toBe(first);
 
     expect(media.backgroundUrl("builtin.jpg")).toContain("name=builtin.jpg");
   });
