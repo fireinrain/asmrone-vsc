@@ -112,7 +112,7 @@ export type Language = "zh-cn" | "zh-tw" | "en" | "ja";
 
 export const LANGUAGE_NAMES: Language[] = ["zh-cn", "zh-tw", "en", "ja"];
 
-export type BackgroundType = "none" | "color" | "image";
+export type BackgroundType = "none" | "color" | "image" | "remote";
 
 export type ApiMirrorId =
   "auto" | "original" | "mirror100" | "mirror200" | "mirror300" | "custom";
@@ -203,6 +203,10 @@ export interface AppSettings {
   backgroundColor: string;
   /** Absolute path to the chosen background image. */
   backgroundImage: string;
+  /** External URL that returns a random image on each request. */
+  backgroundRemoteUrl: string;
+  /** How many external images to cache. */
+  backgroundRemoteLimit: number;
   /** Backdrop opacity, 0-100. */
   backgroundOpacity: number;
   /** How the image fills the viewport. */
@@ -625,6 +629,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   backgroundType: "none",
   backgroundColor: "#1e1e1e",
   backgroundImage: "",
+  backgroundRemoteUrl: "",
+  backgroundRemoteLimit: 8,
   backgroundOpacity: 40,
   backgroundFit: "cover",
   backgroundPositionX: 50,

@@ -21,7 +21,8 @@ export function applyBackground(settings: BackgroundSettings): void {
   );
   root.style.setProperty(
     "--player-bg-image",
-    settings.backgroundType === "image" && settings.backgroundImageUrl
+    (settings.backgroundType === "image" || settings.backgroundType === "remote") &&
+      settings.backgroundImageUrl
       ? `url("${settings.backgroundImageUrl}")`
       : "none",
   );

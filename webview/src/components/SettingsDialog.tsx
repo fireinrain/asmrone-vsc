@@ -35,6 +35,7 @@ interface SettingsDialogProps {
   onDetectProxy: () => Promise<ProxyResolution>;
   onPickDownloadDir: () => Promise<string>;
   onPickBackgroundImage: () => Promise<{ file: string; url: string } | null>;
+  onRefreshRemote: (url: string) => Promise<{ url: string }>;
   onProbeMirrors: () => Promise<ApiMirrorProbe[]>;
   onListBuiltins: () => Promise<Array<{ name: string; url: string }>>;
   onClearCache: () => Promise<void>;
@@ -97,6 +98,7 @@ export function SettingsDialog({
   onDetectProxy,
   onPickDownloadDir,
   onPickBackgroundImage,
+  onRefreshRemote,
   onProbeMirrors,
   onListBuiltins,
   onClearCache,
@@ -111,6 +113,7 @@ export function SettingsDialog({
   const [error, setError] = useState("");
   const [crop, setCrop] = useState<{ url: string } | null>(null);
   const [mirrorProbes, setMirrorProbes] = useState<ApiMirrorProbe[] | null>(null);
+  const [remoteBusy, setRemoteBusy] = useState(false);
   const [probing, setProbing] = useState(false);
   const [builtins, setBuiltins] = useState<Array<{ name: string; url: string }>>([]);
   const [builtinsLoaded, setBuiltinsLoaded] = useState(false);
@@ -243,6 +246,8 @@ export function SettingsDialog({
         backgroundType: form.backgroundType,
         backgroundColor: form.backgroundColor,
         backgroundImage: form.backgroundImage,
+        backgroundRemoteUrl: form.backgroundRemoteUrl.trim(),
+        backgroundRemoteLimit: form.backgroundRemoteLimit,
         backgroundOpacity: form.backgroundOpacity,
         backgroundFit: form.backgroundFit,
         backgroundPositionX: form.backgroundPositionX,
@@ -450,6 +455,7 @@ export function SettingsDialog({
               <option value="none">默认</option>
               <option value="color">纯色</option>
               <option value="image">图片</option>
+              <option value="remote">外链</option>
             </select>
           </label>
           {form.backgroundType === "color" && (
@@ -546,6 +552,50 @@ export function SettingsDialog({
                 调整图片位置 / 缩放
               </button>
             </div>
+          )}
+          {form.backgroundType === "remote" && (
+            <>
+              <div className="field">
+                <span>外链地址</span>
+                <div className="input-with-button">
+                  <input
+                    className="text-input"
+                    value={form.backgroundRemoteUrl}
+                    placeholder="https://.../random-image"
+                    onChange={(event) => patch({ backgroundRemoteUrl: event.target.value })}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={remoteBusy || !form.backgroundRemoteUrl.trim()}
+                    onClick={() => {
+                      setRemoteBusy(true);
+                      setError("");
+                      onRefreshRemote(form.backgroundRemoteUrl.trim())
+                        .then((result) => patch({ backgroundImageUrl: result.url }))
+                        .catch((refreshError) => setError(getErrorMessage(refreshError)))
+                        .finally(() => setRemoteBusy(false));
+                    }}
+                  >
+                    {remoteBusy ? "获取中…" : "换一张"}
+                  </button>
+                </div>
+                <small className="field-hint">每次请求返回随机图片，刷新后会缓存新图。</small>
+              </div>
+              <label className="field">
+                <span>外链最大缓存：{form.backgroundRemoteLimit} 张</span>
+                <input
+                  className="text-input"
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={form.backgroundRemoteLimit}
+                  onChange={(event) =>
+                    patch({ backgroundRemoteLimit: Number(event.target.value) })
+                  }
+                />
+              </label>
+            </>
           )}
           {form.backgroundType !== "none" && (
             <label className="field">

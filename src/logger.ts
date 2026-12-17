@@ -236,6 +236,14 @@ export function readSettings(): AppSettings {
       DEFAULT_SETTINGS.backgroundColor,
     backgroundImage:
       config.get<string>("backgroundImage", DEFAULT_SETTINGS.backgroundImage) || "",
+    backgroundRemoteUrl:
+      config.get<string>("backgroundRemoteUrl", DEFAULT_SETTINGS.backgroundRemoteUrl) || "",
+    backgroundRemoteLimit: clamp(
+      config.get<number>("backgroundRemoteLimit", DEFAULT_SETTINGS.backgroundRemoteLimit),
+      1,
+      50,
+      DEFAULT_SETTINGS.backgroundRemoteLimit,
+    ),
     backgroundOpacity,
     backgroundFit,
     backgroundPositionX,

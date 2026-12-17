@@ -16,6 +16,7 @@ import { MediaCache, systemCacheDir } from "./mediaCache";
 import { MediaServer } from "./mediaServer";
 import { PlayerManager } from "./player";
 import { ProxyResolver } from "./proxyResolver";
+import { RemoteBackground } from "./remoteBackground";
 import { Router } from "./router";
 import { parseSize } from "./size";
 import { StatusBar } from "./statusBar";
@@ -64,6 +65,7 @@ class ExtensionController {
   private readonly downloads: DownloadManager;
   private readonly dlsite: DlsiteService;
   private readonly videoPanel: VideoPanel;
+  private readonly remoteBackground: RemoteBackground;
   private readonly statusBar: StatusBar;
   private readonly provider: WebviewProvider;
   private readonly router: Router;
@@ -114,11 +116,11 @@ class ExtensionController {
       () => this.proxyResolver.effectiveProxy,
       () => this.downloads?.downloadDir || getSettings().downloadDir,
       this.cache,
-      () =>
-        resolveBackgroundPath(
-          this.router?.settingsSnapshot().backgroundImage || getSettings().backgroundImage,
-          builtinBackgroundsDir,
-        ),
+      () => {
+        const settings = this.router?.settingsSnapshot() ?? getSettings();
+        if (settings.backgroundType === "remote") return this.remoteBackground.current();
+        return resolveBackgroundPath(settings.backgroundImage, builtinBackgroundsDir);
+      },
       () => builtinBackgroundsDir,
     );
     this.auth = new AuthService(context, this.api, () => getSettings().apiBaseUrl);
@@ -146,6 +148,11 @@ class ExtensionController {
     );
 
     this.videoPanel = new VideoPanel(this.media);
+    this.remoteBackground = new RemoteBackground(
+      path.join(context.globalStorageUri.fsPath, "backgrounds"),
+      () => this.router?.settingsSnapshot() ?? getSettings(),
+      () => this.proxyResolver.effectiveProxy,
+    );
     this.dlsite = new DlsiteService(
       context.globalState,
       // Use the effective settings so fallback values for unregistered
@@ -216,6 +223,9 @@ class ExtensionController {
       }),
     );
 
+    await this.remoteBackground.init().catch((error) => {
+      logError("外链背景缓存初始化失败", error);
+    });
     try {
       await this.cache.init();
       await this.media.start();
@@ -236,10 +246,24 @@ class ExtensionController {
     await this.refreshProxy(true);
     void this.initializeAuth();
     void this.refreshApiMirror();
+    void this.ensureRemoteBackground();
   }
 
   private async refreshProxy(forceDetection: boolean): Promise<ProxyResolution> {
     return this.proxyResolver.refresh(forceDetection);
+  }
+
+  /** Fetches an external background when the mode is active but empty. */
+  private async ensureRemoteBackground(): Promise<void> {
+    const settings = readSettings();
+    if (settings.backgroundType !== "remote") return;
+    if (this.remoteBackground.current() || !settings.backgroundRemoteUrl) return;
+    try {
+      await this.remoteBackground.refresh();
+      this.handleSettingsChanged(this.router.settingsSnapshot());
+    } catch (error) {
+      logError("外链背景获取失败", error);
+    }
   }
 
   /** Probes the built-in endpoints and keeps the fastest one for `auto`. */
