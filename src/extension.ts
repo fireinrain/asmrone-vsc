@@ -254,8 +254,9 @@ class ExtensionController {
   }
 
   /** Fetches an external background when the mode is active but empty. */
-  private async ensureRemoteBackground(): Promise<void> {
-    const settings = readSettings();
+  private async ensureRemoteBackground(
+    settings = this.router.settingsSnapshot(),
+  ): Promise<void> {
     if (settings.backgroundType !== "remote") return;
     if (this.remoteBackground.current() || !settings.backgroundRemoteUrl) return;
     try {
@@ -374,6 +375,13 @@ class ExtensionController {
     this.statusBar.setControlsVisible(settings.showStatusBar);
     this.statusBar.setSubtitleEnabled(settings.subtitleStatusBar);
     this.statusBar.update(this.player.snapshot());
+    if (
+      settings.backgroundType === "remote" &&
+      !this.remoteBackground.current() &&
+      settings.backgroundRemoteUrl
+    ) {
+      void this.ensureRemoteBackground(settings);
+    }
     if (this.settingsNotifyTimer) clearTimeout(this.settingsNotifyTimer);
     this.settingsNotifyTimer = setTimeout(() => {
       this.settingsNotifyTimer = undefined;
