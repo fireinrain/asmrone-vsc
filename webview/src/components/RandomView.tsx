@@ -1,4 +1,5 @@
 import {
+  Calendar,
   Captions,
   Download,
   FolderPlus,
@@ -10,7 +11,7 @@ import {
   Star,
 } from "lucide-react";
 import type { WorkSummary } from "../../../shared/protocol";
-import { formatCount, formatDuration } from "../types";
+import { formatCount, formatDate, formatDuration } from "../types";
 import { SourceIdBadge } from "./SourceIdBadge";
 
 interface RandomViewProps {
@@ -134,6 +135,11 @@ export function RandomView({
             {work.dlCount > 0 && (
               <span className="random-stat">
                 <Download size={10} /> {formatCount(work.dlCount)}
+              </span>
+            )}
+            {work.release && (
+              <span className="random-stat" title="发布时间">
+                <Calendar size={10} /> {formatDate(work.release)}
               </span>
             )}
           </div>

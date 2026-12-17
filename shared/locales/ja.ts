@@ -575,4 +575,6 @@ export const ja: Record<string, string> = {
 
   灰标签: "グレータグ",
   "{n} 灰标签": "{n} グレータグ",
+
+  发布时间: "公開日",
 };

@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
+  Calendar,
   Captions,
   Download,
   FolderPlus,
@@ -12,7 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { WorkSummary } from "../../../shared/protocol";
-import { formatCount, formatDuration } from "../types";
+import { formatCount, formatDate, formatDuration } from "../types";
 import { SourceIdBadge } from "./SourceIdBadge";
 
 interface WorkCardProps {
@@ -132,6 +133,11 @@ export function WorkCard({
           {work.dlCount > 0 && (
             <span>
               <Download size={10} /> {formatCount(work.dlCount)}
+            </span>
+          )}
+          {work.release && (
+            <span title="发布时间">
+              <Calendar size={10} /> {formatDate(work.release)}
             </span>
           )}
         </div>

@@ -560,4 +560,6 @@ export const zhTw: Record<string, string> = {
 
   灰标签: "灰標籤",
   "{n} 灰标签": "{n} 灰標籤",
+
+  发布时间: "發布時間",
 };

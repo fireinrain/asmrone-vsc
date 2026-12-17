@@ -572,4 +572,6 @@ export const en: Record<string, string> = {
 
   灰标签: "Grey tags",
   "{n} 灰标签": "{n} grey tags",
+
+  发布时间: "Release date",
 };
