@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { setLanguage } from "../../../shared/i18n";
 import type { AppSettings } from "../../../shared/protocol";
-import { applyBackground } from "../background";
 import { installDomI18n } from "../i18nDom";
 
 /**
@@ -14,17 +13,8 @@ export function useAppearance(settings: AppSettings): void {
   }, [settings.theme]);
 
   useEffect(() => {
-    applyBackground(settings);
-  }, [
-    settings.backgroundType,
-    settings.backgroundColor,
-    settings.backgroundImageUrl,
-    settings.backgroundOpacity,
-    settings.backgroundFit,
-    settings.backgroundPositionX,
-    settings.backgroundPositionY,
-    settings.backgroundZoom,
-  ]);
+    document.body.classList.toggle("has-custom-bg", settings.backgroundType !== "none");
+  }, [settings.backgroundType]);
 
   useEffect(() => {
     const root = document.documentElement;

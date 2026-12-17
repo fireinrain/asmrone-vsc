@@ -38,6 +38,7 @@ import {
   THEME_ACCENTS,
 } from "../../shared/protocol";
 import { AudioEngine } from "./audio";
+import { BackgroundLayer } from "./components/BackgroundLayer";
 import { setPlaybackPosition } from "./playbackStore";
 import { useAppearance } from "./hooks/useAppearance";
 import { useDlsiteReviews } from "./hooks/useDlsiteReviews";

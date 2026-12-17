@@ -93,6 +93,16 @@ export class WebviewProvider {
     }
   }
 
+  /** Webview URI for a bundled background, or undefined when unavailable. */
+  backgroundUri(value: string): string | undefined {
+    if (!this.view || !value.startsWith("builtin:")) return undefined;
+    const name = value.slice("builtin:".length);
+    if (!name) return undefined;
+    return this.view.webview
+      .asWebviewUri(vscode.Uri.joinPath(this.extensionUri, "media", "backgrounds", name))
+      .toString();
+  }
+
   reveal(): void {
     void vscode.commands.executeCommand("asmrOne.sidebar.focus").then(undefined, () => {
       void vscode.commands.executeCommand("workbench.view.extension.asmrOne");

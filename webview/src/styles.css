@@ -122,22 +122,6 @@ body.has-custom-bg #root {
   z-index: 1;
 }
 
-body.has-custom-bg::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-color: var(--player-bg-color, transparent);
-  background-image: var(--player-bg-image, none);
-  background-position: var(--player-bg-position, center);
-  background-repeat: no-repeat;
-  background-size: var(--player-bg-size, cover);
-  opacity: var(--player-bg-opacity, 1);
-  transform: scale(var(--player-bg-zoom, 1));
-  transform-origin: center;
-}
-
 .boot-screen {
   align-items: center;
   justify-content: center;
@@ -3967,4 +3951,43 @@ body {
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
+}
+
+/* React background layers (full-screen and settings preview). */
+.background-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.background-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.background-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: center;
+  transition: opacity 0.32s ease;
+  will-change: opacity, transform;
+}
+
+.background-preview-box {
+  position: relative;
+  height: 110px;
+  overflow: hidden;
+  border: 1px solid var(--asmr-border);
+  border-radius: 5px;
+  background: var(--asmr-input-bg);
+}
+
+.background-preview-box .background-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
 }

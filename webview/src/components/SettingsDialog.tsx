@@ -11,9 +11,9 @@ import { API_MIRRORS, LANGUAGE_NAMES } from "../../../shared/protocol";
 import { DEFAULT_SETTINGS } from "../../../shared/protocol";
 import { THEME_ACCENTS } from "../../../shared/protocol";
 import { LANGUAGE_LABELS } from "../../../shared/i18n";
-import { applyBackground } from "../background";
 import { getErrorMessage } from "../vscode";
 import { BackgroundCropDialog, type CropResult } from "./BackgroundCropDialog";
+import { BackgroundLayer } from "./BackgroundLayer";
 import {
   DlsiteSection,
   DownloadSection,
@@ -122,24 +122,6 @@ export function SettingsDialog({
       .then((list) => setBuiltins(Array.isArray(list) ? list : []))
       .catch(() => setBuiltins([]));
   }, [form.backgroundType, builtinsLoaded, onListBuiltins]);
-
-  // Live preview while editing, restored to the saved values on close.
-  useEffect(() => {
-    applyBackground(form);
-  }, [
-    form.backgroundType,
-    form.backgroundColor,
-    form.backgroundImageUrl,
-    form.backgroundOpacity,
-    form.backgroundFit,
-    form.backgroundPositionX,
-    form.backgroundPositionY,
-    form.backgroundZoom,
-  ]);
-
-  useEffect(() => {
-    return () => applyBackground(settings);
-  }, [settings]);
 
   useEffect(() => {
     setResolution(proxyResolution);
@@ -545,6 +527,11 @@ export function SettingsDialog({
               >
                 调整图片位置 / 缩放
               </button>
+            </div>
+          )}
+          {form.backgroundType !== "none" && (
+            <div className="background-preview-box">
+              <BackgroundLayer settings={form} />
             </div>
           )}
           {form.backgroundType !== "none" && (

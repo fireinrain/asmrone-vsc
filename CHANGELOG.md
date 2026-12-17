@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.32
+
+- 背景层重构为 React 组件：双缓冲交叉淡入淡出，使用 `<img>` 的 `object-fit` / `object-position`，不再依赖 CSS 变量与 body 伪元素。
+- 内置背景改用 webview 资源 URI（可缓存、无 token）；自定义文件仍走本地媒体服务。
+- 设置里的背景预览改为独立预览框，不再修改全局背景。
+
 ## 0.2.31
 
 - 修复 0.2.30 引入的启动崩溃（Maximum call stack size exceeded）：背景 URL 版本号改由调用方传入，不再回调设置解析器造成无限递归。
