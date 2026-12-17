@@ -250,167 +250,172 @@ export function PlayerBar({
       </div>
 
       <div className="player-controls">
-        <button
-          type="button"
-          className={`icon-btn${player.repeat !== "off" ? " active" : ""}`}
-          onClick={onRepeat}
-          title={REPEAT_TITLES[player.repeat]}
-          aria-label={REPEAT_TITLES[player.repeat]}
-        >
-          <RepeatIcon size={15} />
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={onPrevious}
-          title="上一首"
-          aria-label="上一首"
-        >
-          <SkipBack size={17} fill="currentColor" />
-        </button>
-        <button
-          type="button"
-          className="play-button"
-          onClick={onTogglePlay}
-          title={player.playing ? "暂停" : "播放"}
-          aria-label={player.playing ? "暂停" : "播放"}
-        >
-          {player.loading ? (
-            <Loader2 size={18} className="spin" />
-          ) : player.playing ? (
-            <Pause size={18} fill="currentColor" />
-          ) : (
-            <Play size={18} fill="currentColor" />
-          )}
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={onNext}
-          title="下一首"
-          aria-label="下一首"
-        >
-          <SkipForward size={17} fill="currentColor" />
-        </button>
-        <button
-          type="button"
-          className={`icon-btn${player.shuffle ? " active" : ""}`}
-          onClick={onShuffle}
-          title={player.shuffle ? "随机播放：开启" : "随机播放：关闭"}
-          aria-label={player.shuffle ? "随机播放：开启" : "随机播放：关闭"}
-        >
-          <Shuffle size={15} />
-        </button>
-        <div className="sleep-wrap">
+        <div className="player-controls-side player-controls-left">
           <button
             type="button"
-            className={`icon-btn${sleepRemaining ? " active" : ""}`}
-            onClick={() => setSleepOpen((value) => !value)}
-            title="定时停止"
-            aria-label="定时停止"
+            className={`icon-btn${player.repeat !== "off" ? " active" : ""}`}
+            onClick={onRepeat}
+            title={REPEAT_TITLES[player.repeat]}
+            aria-label={REPEAT_TITLES[player.repeat]}
           >
-            <Timer size={15} />
-            {sleepRemaining ? (
-              <span className="sleep-remaining">{formatSleep(sleepRemaining)}</span>
-            ) : null}
+            <RepeatIcon size={15} />
           </button>
-          {sleepOpen && (
-            <div className="sleep-menu" onMouseLeave={() => setSleepOpen(false)}>
-              <div className="sleep-menu-title">定时停止</div>
-              {SLEEP_PRESETS.map((minutes) => (
-                <button
-                  key={minutes}
-                  type="button"
-                  className="sleep-option"
-                  onClick={() => {
-                    onSetSleepTimer(minutes * 60_000, `${minutes} 分钟`);
-                    setSleepOpen(false);
-                  }}
-                >
-                  {minutes} 分钟
-                </button>
-              ))}
-              <div className="sleep-custom">
-                <input
-                  className="text-input sleep-custom-input"
-                  type="number"
-                  min={1}
-                  placeholder="自定义"
-                  value={customMinutes}
-                  onChange={(event) => setCustomMinutes(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") submitCustomSleep();
-                  }}
-                />
-                <select
-                  className="select-input sleep-unit"
-                  value={sleepUnit}
-                  onChange={(event) => setSleepUnit(Number(event.target.value))}
-                  title="单位"
-                >
-                  {SLEEP_UNITS.map((unit) => (
-                    <option key={unit.factor} value={unit.factor}>
-                      {unit.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className="sleep-option"
-                  disabled={!(Number(customMinutes) > 0)}
-                  onClick={submitCustomSleep}
-                >
-                  确定
-                </button>
-              </div>
+          <button
+            type="button"
+            className={`icon-btn${player.shuffle ? " active" : ""}`}
+            onClick={onShuffle}
+            title={player.shuffle ? "随机播放：开启" : "随机播放：关闭"}
+            aria-label={player.shuffle ? "随机播放：开启" : "随机播放：关闭"}
+          >
+            <Shuffle size={15} />
+          </button>
+          <div className="sleep-wrap">
+            <button
+              type="button"
+              className={`icon-btn${sleepRemaining ? " active" : ""}`}
+              onClick={() => setSleepOpen((value) => !value)}
+              title="定时停止"
+              aria-label="定时停止"
+            >
+              <Timer size={15} />
               {sleepRemaining ? (
-                <button
-                  type="button"
-                  className="sleep-option danger"
-                  onClick={() => {
-                    onSetSleepTimer(null);
-                    setSleepOpen(false);
-                  }}
-                >
-                  关闭定时
-                </button>
+                <span className="sleep-remaining">{formatSleep(sleepRemaining)}</span>
               ) : null}
-            </div>
-          )}
+            </button>
+            {sleepOpen && (
+              <div className="sleep-menu" onMouseLeave={() => setSleepOpen(false)}>
+                <div className="sleep-menu-title">定时停止</div>
+                {SLEEP_PRESETS.map((minutes) => (
+                  <button
+                    key={minutes}
+                    type="button"
+                    className="sleep-option"
+                    onClick={() => {
+                      onSetSleepTimer(minutes * 60_000, `${minutes} 分钟`);
+                      setSleepOpen(false);
+                    }}
+                  >
+                    {minutes} 分钟
+                  </button>
+                ))}
+                <div className="sleep-custom">
+                  <input
+                    className="text-input sleep-custom-input"
+                    type="number"
+                    min={1}
+                    placeholder="自定义"
+                    value={customMinutes}
+                    onChange={(event) => setCustomMinutes(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") submitCustomSleep();
+                    }}
+                  />
+                  <select
+                    className="select-input sleep-unit"
+                    value={sleepUnit}
+                    onChange={(event) => setSleepUnit(Number(event.target.value))}
+                    title="单位"
+                  >
+                    {SLEEP_UNITS.map((unit) => (
+                      <option key={unit.factor} value={unit.factor}>
+                        {unit.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="sleep-option"
+                    disabled={!(Number(customMinutes) > 0)}
+                    onClick={submitCustomSleep}
+                  >
+                    确定
+                  </button>
+                </div>
+                {sleepRemaining ? (
+                  <button
+                    type="button"
+                    className="sleep-option danger"
+                    onClick={() => {
+                      onSetSleepTimer(null);
+                      setSleepOpen(false);
+                    }}
+                  >
+                    关闭定时
+                  </button>
+                ) : null}
+              </div>
+            )}
+          </div>
         </div>
-        <div className="player-spacer" />
-        <button
-          type="button"
-          className="speed-button"
-          onClick={() => onSpeed(nextSpeed)}
-          title="切换播放速度"
-          aria-label="切换播放速度"
-        >
-          {player.speed.toFixed(2)}x
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => onVolume(volume > 0 ? 0 : 80)}
-          title={volume > 0 ? "静音" : "取消静音"}
-          aria-label={volume > 0 ? "静音" : "取消静音"}
-        >
-          {volume > 0 ? <Volume2 size={15} /> : <VolumeX size={15} />}
-        </button>
-        <input
-          className="range volume-range"
-          type="range"
-          min={0}
-          max={100}
-          step={1}
-          value={volume}
-          onChange={(event) => {
-            const value = Number(event.target.value);
-            setVolume(value);
-            onVolume(value);
-          }}
-          title={`音量 ${volume}%`}
-        />
+        <div className="player-controls-center">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onPrevious}
+            title="上一首"
+            aria-label="上一首"
+          >
+            <SkipBack size={17} fill="currentColor" />
+          </button>
+          <button
+            type="button"
+            className="play-button"
+            onClick={onTogglePlay}
+            title={player.playing ? "暂停" : "播放"}
+            aria-label={player.playing ? "暂停" : "播放"}
+          >
+            {player.loading ? (
+              <Loader2 size={18} className="spin" />
+            ) : player.playing ? (
+              <Pause size={18} fill="currentColor" />
+            ) : (
+              <Play size={18} fill="currentColor" />
+            )}
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onNext}
+            title="下一首"
+            aria-label="下一首"
+          >
+            <SkipForward size={17} fill="currentColor" />
+          </button>
+        </div>
+        <div className="player-controls-side player-controls-right">
+          <button
+            type="button"
+            className="speed-button"
+            onClick={() => onSpeed(nextSpeed)}
+            title="切换播放速度"
+            aria-label="切换播放速度"
+          >
+            {player.speed.toFixed(2)}x
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => onVolume(volume > 0 ? 0 : 80)}
+            title={volume > 0 ? "静音" : "取消静音"}
+            aria-label={volume > 0 ? "静音" : "取消静音"}
+          >
+            {volume > 0 ? <Volume2 size={15} /> : <VolumeX size={15} />}
+          </button>
+          <input
+            className="range volume-range"
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={volume}
+            onChange={(event) => {
+              const value = Number(event.target.value);
+              setVolume(value);
+              onVolume(value);
+            }}
+            title={`音量 ${volume}%`}
+          />
+        </div>
       </div>
     </div>
   );

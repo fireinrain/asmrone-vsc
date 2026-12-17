@@ -3944,3 +3944,27 @@ body {
   left: 0;
   width: 100%;
 }
+
+/* Player controls: transport centered, toggles left, output right. */
+.player-controls-side {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.player-controls-left {
+  justify-content: flex-start;
+}
+
+.player-controls-right {
+  justify-content: flex-end;
+}
+
+.player-controls-center {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
